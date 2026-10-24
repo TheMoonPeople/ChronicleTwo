@@ -47,6 +47,14 @@ TEST(ReaRespawn, EveryClassHasDistinctIcon) {
     EXPECT_STREQ(ReaMobClassIcon(ReaMobClass::None), "");
 }
 
+TEST(ReaRespawn, DropRescueFallsBackToGround) {
+    EXPECT_FLOAT_EQ(ReaDropGroundY(10.0f, 0.0f), 10.0f);
+    EXPECT_FLOAT_EQ(ReaDropGroundY(-400.0f, 0.0f), 0.0f);
+    EXPECT_FALSE(ReaDropNeedsRescue(-30.0f, 0.0f, 200));
+    EXPECT_TRUE(ReaDropNeedsRescue(-41.0f, 0.0f, 200));
+    EXPECT_TRUE(ReaDropNeedsRescue(500.0f, 0.0f, 1));
+}
+
 TEST(ReaRespawn, RainbowCyclesHue) {
     EXPECT_EQ(ReaRainbowRgb(0), 0xFF0000u);
     EXPECT_EQ(ReaRainbowRgb(120), 0x00FF00u);

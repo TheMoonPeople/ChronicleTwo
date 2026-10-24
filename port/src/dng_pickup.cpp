@@ -14,6 +14,7 @@
 #include "mglib.hpp"
 #include "prespr.hpp"
 #include "rea_mod.hpp"
+#include "rea_respawn.hpp"
 
 namespace {
 std::unordered_map<const void *, uint64_t> generations;
@@ -25,7 +26,43 @@ float glow_phase = 0.0f;
 // before they fade, instead of retail's 180-300 ticks. Keys and stolen items float and are not timed.
 constexpr int kReaDropWaitTicks = 60 * 60;
 int DropWaitTicks(int retail) { return ReaMod(&Config::rea_drops_60s) ? kReaDropWaitTicks : retail; }
+
+// 0.0.0.25 drop rescue: where each pickup was dropped and the ground it falls back to.
+struct DropHome {
+    float x = 0.0f, z = 0.0f, ground_y = 0.0f;
+};
+std::unordered_map<const CPullItem *, DropHome> drop_homes;
 } // namespace
+
+void ReaPickupRescueTick() {
+    if (PullItemMan.list == nullptr) {
+        return;
+    }
+    for (int i = 0; i < PullItemMan.num; ++i) {
+        CPullItem &item = PullItemMan.list[i];
+        if (item.state != PULL_ITEM_STATE_FALL && item.state != PULL_ITEM_STATE_LAND) {
+            continue;
+        }
+        const auto home = drop_homes.find(&item);
+        if (home == drop_homes.end()) {
+            continue;
+        }
+        const bool falling = item.state == PULL_ITEM_STATE_FALL;
+        if (!ReaDropNeedsRescue(item.pos[1], home->second.ground_y, falling ? item.fall_time : 1000)) {
+            continue;
+        }
+        item.pos[0] = home->second.x;
+        item.pos[1] = home->second.ground_y;
+        item.pos[2] = home->second.z;
+        item.velocity[0] = item.velocity[1] = item.velocity[2] = 0.0f;
+        item.can_get = true;
+        if (falling) {
+            item.state = PULL_ITEM_STATE_LAND;
+            item.wait_time = static_cast<s16>(DropWaitTicks(300));
+        }
+        mgPortEmitPickup(&item); // teleport: cut interpolation
+    }
+}
 
 void mgPortEmitPickup(const void *pickup) { generations[pickup] = ++next_generation; }
 
@@ -105,6 +142,16 @@ PORT_OVERRIDE void CPullItem::Draw(mgCTexture *texture) {
 
 PORT_OVERRIDE void CPullItem::SetItem(float *position, float *new_velocity, int kind) {
     mgPortEmitPickup(this);
+    {
+        float       player_y = position[1];
+        CCharacter2 *player = DngMainScene ? DngMainScene->GetCharacter(0) : nullptr;
+        if (player != nullptr) {
+            float p[4];
+            player->GetPosition(p);
+            player_y = p[1];
+        }
+        drop_homes[this] = {position[0], position[2], ReaDropGroundY(position[1], player_y)};
+    }
     sceVu0CopyVector(pos, position);
     sceVu0CopyVector(velocity, new_velocity);
     type = kind;

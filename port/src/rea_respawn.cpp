@@ -471,6 +471,10 @@ unsigned ReaRainbowRgb(int phase) {
     return static_cast<unsigned>(r << 16 | g << 8 | b);
 }
 
+float ReaDropGroundY(float enemy_y, float player_y) { return enemy_y < player_y - 150.0f ? player_y : enemy_y; }
+
+bool ReaDropNeedsRescue(float y, float ground_y, int fall_time) { return y < ground_y - 40.0f || fall_time <= 2; }
+
 int ReaNestingChancePercent(int gen) { return gen < 0 ? 100 : (gen > 6 ? 0 : 100 >> gen); }
 
 bool ReaEffectBaseValid(const void *base, int base_no, const unsigned char *stack, int stack_used_qw, int def_count) {

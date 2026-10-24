@@ -36,7 +36,16 @@ ReaMobClass ReaRespawnMobClassOf(const CActiveMonster *monster);
 // 0.0.0.25: lock-on label text: the class icon (Shift-JIS symbol) and a space before the name, or name unchanged.
 char *ReaLockOnName(const CActiveMonster *monster, char *name);
 
+// 0.0.0.25 drop rescue (sewer water channels opened by the wall removal): once a frame, any falling or landed
+// pickup (coin, ABS orb, item) that dropped below its fallback ground, or ran out of fall time without finding
+// ground, is put back on the ground at its drop point (enemy height, or the player's when lower is invalid).
+void ReaPickupRescueTick();
+
 // Pure helpers (unit tested).
+// Fallback ground height for a drop: the dropping enemy's height, unless it lies far below the player's feet.
+float ReaDropGroundY(float enemy_y, float player_y);
+// True when a falling pickup needs rescuing: more than 40 units under its fallback ground, or about to time out.
+bool  ReaDropNeedsRescue(float y, float ground_y, int fall_time);
 // Number of monsters a wave adds: 0 when the wave is not due or a cap is reached, else up to want.
 int         ReaRespawnWaveSize(int ticks_since_load, int ticks_since_wave, int alive, int slot_cap, int floor_total, int want);
 // Maps a roll in [0, 1000) to a class: Legendary 1%, Elite 5%, Berserker 4%, Nesting doll 3%, Cluster 4% (respawn waves only),
