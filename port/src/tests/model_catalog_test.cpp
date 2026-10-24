@@ -208,6 +208,51 @@ TEST_F(NativeModel, ModelLeavesATextureSetItsMapAlreadyEnteredWithTheMap) {
     texture_catalog::Clear();
 }
 
+// Donny's lair (d01e01) embeds its pipe and water animation (d01b17-d01b19) under names the d01 floors already
+// entered with other pictures. A same-named but different picture is not the map's copy, so the model enters its own.
+TEST_F(NativeModel, ModelEntersItsOwnPictureWhenAnotherMapHoldsADifferentOneUnderTheSameName) {
+    std::vector<u_long128> texture_storage(4096);
+    mgCMemory              texture_memory;
+    mgCTextureManager      textures;
+    texture_memory.stSetBuffer(texture_storage.data(), static_cast<int>(texture_storage.size()));
+    textures.SetTableBuffer(8, 32, &texture_memory);
+    textures.Initialize(0x1000, -1);
+    const Json map_document = {
+        {"schema_version", 3},
+        {"groups", {0}},
+        {"entries", Json::array({{{"name", "d01b17"}, {"pictures", Json::array({{{"canvas", {{"width", 2}, {"height", 2}}}}})}}})}};
+    const Json lair_document = {
+        {"schema_version", 3},
+        {"groups", {0}},
+        {"entries", Json::array({{{"name", "d01b17"}, {"pictures", Json::array({{{"canvas", {{"width", 4}, {"height", 4}}}}})}}})}};
+    std::filesystem::create_directories(directory / "data/textures/map");
+    Write(directory / "data/textures/map/floor.json", map_document);
+    std::string catalog_error;
+    ASSERT_TRUE(texture_catalog::Load(directory / "data", catalog_error)) << catalog_error;
+    MgTextureEnterDocument(&textures, "textures/map/floor.json", 24, &memory, nullptr);
+    auto *floor_texture = textures.GetTexture(const_cast<char *>("d01b17"), -1);
+    ASSERT_NE(floor_texture, nullptr);
+    ASSERT_EQ(floor_texture->block, 24);
+
+    game["meshes"][0]["materials"][0]["texture"] = "d01b17";
+    game["texture_sets"] = Json::array({{{"document", lair_document}}});
+    Write(directory / "data/models/lair.gltf", gltf);
+    Write(directory / "data/models/lair.game.json", game);
+    mgLoadData load{};
+    load.memory = &memory;
+    load.texture_manager = &textures;
+    std::string error;
+    auto       *frame = model_assets::LoadModel(std::filesystem::path("models/lair.gltf"), load, error);
+    ASSERT_NE(frame, nullptr) << error;
+    auto *lair_texture = textures.GetTexture(const_cast<char *>("d01b17"), 0);
+    ASSERT_NE(lair_texture, nullptr);
+    EXPECT_NE(lair_texture, floor_texture);
+    EXPECT_EQ(frame->visual->GetMaterial(0)->texture, lair_texture);
+    EXPECT_EQ(textures.GetTexture(const_cast<char *>("d01b17"), 24), floor_texture);
+    textures.Initialize(0x1000, -1);
+    texture_catalog::Clear();
+}
+
 TEST_F(NativeModel, CharacterTextureOwnershipDoesNotSkipDeletedReinitializedOrSuffixedRegistrations) {
     Json model = game;
     model["texture_sets"] = {0};

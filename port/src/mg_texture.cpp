@@ -1647,6 +1647,45 @@ int MgTextureEnterNativeSet(mgCTextureManager *manager, int block, const texture
     return EnterSource(manager, block, source, stack, nullptr, decoder, identity);
 }
 
+bool MgTextureRegisteredMatches(mgCTextureManager *manager, const texture_catalog::Entry &entry,
+                                const MgTextureImageDecoder &decoder, const MgTextureImageIdentity &identity) {
+    if (!manager) {
+        return false;
+    }
+    std::string name = DecodeName(entry.name);
+    if (entry.picture > 0) {
+        name += "#picture" + std::to_string(entry.picture);
+    }
+    char full_name[32];
+    std::snprintf(full_name, sizeof(full_name), "%s%s", name.c_str(), manager->name_suffix);
+    auto *existing = manager->SearchHash(full_name, -1);
+    if (!existing) {
+        return false;
+    }
+    const auto found = catalog_pixels.find(existing);
+    if (found == catalog_pixels.end() || !found->second.original) {
+        return true;
+    }
+    const NativePicture &original = *found->second.original;
+    if (!SameDefinition(original.definition, entry)) {
+        return false;
+    }
+    if (entry.no_image) {
+        return true;
+    }
+    const auto identities = PictureIdentities(entry, identity);
+    if (!identities.empty() && !original.identities.empty()) {
+        return identities == original.identities;
+    }
+    datapacks::DecodedTexture mine;
+    datapacks::DecodedTexture theirs;
+    std::string               error;
+    if (!DecodeWith(decoder, entry, 0, mine, error) || !DecodeVariant(found->second, 0, theirs)) {
+        return false;
+    }
+    return mine.width == theirs.width && mine.height == theirs.height && mine.levels == theirs.levels;
+}
+
 PORT_OVERRIDE int mgCTextureManager::EnterIMGFile(u_char *img, int block, mgCMemory *stack,
                                                   mgCEnterIMGInfo *info) {
     if (!img) {

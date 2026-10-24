@@ -75,6 +75,13 @@ int MgTextureEnterDocument(mgCTextureManager *manager, std::string_view relative
  */
 int MgTextureEnterNativeSet(mgCTextureManager *manager, int block, const texture_catalog::Source &source,
                             mgCMemory *stack, const MgTextureImageDecoder &decoder, const MgTextureImageIdentity &identity = {});
+/**
+ * Whether the picture registered under an entry's name (in any block) is this entry's picture, not merely a
+ * same-named one: same definition, and same identities or decoded base pixels. Registrations made outside the
+ * native catalog count as matching. Returns false when nothing is registered under the name.
+ */
+bool MgTextureRegisteredMatches(mgCTextureManager *manager, const texture_catalog::Entry &entry,
+                                const MgTextureImageDecoder &decoder, const MgTextureImageIdentity &identity = {});
 
 /**
  * Describes a padded texture canvas in texels.

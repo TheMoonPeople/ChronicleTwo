@@ -154,6 +154,22 @@ const Json &Resources(const Document &document) {
 void EnterTextureSet(const std::shared_ptr<Document> & /*document*/, std::size_t /*index*/, const CharacterLoadOptions & /*options*/, CCharacter2 * /*character*/, int /*slot*/);
 
 /**
+ * Pictures a plain model's own texture sets entered during the current load, by game name. Materials bind these
+ * before searching every block, so a same-named picture another map entered cannot capture the model's material.
+ */
+std::unordered_map<std::string, mgCTexture *> model_bindings;
+
+/**
+ * Clears the current plain model load's bindings when the load ends.
+ */
+struct ModelBindingsScope {
+    ModelBindingsScope() { model_bindings.clear(); }
+    ~ModelBindingsScope() { model_bindings.clear(); }
+    ModelBindingsScope(const ModelBindingsScope &) = delete;
+    ModelBindingsScope &operator=(const ModelBindingsScope &) = delete;
+};
+
+/**
  * Enters only texture sets explicitly required by the selected model.
  */
 void EnterModelTextures(const std::shared_ptr<Document> &source, std::optional<std::size_t> model, const CharacterLoadOptions &options, CCharacter2 *character) {
@@ -1248,7 +1264,11 @@ void Mesh(Document &document, const fastgltf::Node &node, const Json &detail, mg
         }
         const auto name = material ? material->at("texture").get<std::string>() : "gltf_" + std::to_string(index);
         const auto game_name = GameName(name);
-        visual.material[index].texture = textures.GetTexture(const_cast<char *>(game_name.c_str()), -1);
+        if (const auto bound = model_bindings.find(game_name); bound != model_bindings.end() && bound->second) {
+            visual.material[index].texture = bound->second;
+        } else {
+            visual.material[index].texture = textures.GetTexture(const_cast<char *>(game_name.c_str()), -1);
+        }
         if (gltf_material < document.asset.materials.size()) {
             const auto &pbr = document.asset.materials[gltf_material].pbrData;
             if (pbr.baseColorTexture && (!visual.material[index].texture || document.overlaid)) {
@@ -2147,6 +2167,7 @@ mgCFrame *LoadModel(const std::filesystem::path &gltf, mgLoadData &load, std::st
         if (document->standard_only) {
             return Instantiate(StandardScene(document, model.value_or(document->asset.defaultScene.value_or(0))), load, error);
         }
+        ModelBindingsScope bindings;
         EnterModelTextures(document, model, {.model_memory = load.memory, .motion_memory = load.memory, .image_memory = load.memory, .textures = load.texture_manager}, nullptr);
         return Instantiate(SelectModel(document, model), load, error);
     } catch (const std::exception &exception) {
@@ -2159,6 +2180,7 @@ mgCFrame *LoadModel(std::span<const std::byte> gltf, const Json &game, mgLoadDat
                     std::optional<std::size_t> model) {
     try {
         const auto document = ReadBytes(gltf, game);
+        ModelBindingsScope bindings;
         EnterModelTextures(document, model, {.model_memory = load.memory, .motion_memory = load.memory, .image_memory = load.memory, .textures = load.texture_manager}, nullptr);
         return Instantiate(SelectModel(document, model), load, error);
     } catch (const std::exception &exception) {
@@ -2200,6 +2222,7 @@ mgCFrame *LoadModelScene(const std::filesystem::path &gltf, std::string_view nam
         } else if (document->custom->value("scene", document->asset.defaultScene.value_or(0)) != *selected_scene) {
             return Instantiate(StandardScene(document, *selected_scene), load, error);
         }
+        ModelBindingsScope bindings;
         EnterModelTextures(document, selected_model, {.model_memory = load.memory, .motion_memory = load.memory, .image_memory = load.memory, .textures = load.texture_manager}, nullptr);
         return Instantiate(SelectModel(document, selected_model), load, error);
     } catch (const std::exception &exception) {
@@ -2621,16 +2644,20 @@ struct ResolvedImages {
 };
 
 /**
- * Whether every picture of a texture set is already registered under its name, in any block.
+ * Whether every picture of a texture set is already registered, in any block, as this same picture.
+ *
+ * A name alone is not enough: dungeon areas reuse picture names across maps (d01e01's d01b17-d01b19 pipe and
+ * water animation share names with pictures the d01 floors entered), and treating a same-named but different
+ * picture as "already entered" left those materials bound to the wrong image.
  */
-bool SetAlreadyEntered(const texture_catalog::Source &source, mgCTextureManager &textures) {
+bool SetAlreadyEntered(const texture_catalog::Source &source, mgCTextureManager &textures,
+                       const MgTextureImageDecoder &decoder, const MgTextureImageIdentity &identity) {
     bool any = false;
     for (const auto &entry : source.entries) {
         if (entry.type != "texture" || entry.name.starts_with('#')) {
             continue;
         }
-        auto name = PictureName(entry, textures.name_suffix);
-        if (!textures.SearchHash(name.data(), -1)) {
+        if (!MgTextureRegisteredMatches(&textures, entry, decoder, identity)) {
             return false;
         }
         any = true;
@@ -2668,7 +2695,41 @@ void EnterTextureSet(const std::shared_ptr<Document> &document, std::size_t inde
     // as a map piece's copy of the set its map entered into the map's own blocks, stays with that owner: entering it
     // again from block 0 would put the pictures, and the texture animation that follows them by name, in blocks
     // that outlive the memory the animation is allocated from.
-    if (!character && SetAlreadyEntered(*cached, *textures)) {
+    // Only an identical copy is left alone; a same-named different picture is entered fresh for this model.
+    auto resolved = std::make_shared<ResolvedImages>();
+    resolved->document = document;
+    MgTextureImageDecoder decode_image = [resolved](const texture_catalog::Entry &entry, std::size_t variant, datapacks::DecodedTexture &decoded, std::string &failure) {
+        try {
+            decoded = {};
+            if (entry.no_image) {
+                decoded.width = entry.width;
+                decoded.height = entry.height;
+                return true;
+            }
+            for (const auto &level : entry.variants.at(variant).levels) {
+                AppendCanvas(*SourcePixels(*resolved->Resolve(ImageIndex(level.path))), decoded);
+            }
+            return true;
+        } catch (const std::exception &exception) {
+            failure = exception.what();
+            return false;
+        }
+    };
+    MgTextureImageIdentity image_identity = [resolved](const texture_catalog::Entry &entry, std::size_t variant) {
+        try {
+            if (entry.no_image) {
+                return std::string("no image");
+            }
+            std::string identity = "levels";
+            for (const auto &level : entry.variants.at(variant).levels) {
+                identity += '\n' + SourceIdentity(*resolved->Resolve(ImageIndex(level.path)));
+            }
+            return identity;
+        } catch (const std::exception &) {
+            return std::string{};
+        }
+    };
+    if (!character && SetAlreadyEntered(*cached, *textures, decode_image, image_identity)) {
         return;
     }
     bool owned = false;
@@ -2681,8 +2742,6 @@ void EnterTextureSet(const std::shared_ptr<Document> &document, std::size_t inde
             }
         }
     }
-    auto resolved = std::make_shared<ResolvedImages>();
-    resolved->document = document;
     {
         std::vector<std::shared_ptr<const ImageSource>> sources;
         for (const auto &entry : cached->entries) {
@@ -2703,42 +2762,19 @@ void EnterTextureSet(const std::shared_ptr<Document> &document, std::size_t inde
         PrefetchImages(sources);
     }
     datapacks::TraceTimer native_timer("model.enter_native_set_us");
-    MgTextureEnterNativeSet(
-        textures, options.texture_block, *cached, memory,
-        [resolved](const texture_catalog::Entry &entry, std::size_t variant, datapacks::DecodedTexture &decoded, std::string &failure) {
-            try {
-                decoded = {};
-                if (entry.no_image) {
-                    decoded.width = entry.width;
-                    decoded.height = entry.height;
-                    return true;
-                }
-                for (const auto &level : entry.variants.at(variant).levels) {
-                    AppendCanvas(*SourcePixels(*resolved->Resolve(ImageIndex(level.path))), decoded);
-                }
-                return true;
-            } catch (const std::exception &exception) {
-                failure = exception.what();
-                return false;
-            }
-        },
-        [resolved](const texture_catalog::Entry &entry, std::size_t variant) {
-            try {
-                if (entry.no_image) {
-                    return std::string("no image");
-                }
-                std::string identity = "levels";
-                for (const auto &level : entry.variants.at(variant).levels) {
-                    identity += '\n' + SourceIdentity(*resolved->Resolve(ImageIndex(level.path)));
-                }
-                return identity;
-            } catch (const std::exception &) {
-                return std::string{};
-            }
-        });
+    MgTextureEnterNativeSet(textures, options.texture_block, *cached, memory, decode_image, image_identity);
     resolved->active = false;
     resolved->images.clear();
     if (!character) {
+        for (const auto &entry : cached->entries) {
+            if (entry.type != "texture" || entry.name.starts_with('#') || entry.picture > 0) {
+                continue;
+            }
+            auto name = GameName(entry.name);
+            if (auto *texture = textures->GetTexture(name.data(), options.texture_block)) {
+                model_bindings[name] = texture;
+            }
+        }
         return;
     }
     if (!owned) {
