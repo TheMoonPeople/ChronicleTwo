@@ -42,6 +42,12 @@ void Load(std::shared_ptr<const vfs::Mount> base, const std::filesystem::path &n
 void Clear();
 
 /**
+ * REA mod (PC port): pack directories loaded after datapacks.json's load_order (they win), even without one.
+ * Takes effect at the next Load.
+ */
+void SetExtraPacks(std::vector<std::filesystem::path> directories);
+
+/**
  * Returns the mount holding the converted original data, or null before Load.
  */
 const std::shared_ptr<const vfs::Mount> &Base();

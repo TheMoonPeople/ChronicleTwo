@@ -677,6 +677,13 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `game.rea_minimap_opacity` | bool | true | | REA mod: REA mod: minimap backdrop alpha 0x18 and tile alpha 0x20 (retail 0x60/0x80). |
 | `game.rea_abs_3x` | bool | true | | REA mod: REA mod: every ABS gain is multiplied by 3. |
 | `game.rea_stack_255` | bool | true | | REA mod: REA mod: stackable items' stack, owned and bar caps rise to 255 when the item table loads (never lowered). |
+| `game.rea_base_speed_110` | bool | true | | REA mod (PC port): the whole game (logic and audio) runs at 1.1x, PCSX2's 110%; stacks with F4 and turbo; headless runs keep their timing. |
+| `game.rea_respawns` | bool | true | | REA mod (PC port): dungeon floors add 1-4 monsters every 30 s after a 3 s grace, at most 40 alive and 80 respawns a floor, at least 800 units from the player; never on boss floors (PS2 ISO mod 0.0.0.20 tuning). |
+| `game.rea_respawn_foreign` | bool | true | | REA mod (PC port): with respawns on, up to 2 monster kinds from other dungeons' same floor (or floor 1) are loaded and respawns use only them (PS2 ISO mod 22e); falls back to the floor's own kinds when none fit. |
+| `game.rea_respawn_blue_markers` | bool | true | | REA mod (PC port): respawned monsters draw blue (RGB 20/60/FF) on the minimap (PS2 ISO mod 22e). |
+| `game.rea_mob_classes` | bool | false | | REA mod (PC port): monsters can roll Elite (2x life/attack/rewards, gold), Legendary (5x life, 3x attack, 5x rewards, orange), Berserker (permanent rage), Nesting doll (splits on death, halving chance) or, in respawn waves, Cluster (3-5 together); ROADMAP specs, never in a PS2 ISO mod build. |
+| `game.rea_logo_colors` | bool | true | | REA mod (PC port): loads `rea_packs/logo_colors` beside the executable, the PS2 ISO mod 0.0.0.16 logo (green meteor and flames, purple lettering, gold claw and "Demetari's" signature); read at start-up. |
+| `game.rea_max_outfit` | number | 1 | 0-3, whole | REA mod (PC port): Max's outfit recolour pack from `rea_packs/`: 0 off, 1 purple/green, 2 blue/red, 3 black/white; read at start-up. |
 | `game.more_monsters` | bool | false | | a dungeon floor holds up to `game.monster_cap` monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
 | `game.monster_cap` | number | 60 | 24-104, whole | slots a floor uses with `game.more_monsters` on; read once per floor |
 | `game.monster_clip_scale` | number | 1 | 0.25-8 | multiplies every monster's draw distance (`clip_dist`: 500 by default, 800 for some kinds, or a script's value) |

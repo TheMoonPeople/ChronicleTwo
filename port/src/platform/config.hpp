@@ -55,6 +55,20 @@ struct Config : HostSettings {
     bool rea_abs_3x = true;
     // game.rea_stack_255: REA mod: stackable items' stack, owned and bar caps rise to 255 when the item table loads (never lowered).
     bool rea_stack_255 = true;
+    // game.rea_base_speed_110: REA mod (PC port): the whole game runs at 1.1x (PCSX2 110%), stacking with F4 and turbo.
+    bool rea_base_speed_110 = true;
+    // game.rea_respawns: REA mod (PC port): dungeon floors respawn monsters in waves (PS2 ISO mod 0.0.0.20 tuning).
+    bool rea_respawns = true;
+    // game.rea_respawn_foreign: REA mod (PC port): respawns come only from other dungeons' pools (PS2 ISO mod 22e).
+    bool rea_respawn_foreign = true;
+    // game.rea_respawn_blue_markers: REA mod (PC port): respawned monsters show blue (RGB 20/60/FF) on the minimap.
+    bool rea_respawn_blue_markers = true;
+    // game.rea_mob_classes: REA mod (PC port): Elite, Legendary, Berserker, Cluster and Nesting doll monsters (ROADMAP).
+    bool rea_mob_classes = false;
+    // game.rea_logo_colors: REA mod (PC port): recoloured title logo pack (PS2 ISO mod 0.0.0.16).
+    bool rea_logo_colors = true;
+    // game.rea_max_outfit: REA mod (PC port): Max outfit recolour pack, 0 off, 1 purple/green, 2 blue/red, 3 black/white.
+    int rea_max_outfit = 1;
     // game.more_monsters: a dungeon floor holds up to game.monster_cap monsters instead of 24, and all of them in range show and act.
     bool         more_monsters = false;
     // game.monster_cap: how many monsters a floor holds with more_monsters on (24-104).

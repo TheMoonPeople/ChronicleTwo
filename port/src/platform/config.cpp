@@ -274,6 +274,32 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_stack_255") {
         return ReadBool(value, config.rea_stack_255);
     }
+    if (name == "game.rea_base_speed_110") {
+        return ReadBool(value, config.rea_base_speed_110);
+    }
+    if (name == "game.rea_respawns") {
+        return ReadBool(value, config.rea_respawns);
+    }
+    if (name == "game.rea_respawn_foreign") {
+        return ReadBool(value, config.rea_respawn_foreign);
+    }
+    if (name == "game.rea_respawn_blue_markers") {
+        return ReadBool(value, config.rea_respawn_blue_markers);
+    }
+    if (name == "game.rea_mob_classes") {
+        return ReadBool(value, config.rea_mob_classes);
+    }
+    if (name == "game.rea_logo_colors") {
+        return ReadBool(value, config.rea_logo_colors);
+    }
+    if (name == "game.rea_max_outfit") {
+        int outfit = 0;
+        if (!ReadInt(value, outfit) || outfit < 0 || outfit > 3) {
+            return false;
+        }
+        config.rea_max_outfit = outfit;
+        return true;
+    }
     if (name == "game.more_monsters") {
         return ReadBool(value, config.more_monsters);
     }
@@ -592,6 +618,13 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_minimap_opacity"] = config.rea_minimap_opacity;
     root["game"]["rea_abs_3x"] = config.rea_abs_3x;
     root["game"]["rea_stack_255"] = config.rea_stack_255;
+    root["game"]["rea_base_speed_110"] = config.rea_base_speed_110;
+    root["game"]["rea_respawns"] = config.rea_respawns;
+    root["game"]["rea_respawn_foreign"] = config.rea_respawn_foreign;
+    root["game"]["rea_respawn_blue_markers"] = config.rea_respawn_blue_markers;
+    root["game"]["rea_mob_classes"] = config.rea_mob_classes;
+    root["game"]["rea_logo_colors"] = config.rea_logo_colors;
+    root["game"]["rea_max_outfit"] = config.rea_max_outfit;
     root["game"]["more_monsters"] = config.more_monsters;
     root["game"]["monster_cap"] = Shortest(config.monster_cap);
     root["game"]["monster_clip_scale"] = Shortest(config.monster_clip_scale);

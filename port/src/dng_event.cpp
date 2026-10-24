@@ -28,6 +28,7 @@
 #include "save_slots.hpp"
 #include "scene.hpp"
 #include "snd_mngr.hpp"
+#include "rea_respawn.hpp"
 
 // Retail's body is empty. Every dungeon's floor load event (1010) calls it once the floor is chosen and before the
 // floor's own events, which makes it the state a dungeon autosave keeps.
@@ -81,6 +82,7 @@ PORT_OVERRIDE void LoadMonsterFile() {
             ActiveMonster->EntryRefer(id, memory);
         }
     }
+    ReaRespawnFloorLoaded();
 }
 
 PORT_OVERRIDE void LoadMonsterFile(int monster_id, int initialize) {

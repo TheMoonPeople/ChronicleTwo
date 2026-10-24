@@ -62,6 +62,7 @@
 #include "test_hooks.hpp"
 #include "userdata.hpp"
 #include "vlgr_info.hpp"
+#include "rea_respawn.hpp"
 
 int PortVSyncCallBack(int unused) asm("MainLoop_VSyncCallBack");
 
@@ -546,6 +547,7 @@ PORT_OVERRIDE void MainLoop() {
             GamePad__2.UpDate();
             PortQuickLoadoutPad();
             ReaRoguelikePad();
+            ReaRespawnTick();
             PadCtrl.Update(&GamePad__2);
             PortStepQuickChangeEffect();
             PortDrawQuickChangeBanner();

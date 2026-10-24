@@ -11,6 +11,7 @@
 #include "platform/config.hpp"
 #include "platform/display.hpp"
 #include "present.hpp"
+#include "rea_mod.hpp"
 
 namespace {
 
@@ -39,9 +40,17 @@ Edge g_quick_save_key;
 Edge g_turbo_key;
 Edge g_turbo_pad;
 
-double Effective() { return g_speed * (g_turbo ? kTurboFactor : 1.0); }
+// game.rea_base_speed_110 (REA mod, PC port): PCSX2's 110% as a whole-game base the F4 multiplier and turbo stack on.
+constexpr double kReaBaseSpeed = 1.1;
+double           g_applied = 1.0;
+
+double Effective() {
+    const double base = ReaMod(&Config::rea_base_speed_110) ? kReaBaseSpeed : 1.0;
+    return base * g_speed * (g_turbo ? kTurboFactor : 1.0);
+}
 
 void ApplySpeed() {
+    g_applied = Effective();
     ClockSetTickRate(kConfigTickRateDefault * Effective());
     AudioSetSpeed(Effective());
 }
@@ -121,6 +130,10 @@ void QolPollHotkeys() {
     // Headless and replay runs keep their timing: the unbounded clock has no keyboard.
     if (ClockUnbounded()) {
         return;
+    }
+    // Picks up game.rea_base_speed_110 at start-up and when it is toggled in the options.
+    if (Effective() != g_applied) {
+        ApplySpeed();
     }
     int         count = 0;
     const bool *keys = SDL_GetKeyboardState(&count);

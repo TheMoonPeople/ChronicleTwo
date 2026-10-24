@@ -44,6 +44,7 @@
 #include "script_timing.hpp"
 #include "texture_copy.hpp"
 #include "texture_source.hpp"
+#include "rea_packs.hpp"
 
 namespace fs = std::filesystem;
 
@@ -460,6 +461,7 @@ void DataReadIndex(const fs::path &root) {
     } else {
         texture_catalog::Clear();
     }
+    datapacks::SetExtraPacks(ReaPackDirectories());
     datapacks::Load(base, data_root);
     texture_catalog::SetCandidateResolver(datapacks::Candidates);
     BuildIndex(base, location);

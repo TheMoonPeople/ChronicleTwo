@@ -233,6 +233,11 @@ const std::vector<vfs::Ref> *Overrides(std::string_view relative) {
 }
 
 /**
+ * Pack directories mounted after load_order (REA packs next to the exe); later entries win.
+ */
+std::vector<std::filesystem::path> extra_packs;
+
+/**
  * Mounts one load_order entry: an archive named by the entry or by the entry plus .zip, else a folder.
  */
 std::optional<Pack> OpenPack(const std::filesystem::path &directory, const std::filesystem::path &name) {
@@ -454,34 +459,48 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
     }
     const auto directory = retail_root.parent_path() / "datapacks";
     const auto config = directory / "datapacks.json";
-    if (!std::filesystem::exists(config, error) && !error) {
+    const bool have_config = std::filesystem::exists(config, error) || error;
+    if (!have_config && extra_packs.empty()) {
         return;
     }
     try {
+        std::vector<Pack>    configured;
         std::vector<uint8_t> text;
-        if (error || !std::filesystem::is_regular_file(config) || !ReadFileBytes(config, text, 1024 * 1024)) {
+        if (!have_config) {
+            // No datapacks.json: only the REA packs below.
+        } else if (error || !std::filesystem::is_regular_file(config) || !ReadFileBytes(config, text, 1024 * 1024)) {
             throw std::runtime_error("configuration is unreadable or exceeds 1 MiB");
         }
-        const auto root = nlohmann::json::parse(text);
-        if (!root.is_object() || !root.contains("schema_version") || !root["schema_version"].is_number_integer() ||
-            root["schema_version"] != 1 || !root.contains("load_order") || !root["load_order"].is_array()) {
-            throw std::runtime_error("expected schema_version 1 and a load_order array");
+        if (have_config) {
+            const auto root = nlohmann::json::parse(text);
+            if (!root.is_object() || !root.contains("schema_version") || !root["schema_version"].is_number_integer() ||
+                root["schema_version"] != 1 || !root.contains("load_order") || !root["load_order"].is_array()) {
+                throw std::runtime_error("expected schema_version 1 and a load_order array");
+            }
+            for (const auto &item : root["load_order"]) {
+                if (!item.is_string()) {
+                    throw std::runtime_error("load_order entries must be pack names");
+                }
+                const auto                  folder = item.get<std::string>();
+                const std::filesystem::path name(std::u8string(folder.begin(), folder.end()));
+                if (!vfs::SafeRelative(folder) || std::distance(name.begin(), name.end()) != 1) {
+                    throw std::runtime_error("load_order contains an unsafe pack name");
+                }
+                auto pack = OpenPack(directory, name);
+                if (!pack) {
+                    Diagnostic(directory / name, "pack is missing; skipped");
+                    continue;
+                }
+                configured.push_back(std::move(*pack));
+            }
         }
-        std::vector<Pack> configured;
-        for (const auto &item : root["load_order"]) {
-            if (!item.is_string()) {
-                throw std::runtime_error("load_order entries must be pack names");
-            }
-            const auto                  folder = item.get<std::string>();
-            const std::filesystem::path name(std::u8string(folder.begin(), folder.end()));
-            if (!vfs::SafeRelative(folder) || std::distance(name.begin(), name.end()) != 1) {
-                throw std::runtime_error("load_order contains an unsafe pack name");
-            }
-            auto pack = OpenPack(directory, name);
+        for (const auto &extra : extra_packs) {
+            auto pack = OpenPack(extra.parent_path(), extra.filename());
             if (!pack) {
-                Diagnostic(directory / name, "pack is missing; skipped");
+                Diagnostic(extra, "REA pack is missing; skipped");
                 continue;
             }
+            CT_LOG_INFO(Data, "datapacks: REA pack {}", Display(extra));
             configured.push_back(std::move(*pack));
         }
         // One merged index resolves load_order once: each name maps to its replacements, highest priority first.
@@ -500,6 +519,8 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
         Diagnostic(config, std::string(exception.what()) + "; packs disabled");
     }
 }
+
+void SetExtraPacks(std::vector<std::filesystem::path> directories) { extra_packs = std::move(directories); }
 
 const std::shared_ptr<const vfs::Mount> &Base() {
     return base;

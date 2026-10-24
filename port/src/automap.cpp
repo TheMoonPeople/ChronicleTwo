@@ -205,6 +205,62 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbolClose() {
     gfx::SetUiAnchor({});
 }
 
+// REA mod (PC port): colour the next DrawSymbol uses instead of its table colour (blue respawn markers), or -1.
+int g_rea_symbol_rgb = -1;
+
+PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol(float *pos, int symbol) {
+    // Retail table (ps2/src/automap.cpp symbol_table): symbol, r, g, b, w, h, blink, need_visible.
+    static const MINIMAP_SYMBOL_INFO kTable[] = {
+        {MINIMAP_SYMBOL_MONSTER_BLINK, 255, 0,   0,   10, 10, 1, 1},
+        {MINIMAP_SYMBOL_MONSTER,       255, 0,   0,   10, 10, 0, 1},
+        {MINIMAP_SYMBOL_TREASURE_BOX,  96,  64,  0,   10, 10, 0, 1},
+        {MINIMAP_SYMBOL_RANDOM_CIRCLE, 255, 255, 0,   10, 10, 0, 1},
+        {MINIMAP_SYMBOL_GEOSTONE,      255, 0,   180, 10, 10, 0, 1},
+        {MINIMAP_SYMBOL_SPHIDA_6,      255, 0,   0,   10, 10, 1, 0},
+        {MINIMAP_SYMBOL_SPHIDA_7,      0,   0,   255, 10, 10, 1, 0},
+        {MINIMAP_SYMBOL_SPHIDA_4,      255, 0,   0,   14, 14, 0, 0},
+        {MINIMAP_SYMBOL_SPHIDA_5,      0,   64,  255, 14, 14, 0, 0},
+        {MINIMAP_SYMBOL_END,           0,   0,   0,   0,  0,  0, 0}
+    };
+    float delta[4];
+
+    if (BattleAreaScene->boss_map != 0) {
+        return;
+    }
+
+    sceVu0SubVector(delta, pos, center);
+    float size_x = cell_w;
+    float ratio = delta[0] / size_x;
+    int   screen_x = x + static_cast<int>(16.0f * ratio);
+    int   screen_y = y + static_cast<int>(16.0f * (delta[2] / cell_d));
+    int   cell_x = static_cast<int>((pos[0] + 0.5f * size_x) / size_x);
+    int   cell_z = static_cast<int>((pos[2] + 0.5f * cell_d) / cell_d);
+    int   revealed = false;
+
+    if (grid != nullptr && (grid + cell_z * grid_w)[cell_x].visible) {
+        revealed = true;
+    }
+
+    if (BattleAreaScene->minimap_reveal & MINIMAP_REVEAL_SYMBOLS) {
+        revealed = true;
+    }
+
+    for (const MINIMAP_SYMBOL_INFO *symbol_info = kTable; symbol_info->symbol != MINIMAP_SYMBOL_END; symbol_info++) {
+        if (symbol_info->symbol == symbol) {
+            if ((!symbol_info->need_visible || revealed) && (!symbol_info->blink || blink_cnt < 16)) {
+                if (g_rea_symbol_rgb >= 0) {
+                    prim.Color((g_rea_symbol_rgb >> 16) & 0xFF, (g_rea_symbol_rgb >> 8) & 0xFF, g_rea_symbol_rgb & 0xFF, 0x80);
+                } else {
+                    prim.Color(symbol_info->r, symbol_info->g, symbol_info->b, 0x80);
+                }
+                prim.SetIStretch(screen_x - symbol_info->w / 2 + 8, screen_y - symbol_info->h / 2 + 8, symbol_info->w, symbol_info->w, 0xBA, 0xF6, 10, 10);
+            }
+
+            break;
+        }
+    }
+}
+
 PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol_Chara(CCharacter2 *chara) {
     gfx::UiAnchorScope anchor(kMiniMapAnchor);
 

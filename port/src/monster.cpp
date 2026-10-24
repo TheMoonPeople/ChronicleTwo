@@ -32,6 +32,9 @@
 #include "snd_mngr.hpp"
 #include "sound_port.hpp"
 #include "swordeffect.hpp"
+#include "rea_respawn.hpp"
+
+extern int g_rea_symbol_rgb;
 
 namespace {
 
@@ -227,6 +230,34 @@ PORT_OVERRIDE void LoadMonsterLanguage(int language) {
     if (const auto names = native_config::Read<std::vector<MonsterName> >(path, "monster_names", ParseMonsterNames)) {
         for (const auto &entry : *names) {
             ApplyMonsterName(entry);
+        }
+    }
+}
+
+// REA mod (PC port): retail CMonsterMan::DrawMiniMapSymbol, with respawned monsters drawn blue (RGB 20/60/FF,
+// PS2 ISO mod 22e) under game.rea_respawn_blue_markers.
+PORT_OVERRIDE void CMonsterMan::DrawMiniMapSymbol(CMiniMapSymbol *symbol) {
+    if (symbol == nullptr) {
+        return;
+    }
+    const bool        show_all = (scene->battle_area.minimap_reveal & MINIMAP_REVEAL_SYMBOLS) != 0;
+    CBattleCharaInfo *battle_info = GetBattleCharaInfo();
+    const bool        blue = ReaRespawnBlueMarkers();
+    for (int i = 0; i < MONSTER_ACTIVE_MAX; i++) {
+        CActiveMonster *monster = active[i];
+        if (monster != nullptr && monster->chara_kind == ACTION_KIND_SCRIPT && monster->catch_state != ACTION_CATCH_HELD &&
+            (monster->target_dist <= monster->clip_dist || show_all)) {
+            int symbol_no = MINIMAP_SYMBOL_MONSTER;
+            if (monster->gate_key > 0 && battle_info->GetNowNPC() == 9) {
+                symbol_no = MINIMAP_SYMBOL_MONSTER_BLINK;
+            }
+            float pos[4];
+            monster->GetPosition(pos);
+            if (blue && ReaRespawnIsRespawned(monster)) {
+                g_rea_symbol_rgb = (kReaRespawnMarkerR << 16) | (kReaRespawnMarkerG << 8) | kReaRespawnMarkerB;
+            }
+            symbol->DrawSymbol(pos, symbol_no);
+            g_rea_symbol_rgb = -1;
         }
     }
 }
