@@ -52,8 +52,17 @@ struct Config : HostSettings {
     bool rea_abs_3x = true;
     // game.rea_stack_255: REA mod: stackable items' stack, owned and bar caps rise to 255 when the item table loads (never lowered).
     bool rea_stack_255 = true;
-    // game.more_monsters: a dungeon floor holds up to 60 monsters instead of 24, and all of them in range show and act.
+    // game.more_monsters: a dungeon floor holds up to game.monster_cap monsters instead of 24, and all of them in range show and act.
     bool         more_monsters = false;
+    // game.monster_cap: how many monsters a floor holds with more_monsters on (24-104).
+    float        monster_cap = 60.0f;
+    // game.monster_clip_scale: multiplies monsters' draw distance.
+    float        monster_clip_scale = 1.0f;
+    // game.dungeon_fog: dungeon floors draw their fog; game.fog_scale pushes the fog's near/far distances out.
+    bool         dungeon_fog = true;
+    float        fog_scale = 1.0f;
+    // game.map_far_scale: multiplies map parts' far clip distance (and the far plane when above 1).
+    float        map_far_scale = 1.0f;
     bool         transformation_stats = false; /**< Applies faster badge attack growth and Monica's defence when higher. */
     bool         transformation_exp = false;   /**< Doubles absorption earned by the active transformation badge. */
     bool         shared_badge_exp = false;     /**< Shares a quarter of Monica's absorption with other unlocked badges. */

@@ -32,6 +32,8 @@ protected:
         PathsSetSaveRoot(root / "save");
         Config config;
         config.more_monsters = GetParam();
+        // Exercise the full 104-slot build: every slot from DNG_CHARA_SLOT_MONSTER to the scene's 128th.
+        config.monster_cap = static_cast<float>(MONSTER_ACTIVE_MAX);
         ASSERT_TRUE(ConfigChange(config));
         ASSERT_TRUE(std::filesystem::exists(root / "config.json"));
         PortMonsterLatchLimits();
@@ -85,6 +87,7 @@ TEST_P(MonsterMemory, SingleMonsterLoadInitializesEveryHostArena) {
     const auto parent_end = parent_begin + static_cast<std::size_t>(memory.stack_size) * sizeof(u_long128);
     const int  parent_used = memory.stack_used;
     EXPECT_EQ(PortMonsterActiveLimit(), GetParam() ? MONSTER_ACTIVE_MAX : 24);
+    static_assert(MONSTER_ACTIVE_MAX == 104 && DNG_CHARA_SLOT_MONSTER_END == 128);
     // Every slot binds its scene character; only the floor's slots get script memory.
     for (int i = 0; i < MONSTER_ACTIVE_MAX; ++i) {
         EXPECT_EQ(manager->active[i], &monsters[i]) << i;
@@ -166,6 +169,32 @@ TEST_P(MonsterMemory, ModelCopySizesItsSlotBeforeAllocatingScriptStacks) {
     int second_capacity = 0;
     copy_model(768, second_capacity);
     EXPECT_GT(second_capacity, first_capacity);
+}
+
+TEST_P(MonsterMemory, PutFlagTracksSlotsAbove64) {
+    CMonsterLocateInfo locate{};
+    locate.num = MONSTER_LOCATE_MAX;
+    for (int slot = 0; slot < MONSTER_ACTIVE_MAX; ++slot) {
+        locate.SetPutFlag(slot, 1);
+    }
+    EXPECT_EQ(locate.put_flag.count(), static_cast<std::size_t>(MONSTER_ACTIVE_MAX));
+    locate.SetPutFlag(100, 0);
+    EXPECT_FALSE(locate.put_flag.test(100));
+    EXPECT_TRUE(locate.put_flag.test(99));
+    EXPECT_TRUE(locate.put_flag.test(103));
+}
+
+TEST_P(MonsterMemory, CapPicksTheFloorsSlots) {
+    Config config;
+    config.more_monsters = true;
+    for (float cap : {24.0f, 60.0f, 104.0f}) {
+        config.monster_cap = cap;
+        ConfigChange(config);
+        PortMonsterLatchLimits();
+        EXPECT_EQ(PortMonsterActiveLimit(), static_cast<int>(cap));
+    }
+    ConfigChange(Config{});
+    PortMonsterLatchLimits();
 }
 
 INSTANTIATE_TEST_SUITE_P(MoreMonsters, MonsterMemory, testing::Bool(),

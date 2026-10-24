@@ -33,8 +33,15 @@ FIXUPS = [
     ("dng_main.hpp", "    DNG_CHARA_SLOT_MONSTER = 24, /**< First slot of the MONSTER_ACTIVE_MAX active monsters. */",
      "    DNG_CHARA_SLOT_MONSTER = 24, /**< First slot of the MONSTER_ACTIVE_MAX active monsters. */"
      " DNG_CHARA_SLOT_MONSTER_END = DNG_CHARA_SLOT_MONSTER + MONSTER_ACTIVE_MAX,"),
-    # A dungeon floor holds up to 60 monsters with game.more_monsters; the floors use retail's 24 slots otherwise.
-    ("monster.hpp", "    MONSTER_ACTIVE_MAX = 24,", "    MONSTER_ACTIVE_MAX = 60,"),
+    # A dungeon floor holds up to 104 monsters with game.more_monsters (game.monster_cap picks how many); the floors use
+    # retail's 24 slots otherwise. 24 + 104 monster slots fill the scene's 128 characters exactly.
+    ("monster.hpp", "    MONSTER_ACTIVE_MAX = 24,", "    MONSTER_ACTIVE_MAX = 104,"),
+    ("monster.hpp", "    MONSTER_LOCATE_MAX = 32,", "    MONSTER_LOCATE_MAX = 104,"),
+    # 104 slots need more than retail's 32-bit filled-slot mask.
+    ("monster.hpp", '#include "common.h"\n\n#include <libvu0.h>', '#include "common.h"\n#include <bitset>\n#include <libvu0.h>'),
+    ("monster.hpp", "    u32 put_flag;", "    std::bitset<MONSTER_ACTIVE_MAX> put_flag;"),
+    ("monster.hpp", "STATIC_ASSERT(sizeof(CMonsterLocateInfo) == 0x8C);",
+     "static_assert(sizeof(CMonsterLocateInfo) == 8 + sizeof(std::bitset<MONSTER_ACTIVE_MAX>) + 4 * MONSTER_LOCATE_MAX);"),
     ("dng_hud.hpp", "    virtual void Draw();", "    virtual int Draw();"),
     # The quick loadout's "Equip Slot" command wraps the item command list; retail's routine stays under this name.
     ("menusys.hpp", "    int MenuItemCommandSelect(int select_key, int push_button);",
@@ -256,6 +263,23 @@ UNIT_FIXUPS = [
     ("monster.cpp", "*slot = i + MONSTER_ACTIVE_MAX;", "*slot = DNG_CHARA_SLOT_MONSTER + i;"),
     ("monster.cpp", "CheckHit(i + MONSTER_ACTIVE_MAX)", "CheckHit(DNG_CHARA_SLOT_MONSTER + i)"),
     ("monster.cpp", "target_no == i + MONSTER_ACTIVE_MAX)", "target_no == DNG_CHARA_SLOT_MONSTER + i)"),
+    # The filled-slot mask is a bitset with a bit for each of the 104 slots.
+    ("monster.cpp", "put_flag |= 1 << slot;", "put_flag.set(slot);"),
+    ("monster.cpp", "put_flag &= ~(1 << slot);", "put_flag.reset(slot);"),
+    # game.monster_clip_scale stretches how far away monsters are still drawn.
+    ("monster.cpp", "    clip_dist = 500.0f;", "    clip_dist = 500.0f * PortMonsterClipScale();"),
+    ("monster.cpp", "monster->clip_dist = 800.0f;", "monster->clip_dist = 800.0f * PortMonsterClipScale();"),
+    ("runscript_opcodes.cpp", "nowMonster->clip_dist = 20.0f * GetStackFloat(stack);",
+     "nowMonster->clip_dist = 20.0f * GetStackFloat(stack) * PortMonsterClipScale();"),
+    # game.dungeon_fog turns dungeon fog off; game.fog_scale pushes it out. game.map_far_scale draws map parts further.
+    ("dng_main.cpp", "            mgFogEnable(info->fog_enable);", "            mgFogEnable(info->fog_enable && PortDngFogOn());"),
+    ("dng_main.cpp", "            if (info->fog_enable) {\n                mgSetFogParam(info->fog.near_dist, info->fog.far_dist,",
+     "            if (info->fog_enable && PortDngFogOn()) {\n                mgSetFogParam(info->fog.near_dist * PortDngFogScale(), info->fog.far_dist * PortDngFogScale(),"),
+    ("dng_main.cpp", "mgSetRenderInfo(projection, 5.0f, 50000.0f);", "mgSetRenderInfo(projection, 5.0f, 50000.0f * PortMapFarPlaneScale());"),
+    ("object.cpp", "    in_range = 1;\n\n    if (far_dist > 0.0f && dist > far_dist) {",
+     "    in_range = 1;\n\n    if (far_dist > 0.0f && dist > far_dist * PortMapFarScale()) {"),
+    ("object.cpp", "    dist = GetCameraDist();\n\n    if (far_dist > 0.0f && dist > far_dist) {",
+     "    dist = GetCameraDist();\n\n    if (far_dist > 0.0f && dist > far_dist * PortMapFarScale()) {"),
     # Geostone announcement updates and draws reserve eight nullable message slots.
     ("editmenu.cpp", "static CDC2Mes *DownLoadMes[6];", "static CDC2Mes *DownLoadMes[8];"),
     # The train fight takes, throws and reloads the bomb at retail frames of its motions, which native motion sets
