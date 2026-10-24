@@ -1,3 +1,4 @@
+#include <cstring>
 #include <gtest/gtest.h>
 
 #include "platform/config.hpp"
@@ -27,6 +28,30 @@ TEST(ReaRespawn, MobClassRolls) {
     EXPECT_EQ(ReaMobClassForRoll(130, false), ReaMobClass::None);
     EXPECT_EQ(ReaMobClassForRoll(999, true), ReaMobClass::None);
     EXPECT_STREQ(ReaMobClassName(ReaMobClass::NestingDoll), "Nesting doll");
+    EXPECT_EQ(ReaMobClassForRoll(170, true), ReaMobClass::Epic);
+    EXPECT_EQ(ReaMobClassForRoll(200, false), ReaMobClass::Spectral);
+    EXPECT_EQ(ReaMobClassForRoll(240, true), ReaMobClass::None);
+}
+
+TEST(ReaRespawn, EveryClassHasDistinctIcon) {
+    const ReaMobClass all[] = {ReaMobClass::Elite, ReaMobClass::Legendary, ReaMobClass::Berserker, ReaMobClass::Cluster,
+                               ReaMobClass::NestingDoll, ReaMobClass::Epic, ReaMobClass::Spectral};
+    for (const auto a : all) {
+        EXPECT_EQ(std::strlen(ReaMobClassIcon(a)), 2u);
+        for (const auto b : all) {
+            if (a != b) {
+                EXPECT_STRNE(ReaMobClassIcon(a), ReaMobClassIcon(b));
+            }
+        }
+    }
+    EXPECT_STREQ(ReaMobClassIcon(ReaMobClass::None), "");
+}
+
+TEST(ReaRespawn, RainbowCyclesHue) {
+    EXPECT_EQ(ReaRainbowRgb(0), 0xFF0000u);
+    EXPECT_EQ(ReaRainbowRgb(120), 0x00FF00u);
+    EXPECT_EQ(ReaRainbowRgb(240), 0x0000FFu);
+    EXPECT_EQ(ReaRainbowRgb(360), 0xFF0000u);
 }
 
 TEST(ReaRespawn, MobClassScaling) {

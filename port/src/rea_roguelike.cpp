@@ -26,6 +26,7 @@ struct ChoiceInfo {
 constexpr ChoiceInfo kChoices[static_cast<int>(ReaChoice::Count)] = {
     {"Throw Speed",  17, 5}, // -5% delay between throws per level, capped at -85%
     {"Attack Range", 20, 5}, // +5% projectile travel per level, capped at +100%
+    {"Attack Power", 20, 5}, // +5% damage to monsters per level, capped at +100%
 };
 constexpr int kChoiceCount = static_cast<int>(ReaChoice::Count);
 constexpr int kToastFrames = 300;
@@ -52,8 +53,10 @@ std::string EffectText(int choice, int level) {
     const int pct = level * kChoices[choice].percent_per_level;
     if (choice == static_cast<int>(ReaChoice::ThrowSpeed)) {
         std::snprintf(text, sizeof text, "-%d%% throw delay", pct);
-    } else {
+    } else if (choice == static_cast<int>(ReaChoice::AttackRange)) {
         std::snprintf(text, sizeof text, "+%d%% projectile range", pct);
+    } else {
+        std::snprintf(text, sizeof text, "+%d%% damage", pct);
     }
     return text;
 }
@@ -111,6 +114,10 @@ int ReaRoguelikeLevel(ReaChoice choice) { return levels[static_cast<int>(choice)
 
 float ReaRoguelikeThrowDelayScale() {
     return 1.0f - 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::ThrowSpeed)]);
+}
+
+float ReaRoguelikeDamageScale() {
+    return 1.0f + 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::AttackPower)]);
 }
 
 float ReaRoguelikeRangeScale() {
@@ -194,6 +201,9 @@ void ReaRoguelikePad() {
         } else if (KeyPressed(keys, SDL_SCANCODE_2)) {
             cursor = 1;
             TryPick(1);
+        } else if (KeyPressed(keys, SDL_SCANCODE_3)) {
+            cursor = 2;
+            TryPick(2);
         } else if ((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN) ||
                    KeyPressed(keys, SDL_SCANCODE_KP_ENTER)) {
             TryPick(cursor);

@@ -64,7 +64,7 @@ struct Config : HostSettings {
     // game.rea_respawn_blue_markers: REA mod (PC port): respawned monsters show blue (RGB 20/60/FF) on the minimap.
     bool rea_respawn_blue_markers = true;
     // game.rea_mob_classes: REA mod (PC port): Elite, Legendary, Berserker, Cluster and Nesting doll monsters (ROADMAP).
-    bool rea_mob_classes = false;
+    bool rea_mob_classes = true;
     // game.rea_logo_colors: REA mod (PC port): recoloured title logo pack (PS2 ISO mod 0.0.0.16).
     bool rea_logo_colors = true;
     // game.rea_max_outfit: REA mod (PC port): Max outfit recolour pack, 0 off, 1 purple/green, 2 blue/red, 3 black/white.
@@ -81,7 +81,7 @@ struct Config : HostSettings {
     bool rea_no_oneshot = true;
     // game.rea_long_stun: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: the invincibility after a hit lasts stun x4 / x15 / x7 instead of x2 / x7 / x3 (guarded, knocked down, staggered).
     bool rea_long_stun = true;
-    // game.rea_spawn_daze: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: monsters spawned mid-floor (respawns, not the first population) start stunned for 60 frames (1 s) unless immune; the floor population too; chest/mimic/nesting-doll spawns get no stun, a 30-frame idle.
+    // game.rea_spawn_daze: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: every spawned monster starts stunned for 60 frames (1 s) unless immune; the floor population too; chest/mimic/nesting-doll spawns get no stun, a 30-frame idle.
     bool rea_spawn_daze = true;
     // game.rea_guard_all_block: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.14r / 22e: a guarded hit deals no damage, status or knockback, and guard-breaking attacks are guarded too.
     bool rea_guard_all_block = true;

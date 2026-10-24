@@ -4,7 +4,7 @@
 // (CBattleCharaInfo::AddAbs) and on demand with F7 or L1+R1+Select. Up/Down (D-pad or arrow keys) move, Cross or
 // Enter picks, 1/2 pick directly, Circle or Escape closes without a pick. Each pick is logged and confirmed on screen.
 
-enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, Count };
+enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Count };
 
 // A level-up happened; the menu opens on the next frame.
 void ReaRoguelikeOnLevelUp(const char *source);
@@ -18,6 +18,8 @@ int ReaRoguelikeLevel(ReaChoice choice);
 // Throw delay factor (1.0 retail, 0.15 at 17 levels) and projectile life factor (1.0 retail, 2.0 at 20 levels).
 float ReaRoguelikeThrowDelayScale();
 float ReaRoguelikeRangeScale();
+// 0.0.0.25 third choice: player damage to monsters (1.0 retail, 2.0 at 20 levels).
+float ReaRoguelikeDamageScale();
 // Pure helper for tests: picks a choice, returns the confirmation text ("" if already at max).
 const char *ReaRoguelikePick(ReaChoice choice);
 void ReaRoguelikeResetForTest();

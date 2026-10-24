@@ -342,7 +342,7 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_respawns>("game.rea_respawns", "REA respawns", "Dungeon monsters respawn in waves every 30 seconds.", {"Off", "On"}),
                              Choice<&Config::rea_respawn_foreign>("game.rea_respawn_foreign", "REA foreign respawns", "Respawns come from other dungeons' monster pools (next floor).", {"Off", "On"}),
                              Choice<&Config::rea_respawn_blue_markers>("game.rea_respawn_blue_markers", "REA blue respawn markers", "Respawned monsters are blue on the minimap.", {"Off", "On"}),
-                             Choice<&Config::rea_mob_classes>("game.rea_mob_classes", "REA mob classes", "Elite, Legendary, Berserker, Cluster and Nesting doll monsters.", {"Off", "On"}),
+                             Choice<&Config::rea_mob_classes>("game.rea_mob_classes", "REA mob classes", "Legendary, Epic, Elite, Berserker, Spectral, Cluster and Nesting doll monsters: own colour, label icon, rainbow map dot.", {"Off", "On"}),
                              Choice<&Config::rea_logo_colors>("game.rea_logo_colors", "REA logo colours", "Recoloured title logo (restart to apply).", {"Off", "On"}),
                              Choice<&Config::rea_max_outfit>("game.rea_max_outfit", "REA Max outfit", "Max outfit recolour (restart to apply).", {"Off", "Purple/Green", "Blue/Red", "Black/White"}),
                              Choice<&Config::rea_sewer_nowalls>("game.rea_sewer_nowalls", "REA sewer no walls", "Removes the invisible walls in the Underground\nWater Channel (restart to apply).", {"Off", "On"}),

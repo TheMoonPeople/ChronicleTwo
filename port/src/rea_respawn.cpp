@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "common.h"
 
 #include "rea_respawn.hpp"
@@ -35,6 +36,7 @@ struct SlotState {
 std::array<SlotState, MONSTER_ACTIVE_MAX> g_slots;
 std::vector<int>                          g_native_ids;
 std::vector<int>                          g_foreign_ids;
+int  g_wave_cursor = 0; // 0.0.0.25: round-robin through the pool so waves vary
 int  g_ticks_since_load = 0;
 int  g_ticks_since_wave = 0;
 int  g_floor_respawns = 0;
@@ -61,6 +63,9 @@ void ApplyClass(CActiveMonster *monster, ReaMobClass mob_class) {
     if (mob_class == ReaMobClass::Legendary) {
         monster->reward_exp *= 5;
         monster->reward_money *= 5;
+    } else if (mob_class == ReaMobClass::Epic) {
+        monster->reward_exp *= 3;
+        monster->reward_money *= 3;
     } else if (mob_class == ReaMobClass::Elite) {
         monster->reward_exp *= 2;
         monster->reward_money *= 2;
@@ -77,6 +82,8 @@ void ApplyClass(CActiveMonster *monster, ReaMobClass mob_class) {
         break;
     case ReaMobClass::NestingDoll: pallet.SetAnim(0x60, 0x20, 0xA0, 1, 0x3C, -1); break; // violet
     case ReaMobClass::Cluster: pallet.SetAnim(0x20, 0xA0, 0x60, 1, 0x3C, -1); break;     // green
+    case ReaMobClass::Epic: pallet.SetAnim(0xD0, 0x20, 0x90, 1, 0x3C, -1); break;        // magenta
+    case ReaMobClass::Spectral: pallet.SetAnim(0x20, 0xC0, 0xE0, 1, 0x3C, -1); break;    // cyan
     default: break;
     }
     CT_LOG_INFO(Dungeon, "rea: mob class {} on monster {} (life {})", ReaMobClassName(mob_class), monster->monster_id, monster->max_life);
@@ -175,7 +182,7 @@ void Wave() {
     const bool classes = ReaMod(&Config::rea_mob_classes);
     int        placed = 0;
     for (int n = 0; n < count; ++n) {
-        const int id = pool[Roll(static_cast<int>(pool.size()))];
+        const int id = pool[static_cast<size_t>(g_wave_cursor++) % pool.size()];
         const int refer = ActiveMonster->SearchBaseIndex(id);
         float     pos[4];
         if (refer < 0 || !FindSpawnPoint(pos, player)) {
@@ -227,27 +234,26 @@ void ReaRespawnFloorLoaded() {
     if (!ReaMod(&Config::rea_respawns) || !ReaMod(&Config::rea_respawn_foreign)) {
         return;
     }
-    // 22e: respawned monsters come only from other dungeons' pools. Candidates: the same floor number of every
-    // other dungeon (falling back to its floor 1), skipping bosses, mimics and kinds already loaded.
+    // 22e: respawned monsters come only from other dungeons' pools. 0.0.0.25: candidates are every non-boss,
+    // non-mimic kind on any floor of every other dungeon (deduplicated), so rare respawns vary across the game.
     const int        stage = DngSaveDataDungeon->stage_id;
-    const int        floor = DngSaveDataDungeon->floor_id[stage];
     std::vector<int> candidates;
+    g_wave_cursor = Roll(1000);
     for (int dungeon = 0; dungeon < 8; ++dungeon) {
         if (dungeon == stage) {
             continue;
         }
-        auto ids = PortFloorMonsterIds(dungeon, floor);
-        if (ids.empty()) {
-            ids = PortFloorMonsterIds(dungeon, 1);
-        }
-        for (const int id : ids) {
-            if (!Skippable(id) && ActiveMonster->SearchBaseIndex(id) < 0) {
-                candidates.push_back(id);
+        for (int floor = 0; floor <= 40; ++floor) {
+            for (const int id : PortFloorMonsterIds(dungeon, floor)) {
+                if (!Skippable(id) && ActiveMonster->SearchBaseIndex(id) < 0 &&
+                    std::find(candidates.begin(), candidates.end(), id) == candidates.end()) {
+                    candidates.push_back(id);
+                }
             }
         }
     }
     mgCMemory *memory = DngMainScene ? DngMainScene->GetStack(3) : nullptr;
-    for (int attempt = 0; attempt < 6 && memory != nullptr && !candidates.empty() &&
+    for (int attempt = 0; attempt < 12 && memory != nullptr && !candidates.empty() &&
                           static_cast<int>(g_foreign_ids.size()) < kReaForeignKindsMax;
          ++attempt) {
         // Keep a quarter of the monster stack free for the floor's own needs.
@@ -346,6 +352,29 @@ bool ReaRespawnIsRespawned(const CActiveMonster *monster) {
     return false;
 }
 
+ReaMobClass ReaRespawnMobClassOf(const CActiveMonster *monster) {
+    if (monster == nullptr || !ReaMod(&Config::rea_mob_classes)) {
+        return ReaMobClass::None;
+    }
+    for (const auto &state : g_slots) {
+        if (state.monster == monster && state.live) {
+            return state.mob_class;
+        }
+    }
+    return ReaMobClass::None;
+}
+
+char *ReaLockOnName(const CActiveMonster *monster, char *name) {
+    const ReaMobClass mob_class = ReaRespawnMobClassOf(monster);
+    if (name == nullptr || mob_class == ReaMobClass::None) {
+        return name;
+    }
+    static std::array<std::array<char, 128>, 8> labels;
+    auto &label = labels[static_cast<size_t>(mob_class) % labels.size()];
+    std::snprintf(label.data(), label.size(), "%s\x81\x40%s", ReaMobClassIcon(mob_class), name);
+    return label.data();
+}
+
 bool ReaRespawnBlueMarkers() { return ReaMod(&Config::rea_respawns) && ReaMod(&Config::rea_respawn_blue_markers); }
 
 int ReaRespawnWaveSize(int ticks_since_load, int ticks_since_wave, int alive, int slot_cap, int floor_total, int want) {
@@ -372,6 +401,12 @@ ReaMobClass ReaMobClassForRoll(int roll, bool allow_cluster) {
     if (allow_cluster && roll < 170) {
         return ReaMobClass::Cluster;
     }
+    if (roll >= 170 && roll < 200) {
+        return ReaMobClass::Epic;
+    }
+    if (roll >= 200 && roll < 240) {
+        return ReaMobClass::Spectral;
+    }
     return ReaMobClass::None;
 }
 
@@ -382,6 +417,8 @@ const char *ReaMobClassName(ReaMobClass mob_class) {
     case ReaMobClass::Berserker: return "Berserker";
     case ReaMobClass::Cluster: return "Cluster";
     case ReaMobClass::NestingDoll: return "Nesting doll";
+    case ReaMobClass::Epic: return "Epic";
+    case ReaMobClass::Spectral: return "Spectral";
     default: return "None";
     }
 }
@@ -390,6 +427,8 @@ int ReaMobClassLifePercent(ReaMobClass mob_class) {
     switch (mob_class) {
     case ReaMobClass::Elite: return 200;
     case ReaMobClass::Legendary: return 500;
+    case ReaMobClass::Epic: return 300;
+    case ReaMobClass::Spectral: return 150;
     default: return 100;
     }
 }
@@ -398,8 +437,38 @@ int ReaMobClassAttackPercent(ReaMobClass mob_class) {
     switch (mob_class) {
     case ReaMobClass::Elite: return 200;
     case ReaMobClass::Legendary: return 300;
+    case ReaMobClass::Epic: return 200;
+    case ReaMobClass::Spectral: return 150;
     default: return 100;
     }
+}
+
+const char *ReaMobClassIcon(ReaMobClass mob_class) {
+    switch (mob_class) {
+    case ReaMobClass::Legendary: return "\x81\x9A";   // star
+    case ReaMobClass::Epic: return "\x81\x9F";        // diamond
+    case ReaMobClass::Elite: return "\x81\xA3";       // triangle
+    case ReaMobClass::Berserker: return "\x81\xA6";   // reference mark
+    case ReaMobClass::Spectral: return "\x81\x9D";    // bullseye
+    case ReaMobClass::NestingDoll: return "\x81\x9C"; // filled circle
+    case ReaMobClass::Cluster: return "\x81\xA1";     // filled square
+    default: return "";
+    }
+}
+
+unsigned ReaRainbowRgb(int phase) {
+    const int h = ((phase % 360) + 360) % 360;
+    const int x = (h % 60) * 255 / 60;
+    int r = 0, g = 0, b = 0;
+    switch (h / 60) {
+    case 0: r = 255; g = x; break;
+    case 1: r = 255 - x; g = 255; break;
+    case 2: g = 255; b = x; break;
+    case 3: g = 255 - x; b = 255; break;
+    case 4: r = x; b = 255; break;
+    default: r = 255; b = 255 - x; break;
+    }
+    return static_cast<unsigned>(r << 16 | g << 8 | b);
 }
 
 int ReaNestingChancePercent(int gen) { return gen < 0 ? 100 : (gen > 6 ? 0 : 100 >> gen); }

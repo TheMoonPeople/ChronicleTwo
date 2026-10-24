@@ -29,3 +29,16 @@ TEST(ReaRoguelike, AttackRangeStacksToDoubleAtTwenty) {
     EXPECT_NEAR(ReaRoguelikeRangeScale(), 2.0f, 1e-5f);
     ReaRoguelikeResetForTest();
 }
+
+TEST(ReaRoguelike, ThirdChoiceAttackPowerStacksToDoubleAtTwenty) {
+    ReaRoguelikeResetForTest();
+    EXPECT_EQ(static_cast<int>(ReaChoice::Count), 3);
+    EXPECT_EQ(std::string(ReaRoguelikePick(ReaChoice::AttackPower)), "Attack Power Lv 1: +5% damage");
+    for (int i = 1; i < 20; i++) {
+        ReaRoguelikePick(ReaChoice::AttackPower);
+    }
+    EXPECT_EQ(std::string(ReaRoguelikePick(ReaChoice::AttackPower)), "");
+    EXPECT_NEAR(ReaRoguelikeDamageScale(), 2.0f, 1e-5f);
+    ReaRoguelikeResetForTest();
+    EXPECT_NEAR(ReaRoguelikeDamageScale(), 1.0f, 1e-5f);
+}

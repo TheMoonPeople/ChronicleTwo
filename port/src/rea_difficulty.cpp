@@ -38,6 +38,9 @@ float ReaMonsterBaseDamage(int attack, int defense, int attacker, const float *m
         ReaIsBehind(monster_pos, monster_yaw, origin)) {
         damage *= kReaBackstabFactor;
     }
+    if ((attacker == 0 || attacker == 1) && damage > 0.0f) {
+        damage *= ReaRoguelikeDamageScale();
+    }
     return damage;
 }
 

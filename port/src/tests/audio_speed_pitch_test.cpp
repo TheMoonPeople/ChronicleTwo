@@ -100,7 +100,7 @@ TEST_F(AudioSpeedPitch, EverySpeedKeepsPitchAndSongTempo) {
     const Case cases[] = {
         {"base 1.1x", 1, false, 1.1},       {"base 1.1x (config)", 1, false, 0.0},
         {"turbo 1.5x on 1.1x", 1, true, 0.0}, {"F4 2x", 2, false, 0.0},
-        {"F4 3x", 3, false, 0.0},           {"F4 3x + turbo", 3, true, 0.0},
+        {"F4 3x", 3, false, 0.0},           {"F4 2x + turbo", 2, true, 0.0},           {"F4 3x + turbo", 3, true, 0.0},
     };
     for (const Case &c : cases) {
         const Measure m = RenderOneSecond(c.speed, c.turbo, c.direct);

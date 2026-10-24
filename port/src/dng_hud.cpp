@@ -1,3 +1,4 @@
+#include "rea_respawn.hpp"
 #include "common.h"
 
 #include <math.h>
@@ -127,7 +128,7 @@ PORT_OVERRIDE int CLockOnModel::Draw() {
     }
 
     pos[1] += height;
-    name = target->tbl->name;
+    name = ReaLockOnName(target, target->tbl->name);
     int monster_id = -1;
 
     if (DngUserData->active_chr_no == USER_CHARA_MONSTER) {

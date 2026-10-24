@@ -260,7 +260,11 @@ PORT_OVERRIDE void CMonsterMan::DrawMiniMapSymbol(CMiniMapSymbol *symbol) {
             }
             float pos[4];
             monster->GetPosition(pos);
-            if (blue && ReaRespawnIsRespawned(monster)) {
+            if (ReaRespawnMobClassOf(monster) != ReaMobClass::None) {
+                // 0.0.0.25: class monsters get a rainbow dot (hue cycles over time, offset per slot).
+                static int rainbow_phase = 0;
+                g_rea_symbol_rgb = static_cast<int>(ReaRainbowRgb((rainbow_phase++ / 4) * 6 + i * 47));
+            } else if (blue && ReaRespawnIsRespawned(monster)) {
                 g_rea_symbol_rgb = (kReaRespawnMarkerR << 16) | (kReaRespawnMarkerG << 8) | kReaRespawnMarkerB;
             }
             symbol->DrawSymbol(pos, symbol_no);
