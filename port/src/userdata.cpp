@@ -17,6 +17,7 @@
 #include "menucommon.hpp"
 #include "platform/config.hpp"
 #include "userdata.hpp"
+#include "rea_mod.hpp"
 
 namespace {
 
@@ -330,6 +331,10 @@ PORT_OVERRIDE int MOS_CHANGE_PARAM::GetDefenceVol(int monster_no) {
  * Adds absorption to the active equipment or badge and applies the optional transformation rewards.
  */
 PORT_OVERRIDE float CBattleCharaInfo::AddAbs(int slot, float amount, int *leveled_up) {
+    // game.rea_abs_3x: REA triples every ABS gain.
+    if (ReaMod(&Config::rea_abs_3x)) {
+        amount *= 3.0f;
+    }
     ShareTransformationAbs(*this, amount);
     auto *gage = GetNowAccessAbs(slot);
     if (gage == nullptr) {

@@ -48,6 +48,8 @@ struct Config : HostSettings {
     bool rea_drops_60s = true;
     // game.rea_minimap_opacity: REA mod: minimap backdrop alpha 0x18 and tile alpha 0x20 (retail 0x60/0x80).
     bool rea_minimap_opacity = true;
+    // game.rea_abs_3x: REA mod: every ABS gain is multiplied by 3.
+    bool rea_abs_3x = true;
     // game.more_monsters: a dungeon floor holds up to 60 monsters instead of 24, and all of them in range show and act.
     bool         more_monsters = false;
     bool         transformation_stats = false; /**< Applies faster badge attack growth and Monica's defence when higher. */

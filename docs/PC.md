@@ -675,6 +675,7 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `game.rea_mod` | bool | true | | REA mod: master switch for every game.rea_* change; off restores retail behaviour for all of them |
 | `game.rea_drops_60s` | bool | true | | REA mod: dropped ABS, coins and items stay 60 seconds (3600 ticks) before despawning instead of 3-5 seconds |
 | `game.rea_minimap_opacity` | bool | true | | REA mod: REA mod: minimap backdrop alpha 0x18 and tile alpha 0x20 (retail 0x60/0x80). |
+| `game.rea_abs_3x` | bool | true | | REA mod: REA mod: every ABS gain is multiplied by 3. |
 | `game.more_monsters` | bool | false | | a dungeon floor holds up to 60 monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
 | `video.present_mode` | string | fifo | fifo, mailbox, immediate | Vulkan present mode |
 | `video.interpolation` | bool | true | | interpolate display frames between ticks |

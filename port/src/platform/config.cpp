@@ -260,6 +260,9 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_minimap_opacity") {
         return ReadBool(value, config.rea_minimap_opacity);
     }
+    if (name == "game.rea_abs_3x") {
+        return ReadBool(value, config.rea_abs_3x);
+    }
     if (name == "game.more_monsters") {
         return ReadBool(value, config.more_monsters);
     }
@@ -556,6 +559,7 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_mod"] = config.rea_mod;
     root["game"]["rea_drops_60s"] = config.rea_drops_60s;
     root["game"]["rea_minimap_opacity"] = config.rea_minimap_opacity;
+    root["game"]["rea_abs_3x"] = config.rea_abs_3x;
     root["game"]["more_monsters"] = config.more_monsters;
     root["game"]["transformation_stats"] = config.transformation_stats;
     root["game"]["transformation_exp"] = config.transformation_exp;
