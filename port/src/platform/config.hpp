@@ -44,6 +44,8 @@ struct Config : HostSettings {
     bool floor_info_monsters = false;
     // game.rea_mod: master switch for every game.rea_* change; off restores retail behaviour for all of them
     bool rea_mod = true;
+    // game.rea_drops_60s: dropped ABS, coins and items stay 60 seconds (3600 ticks) before despawning instead of 3-5 seconds
+    bool rea_drops_60s = true;
     // game.more_monsters: a dungeon floor holds up to 60 monsters instead of 24, and all of them in range show and act.
     bool         more_monsters = false;
     bool         transformation_stats = false; /**< Applies faster badge attack growth and Monica's defence when higher. */

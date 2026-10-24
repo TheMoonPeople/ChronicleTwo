@@ -334,6 +334,7 @@ std::span<const Page> Pages() {
                              Choice<&Config::auto_use_event_item>("game.auto_use_event_item", "Auto-use event items", "An event that asks for one item you carry\nis handed it without the item picker.", {"Off", "On"}),
                              Choice<&Config::floor_info_monsters>("game.floor_info_monsters", "Floor monster list", "Triangle on a floor's info lists its monsters, drops and\ngate key carrier (spoilers). Off is the original game.", {"Off", "On"}),
                              Choice<&Config::rea_mod>("game.rea_mod", "REA mod", "Master switch for Rick's REA mod changes (game.rea_*).\nOff restores the original game for all of them.", {"Off", "On"}),
+                             Choice<&Config::rea_drops_60s>("game.rea_drops_60s", "Drops last 60 s", "Dropped ABS, coins and items stay on the floor\nfor 60 seconds before they vanish.", {"Off", "On"}),
                              Choice<&Config::more_monsters>("game.more_monsters", "More monsters", "Floors hold up to 60 monsters instead of 24, and all of\nthem in range show and act. Applies from the next floor.", {"Off", "On"}),
                              Choice<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster attack grows twice as fast per level.\nMonica's defence is used when it is higher.", {"Off", "On"}),
                              Choice<&Config::transformation_exp>("game.transformation_exp", "Transformation EXP", "Monster badges gain twice the absorption\nwhile Monica is transformed.", {"Off", "On"}),

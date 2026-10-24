@@ -12,12 +12,18 @@
 #include "gfx/gfx.hpp"
 #include "mglib.hpp"
 #include "prespr.hpp"
+#include "rea_mod.hpp"
 
 namespace {
 std::unordered_map<const void *, uint64_t> generations;
 uint64_t                                   next_generation = 0;
 // Retail advances one shared glow phase for every active pickup draw, even coins.
 float glow_phase = 0.0f;
+
+// REA mod (game.rea_drops_60s): landed coins, ABS and items wait 60 s (3600 ticks at the NTSC 60 Hz tick)
+// before they fade, instead of retail's 180-300 ticks. Keys and stolen items float and are not timed.
+constexpr int kReaDropWaitTicks = 60 * 60;
+int DropWaitTicks(int retail) { return ReaMod(&Config::rea_drops_60s) ? kReaDropWaitTicks : retail; }
 } // namespace
 
 void mgPortEmitPickup(const void *pickup) { generations[pickup] = ++next_generation; }
@@ -140,7 +146,7 @@ PORT_OVERRIDE void CPullItem::SetItem(float *position, float *new_velocity, int 
             get_range = 4.5f;
             anim_frame = 0;
             get_delay = 40;
-            wait_time = 240;
+            wait_time = DropWaitTicks(240);
             return;
         case PULL_ITEM_MONEY:
             state = PULL_ITEM_STATE_FALL;
@@ -153,7 +159,7 @@ PORT_OVERRIDE void CPullItem::SetItem(float *position, float *new_velocity, int 
             get_range = 4.5f;
             anim_frame = iRand(16);
             get_delay = 40;
-            wait_time = 180;
+            wait_time = DropWaitTicks(180);
             return;
         case PULL_ITEM_WEAPON_EXP:
             state = PULL_ITEM_STATE_FALL;
@@ -165,7 +171,7 @@ PORT_OVERRIDE void CPullItem::SetItem(float *position, float *new_velocity, int 
             height = 3.0f;
             get_range = 4.5f;
             get_delay = 30;
-            wait_time = 180;
+            wait_time = DropWaitTicks(180);
             pull_speed = 1.8f;
             pull_accel = 0.1f;
             glow = true;
@@ -191,7 +197,7 @@ PORT_OVERRIDE void CPullItem::SetItem(float *position, float *new_velocity, int 
             get_range = kind == PULL_ITEM_BADGE ? 1.5f : 4.5f;
             anim_frame = 0;
             get_delay = 10;
-            wait_time = 300;
+            wait_time = DropWaitTicks(300);
             bob_height = 25.0f;
             return;
     }

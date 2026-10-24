@@ -58,6 +58,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.auto_use_event_item",
         "game.floor_info_monsters",
         "game.rea_mod",
+        "game.rea_drops_60s",
         "game.more_monsters",
         "game.debug_mode",
         "game.transformation_stats",
