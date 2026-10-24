@@ -64,7 +64,8 @@ PORT_OVERRIDE void LoadMonsterFile() {
     PrepareMonsterMemory(*ActiveMonster);
     sndInitPort(5);
     auto &locate = ActiveMonster->locate;
-    locate.num = locate.put_num = locate.put_flag = 0;
+    locate.num = locate.put_num = 0;
+    locate.put_flag.reset();
     for (int i = 0; i < MONSTER_LOCATE_MAX; ++i) {
         locate.param[i] = -1;
         locate.monster_id[i] = -1;

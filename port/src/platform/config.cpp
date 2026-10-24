@@ -277,6 +277,21 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.more_monsters") {
         return ReadBool(value, config.more_monsters);
     }
+    if (name == "game.monster_cap") {
+        return ReadNumber(value, config.monster_cap, [](float cap) { return cap >= 24.0f && cap <= 104.0f && cap == static_cast<float>(static_cast<int>(cap)); });
+    }
+    if (name == "game.monster_clip_scale") {
+        return ReadNumber(value, config.monster_clip_scale, [](float scale) { return scale >= 0.25f && scale <= 8.0f; });
+    }
+    if (name == "game.dungeon_fog") {
+        return ReadBool(value, config.dungeon_fog);
+    }
+    if (name == "game.fog_scale") {
+        return ReadNumber(value, config.fog_scale, [](float scale) { return scale >= 0.25f && scale <= 8.0f; });
+    }
+    if (name == "game.map_far_scale") {
+        return ReadNumber(value, config.map_far_scale, [](float scale) { return scale >= 0.25f && scale <= 8.0f; });
+    }
     if (name == "game.transformation_stats") {
         return ReadBool(value, config.transformation_stats);
     }
@@ -578,6 +593,11 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_abs_3x"] = config.rea_abs_3x;
     root["game"]["rea_stack_255"] = config.rea_stack_255;
     root["game"]["more_monsters"] = config.more_monsters;
+    root["game"]["monster_cap"] = Shortest(config.monster_cap);
+    root["game"]["monster_clip_scale"] = Shortest(config.monster_clip_scale);
+    root["game"]["dungeon_fog"] = config.dungeon_fog;
+    root["game"]["fog_scale"] = Shortest(config.fog_scale);
+    root["game"]["map_far_scale"] = Shortest(config.map_far_scale);
     root["game"]["transformation_stats"] = config.transformation_stats;
     root["game"]["transformation_exp"] = config.transformation_exp;
     root["game"]["shared_badge_exp"] = config.shared_badge_exp;

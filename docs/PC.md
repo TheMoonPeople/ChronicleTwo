@@ -677,7 +677,12 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `game.rea_minimap_opacity` | bool | true | | REA mod: REA mod: minimap backdrop alpha 0x18 and tile alpha 0x20 (retail 0x60/0x80). |
 | `game.rea_abs_3x` | bool | true | | REA mod: REA mod: every ABS gain is multiplied by 3. |
 | `game.rea_stack_255` | bool | true | | REA mod: REA mod: stackable items' stack, owned and bar caps rise to 255 when the item table loads (never lowered). |
-| `game.more_monsters` | bool | false | | a dungeon floor holds up to 60 monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
+| `game.more_monsters` | bool | false | | a dungeon floor holds up to `game.monster_cap` monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
+| `game.monster_cap` | number | 60 | 24-104, whole | slots a floor uses with `game.more_monsters` on; read once per floor |
+| `game.monster_clip_scale` | number | 1 | 0.25-8 | multiplies every monster's draw distance (`clip_dist`: 500 by default, 800 for some kinds, or a script's value) |
+| `game.dungeon_fog` | bool | true | | off, dungeon floors draw without their fog |
+| `game.fog_scale` | number | 1 | 0.25-8 | multiplies dungeon fog's near and far distances |
+| `game.map_far_scale` | number | 1 | 0.25-8 | multiplies map parts' and objects' far clip (`CObject::FarClip`); above 1 also pushes the dungeon far plane (50000) out |
 | `video.present_mode` | string | fifo | fifo, mailbox, immediate | Vulkan present mode |
 | `video.interpolation` | bool | true | | interpolate display frames between ticks |
 | `video.render_thread` | string | async | off, lockstep, async | `async` (default) renders and presents display frames on a separate render thread while the game ticks, and follows the mouse between ticks so the menu pointer and the fixed-camera look move at the display rate; `off` runs everything on the game thread; `lockstep` runs device work on a worker while the caller waits; `DC2_RENDER_THREAD` overrides it; headless and screenshot runs always use `off`; applies at startup |
@@ -1398,14 +1403,18 @@ on in the `config.json` beside the save root.
 
 Retail keeps 24 monster slots, scene characters `DNG_CHARA_SLOT_MONSTER` (24) to 47, and only the five nearest
 monsters (`CMonsterMan::priority_limit`) show and act; `CActiveMonster::CheckView` fades the rest out and `ThinkHost`
-skips them. The port's mirror of `monster.hpp` raises `MONSTER_ACTIVE_MAX` to 60, so the slots run to scene character
-83 of 128. `CMonsterMan::Initialize` reads `game.more_monsters` once per floor through `PortMonsterLatchLimits`
-(`port/src/monster.cpp`): off, the floor uses 24 slots and a priority limit of 5, exactly as retail; on, it uses all 60
-and every monster in range shows and acts. Unit fixups hold `AutoSetMonster`'s spawn count,
-`CMonsterMan::SearchActiveMonsterBlock` and the event scene's slot memory to that limit, and `PrepareMonsterMemory`
-(`port/src/dng_event.cpp`) carves script memory only for the slots in use. A floor's placement list holds at most 32
-monsters (`MONSTER_LOCATE_MAX`), so the setting raises a floor's opening count to at most 32; the remaining slots take
-monsters spawned later.
+skips them. The port's mirror of `monster.hpp` raises `MONSTER_ACTIVE_MAX` and `MONSTER_LOCATE_MAX` to 104, so the
+slots run to scene character 127, the last of 128 (`port/src/monster.cpp` asserts this). `CMonsterLocateInfo::put_flag`
+becomes a `std::bitset<104>` (retail's was a 32-bit mask). `CMonsterMan::Initialize` reads `game.more_monsters` and
+`game.monster_cap` once per floor through `PortMonsterLatchLimits`: off, the floor uses 24 slots and a priority limit of
+5, exactly as retail; on, it uses `game.monster_cap` slots (24-104) and every monster in range shows and acts. Unit
+fixups hold `AutoSetMonster`'s spawn count, `CMonsterMan::SearchActiveMonsterBlock` and the event scene's slot memory
+to that limit, and `PrepareMonsterMemory` (`port/src/dng_event.cpp`) carves script memory only for the slots in use. A
+floor's placement list holds up to 104 monsters. With every slot full, a later spawn (a split, a script's summon) finds
+no slot; `SetActiveMonster` returns null and its callers skip the monster.
+
+`tools/datapacks/make_crowded_floor.py N` writes a test datapack whose Underground Water Channel floor 1 places N of
+its own three kinds; list it in `port/run/datapacks/datapacks.json` to try a crowded floor.
 
 ### Georama limits
 

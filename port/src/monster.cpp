@@ -6,6 +6,7 @@
 #include "common.h"
 
 #include <algorithm>
+#include <bitset>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -190,11 +191,34 @@ int active_monsters = kRetailActiveMonsters;
 
 } // namespace
 
+static_assert(static_cast<int>(DNG_CHARA_SLOT_MONSTER_END) <= 128, "monster slots must fit the scene's 128 characters");
+static_assert(sizeof(CMonsterLocateInfo) == 8 + sizeof(std::bitset<MONSTER_ACTIVE_MAX>) + 4 * MONSTER_LOCATE_MAX);
+
+int PortMonsterCap() {
+    const int cap = static_cast<int>(ConfigGet().monster_cap);
+    return std::clamp(cap, kRetailActiveMonsters, static_cast<int>(MONSTER_ACTIVE_MAX));
+}
+
 int PortMonsterLatchLimits() {
     const bool more = ConfigGet().more_monsters;
-    active_monsters = more ? MONSTER_ACTIVE_MAX : kRetailActiveMonsters;
-    return more ? MONSTER_ACTIVE_MAX : kRetailPriorityLimit;
+    active_monsters = more ? PortMonsterCap() : kRetailActiveMonsters;
+    return more ? active_monsters : kRetailPriorityLimit;
 }
+
+void PortMonsterLogPlaced(int requested) {
+    int placed = 0;
+    for (int slot = 0; slot < MONSTER_ACTIVE_MAX; ++slot) {
+        const CActiveMonster *monster = ActiveMonster ? ActiveMonster->active[slot] : nullptr;
+        placed += monster != nullptr && monster->state != ACTIVE_MONSTER_NONE;
+    }
+    CT_LOG_INFO(Data, "monsters: floor placed {} of {} requested, {} slots", placed, requested, active_monsters);
+}
+
+float PortMonsterClipScale() { return ConfigGet().monster_clip_scale; }
+bool  PortDngFogOn() { return ConfigGet().dungeon_fog; }
+float PortDngFogScale() { return ConfigGet().fog_scale; }
+float PortMapFarScale() { return ConfigGet().map_far_scale; }
+float PortMapFarPlaneScale() { return std::max(1.0f, ConfigGet().map_far_scale); }
 
 int PortMonsterActiveLimit() { return active_monsters; }
 
