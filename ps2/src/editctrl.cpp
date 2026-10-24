@@ -32,6 +32,8 @@
 #include "sphida.hpp"
 #include "userdata.hpp"
 
+void ClampMoveVector(float &x, float &z); // actionchara.cpp
+
 /**
  *
  * Clears the editor's persistent movement query when it is constructed.
@@ -939,6 +941,7 @@ static void CharaControl(CScene *scene, CPadControl *pad) {
     stick_y = pad->Analog(PAD_ANALOG_LEFT_Y_2);
     speed_x = stick_x * cosf(angle) + stick_y * sinf(angle);
     speed_z = -stick_x * sinf(angle) + stick_y * cosf(angle);
+    ClampMoveVector(speed_x, speed_z);
     speed_x *= 5.0f * frame_rate;
     speed_z *= 5.0f * frame_rate;
     map = scene->GetMap(scene->active_map);

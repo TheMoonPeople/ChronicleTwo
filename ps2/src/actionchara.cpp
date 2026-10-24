@@ -74,6 +74,23 @@ struct ThrowItemTable {
  *
  */
 static float old_angle;
+
+/**
+ *
+ * Caps a camera-relative stick vector at unit length, so a diagonal moves no faster than straight
+ * ahead. Partial deflection under unit length passes through unchanged. (Port fix: the axes are
+ * calibrated separately, so a full diagonal reads as length sqrt(2).)
+ *
+ */
+void ClampMoveVector(float &x, float &z) {
+    float length_sq = x * x + z * z;
+
+    if (length_sq > 1.0f) {
+        float scale = 1.0f / sqrtf(length_sq);
+        x *= scale;
+        z *= scale;
+    }
+}
 int          RockOn_TargetSel(CScene *scene, int index);
 int          DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist, int rank, int *out_rank);
 int          Check_LockOn(CScene *scene, float range, int index);
@@ -1545,6 +1562,7 @@ int CActionChara::HumanMoveIF() {
     stick_y = GamePad__2.GetLYf();
     move_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
 
     if (GetBattleCharaInfo()->GetAttr() & CHARA_STATUS_SLOW) {
         move_x *= 0.5f;
@@ -1794,6 +1812,7 @@ int CActionChara::HumanShrowMoveIF() {
     stick_y = GamePad__2.GetLYf();
     move_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
 
     if (GetBattleCharaInfo()->GetAttr() & CHARA_STATUS_SLOW) {
         move_x *= 0.5f;
@@ -1860,6 +1879,7 @@ int CActionChara::HumanTameMoveIF() {
     stick_y = GamePad__2.GetLYf();
     world_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     world_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(world_x, world_z);
     world_x *= 0.4f;
     world_z *= 0.4f;
     movement[0] = 2.0f * world_x * mgFrameRate;
@@ -1900,6 +1920,7 @@ int CActionChara::HumanGunMoveIF(char *stand_motion, char *move_motion) {
     stick_y = pad->GetLYf();
     move_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
     move_x *= 0.2f;
     move_z *= 0.2f;
     move_velocity[0] = 2.0f * move_x * mgFrameRate;
@@ -1958,6 +1979,7 @@ int CActionChara::RoboWalkMoveIF(int mode) {
     float stick_world_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     float move_x = stick_world_x;
     move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
     move_x = move_x * (2.0f * mgFrameRate);
     move_z = move_z * (2.0f * mgFrameRate);
     move_velocity[0] = move_x;
@@ -2065,6 +2087,7 @@ int CActionChara::RoboTankMoveIF(int mode) {
     float stick_world_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     float move_x = stick_world_x;
     float move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
     move_x *= 2.0f * mgFrameRate;
     move_z = move_z * (2.0f * mgFrameRate);
 
@@ -2459,6 +2482,7 @@ int CActionChara::RoboAirMoveIF(int unused, int mode) {
     stick_y = GamePad__2.GetLYf();
     move_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
     stand_flag = false;
     speed_limit = 7.0f;
     turn_speed = 8.0f;
@@ -2635,6 +2659,7 @@ int CActionChara::MonsterMoveIF() {
     stick_y = GamePad__2.GetLYf();
     move_x = stick_x * cosf(camera_angle) + stick_y * sinf(camera_angle);
     move_z = -stick_x * sinf(camera_angle) + stick_y * cosf(camera_angle);
+    ClampMoveVector(move_x, move_z);
 
     if (GetBattleCharaInfo()->GetAttr() & CHARA_STATUS_SLOW) {
         move_x *= 0.5f;
