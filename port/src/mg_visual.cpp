@@ -438,8 +438,13 @@ void mgVisualPortSweep() {
 #endif
 }
 
+// The PS2's scratchpad has no host address; a static buffer with the same two halves stands in, so
+// code that still builds scratchpad packets writes real memory instead of the EE's 0x70000000.
+// Ported from Jeffiest/ChronicleTwo master.
 PORT_OVERRIDE u_int *GetScrPad() {
-    PS2_UNIMPLEMENTED();
+    alignas(64) static u_int scratchpad[2][0x2000 / 4];
+
+    return scratchpad[buff_id ? 1 : 0];
 }
 
 PORT_OVERRIDE int mgCVisualMDT::CreateFacePacket(u_int * /*packet*/, mgCFace *face) {
