@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <vector>
 #include <cstdint>
 #include <cstring>
 
@@ -47,13 +49,45 @@ void RenderTicks() {
     }
 }
 
+std::atomic<double> g_speed{1.0};
+
 void RenderMixer(void *user, float *out, int frames) {
     // The device thread's first callback readies its log queue, so a later line from it never allocates.
     thread_local const bool log_ready = (LogThreadReady(), true);
     static_cast<void>(log_ready);
     // Mixer::Render takes the mixer's own lock, and every game-thread setter takes it too, so the
     // device thread needs no lock of its own here.
-    static_cast<audio::Mixer *>(user)->Render(out, frames);
+    auto     *mixer = static_cast<audio::Mixer *>(user);
+    const double speed = g_speed.load(std::memory_order_relaxed);
+    if (speed <= 1.0) {
+        mixer->Render(out, frames);
+        return;
+    }
+    // Game speed above 1x: the mixer advances speed times as far as the device plays, so voices,
+    // sequences and streams keep pace with the faster logic clock. Each output frame averages the
+    // mixed frames that fall in its span (a box filter against aliasing); the pitch rises with speed.
+    // A fractional speed (1.5x) carries the remainder from one callback to the next.
+    thread_local std::vector<float> scratch;
+    thread_local double             carry = 0.0;
+    const double                    want = frames * speed + carry;
+    const int                       count = std::max(frames, static_cast<int>(want));
+    carry = want - count;
+    scratch.resize(static_cast<std::size_t>(count) * 2);
+    mixer->Render(scratch.data(), count);
+    const double step = static_cast<double>(count) / frames;
+    for (int i = 0; i < frames; ++i) {
+        const int begin = static_cast<int>(i * step);
+        const int end = std::max(begin + 1, std::min(count, static_cast<int>((i + 1) * step)));
+        float     left = 0.0f;
+        float     right = 0.0f;
+        for (int k = begin; k < end; ++k) {
+            left += scratch[static_cast<std::size_t>(k) * 2];
+            right += scratch[static_cast<std::size_t>(k) * 2 + 1];
+        }
+        const float scale = 1.0f / static_cast<float>(end - begin);
+        out[i * 2] = left * scale;
+        out[i * 2 + 1] = right * scale;
+    }
 }
 
 // AudioOutputStart returns false for "off" and for a failed device alike, so "off" is recognised
@@ -67,6 +101,14 @@ bool OutputDisabled() {
 }
 
 } // namespace
+
+void AudioSetSpeed(double speed) {
+    g_speed.store(std::max(1.0, speed), std::memory_order_relaxed);
+}
+
+double AudioSpeed() {
+    return g_speed.load(std::memory_order_relaxed);
+}
 
 bool AudioUsesTickClock() {
     return g_tick_audio;

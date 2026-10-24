@@ -249,6 +249,13 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.autosave") {
         return ReadBool(value, config.autosave);
     }
+    if (name == "game.turbo_key" || name == "game.turbo_pad_button") {
+        if (!value.is_string()) {
+            return false;
+        }
+        (name == "game.turbo_key" ? config.turbo_key : config.turbo_pad_button) = value.get<std::string>();
+        return true;
+    }
     if (name == "game.floor_info_monsters") {
         return ReadBool(value, config.floor_info_monsters);
     }
@@ -559,6 +566,8 @@ std::string ConfigSerialize(const Config &config) {
     Json root;
     root["game"]["debug_mode"] = config.debug_mode;
     root["game"]["autosave"] = config.autosave;
+    root["game"]["turbo_key"] = config.turbo_key;
+    root["game"]["turbo_pad_button"] = config.turbo_pad_button;
     root["game"]["quick_loadout_title"] = config.quick_loadout_plate ? "plate" : "bar";
     root["game"]["skip_intro"] = config.skip_intro;
     root["game"]["auto_use_event_item"] = config.auto_use_event_item;

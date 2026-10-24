@@ -9,3 +9,8 @@ bool AudioInit(bool headless = false);
 bool AudioUsesTickClock();
 
 void AudioShutdown();
+
+// Game speed for the playback device: the mixer renders speed times the frames the device asks for,
+// averaged down, so audio keeps pace with a logic clock running speed times as fast. 1 is normal.
+void   AudioSetSpeed(double speed);
+double AudioSpeed();

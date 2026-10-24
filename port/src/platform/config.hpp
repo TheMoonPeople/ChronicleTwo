@@ -34,6 +34,9 @@ struct Config : HostSettings {
     ConfigRenderThread render_thread = ConfigRenderThread::Async;
     bool               debug_mode = false;
     bool               autosave = true;
+    // game.turbo_key / game.turbo_pad_button: toggle 1.5x game speed (SDL key name / SDL gamepad button name, empty = none).
+    std::string turbo_key = "T";
+    std::string turbo_pad_button = "misc1";
     // game.quick_loadout_title "plate": the quick loadout's title on a plate like the EXP gauge's, not on a bar.
     bool quick_loadout_plate = false;
     // game.skip_intro: boots past the Sony Computer Entertainment text, the copyright notice and the Level-5 logo.
