@@ -292,6 +292,51 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_logo_colors") {
         return ReadBool(value, config.rea_logo_colors);
     }
+    if (name == "game.rea_sewer_nowalls") {
+        return ReadBool(value, config.rea_sewer_nowalls);
+    }
+    if (name == "game.rea_mob_stats_125") {
+        return ReadBool(value, config.rea_mob_stats_125);
+    }
+    if (name == "game.rea_damage_rescale") {
+        return ReadBool(value, config.rea_damage_rescale);
+    }
+    if (name == "game.rea_backstab") {
+        return ReadBool(value, config.rea_backstab);
+    }
+    if (name == "game.rea_no_oneshot") {
+        return ReadBool(value, config.rea_no_oneshot);
+    }
+    if (name == "game.rea_long_stun") {
+        return ReadBool(value, config.rea_long_stun);
+    }
+    if (name == "game.rea_spawn_daze") {
+        return ReadBool(value, config.rea_spawn_daze);
+    }
+    if (name == "game.rea_guard_all_block") {
+        return ReadBool(value, config.rea_guard_all_block);
+    }
+    if (name == "game.rea_monster_clip_x3") {
+        return ReadBool(value, config.rea_monster_clip_x3);
+    }
+    if (name == "game.rea_monsters_40") {
+        return ReadBool(value, config.rea_monsters_40);
+    }
+    if (name == "game.rea_minimap_small") {
+        return ReadBool(value, config.rea_minimap_small);
+    }
+    if (name == "game.rea_r3_zoom") {
+        return ReadBool(value, config.rea_r3_zoom);
+    }
+    if (name == "game.rea_camera_pitch_85") {
+        return ReadBool(value, config.rea_camera_pitch_85);
+    }
+    if (name == "game.rea_red_loadbar") {
+        return ReadBool(value, config.rea_red_loadbar);
+    }
+    if (name == "game.rea_purple_orbs") {
+        return ReadBool(value, config.rea_purple_orbs);
+    }
     if (name == "game.rea_max_outfit") {
         int outfit = 0;
         if (!ReadInt(value, outfit) || outfit < 0 || outfit > 3) {
@@ -625,6 +670,21 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_mob_classes"] = config.rea_mob_classes;
     root["game"]["rea_logo_colors"] = config.rea_logo_colors;
     root["game"]["rea_max_outfit"] = config.rea_max_outfit;
+    root["game"]["rea_sewer_nowalls"] = config.rea_sewer_nowalls;
+    root["game"]["rea_mob_stats_125"] = config.rea_mob_stats_125;
+    root["game"]["rea_damage_rescale"] = config.rea_damage_rescale;
+    root["game"]["rea_backstab"] = config.rea_backstab;
+    root["game"]["rea_no_oneshot"] = config.rea_no_oneshot;
+    root["game"]["rea_long_stun"] = config.rea_long_stun;
+    root["game"]["rea_spawn_daze"] = config.rea_spawn_daze;
+    root["game"]["rea_guard_all_block"] = config.rea_guard_all_block;
+    root["game"]["rea_monster_clip_x3"] = config.rea_monster_clip_x3;
+    root["game"]["rea_monsters_40"] = config.rea_monsters_40;
+    root["game"]["rea_minimap_small"] = config.rea_minimap_small;
+    root["game"]["rea_r3_zoom"] = config.rea_r3_zoom;
+    root["game"]["rea_camera_pitch_85"] = config.rea_camera_pitch_85;
+    root["game"]["rea_red_loadbar"] = config.rea_red_loadbar;
+    root["game"]["rea_purple_orbs"] = config.rea_purple_orbs;
     root["game"]["more_monsters"] = config.more_monsters;
     root["game"]["monster_cap"] = Shortest(config.monster_cap);
     root["game"]["monster_clip_scale"] = Shortest(config.monster_clip_scale);

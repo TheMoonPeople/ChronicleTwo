@@ -179,6 +179,20 @@ UNIT_FIXUPS = [
     # game.skip_intro: the boot's language select and title image load stay; the logo's fade frames are skipped.
     ("nowload.cpp", "    for (; frame <= 22; ++frame, opacity_value += 128) {",
      "    for (; frame <= 22 && !PortSkipIntro(); ++frame, opacity_value += 128) {"),
+    # game.rea_red_loadbar: REA's red loading bar (fill 255,32,32 and track 50,5,5 instead of retail's blues).
+    ("nowload.cpp", "                prim.Color(40, 100, 255, 128);",
+     "                if (PortReaRedLoadBar()) prim.Color(255, 32, 32, 128); else prim.Color(40, 100, 255, 128);"),
+    ("nowload.cpp", "                prim.Color(5, 20, 50, 128);",
+     "                if (PortReaRedLoadBar()) prim.Color(50, 5, 5, 128); else prim.Color(5, 20, 50, 128);"),
+    # 0.0.0.23b crash fix: a stale effect base's garbage base_no indexed past eff_spt_base_def (strcmp on 0xff..ff).
+    ("effscript.cpp", "EFF_SPT_BASE_DEF *GetEffSptBaseDefPtr(int index) {\n    if (index < 0) {",
+     "EFF_SPT_BASE_DEF *GetEffSptBaseDefPtr(int index) {\n    if (index < 0 || index >= EFF_SPT_BASE_DEF_NUM) {"),
+    # 0.0.0.23b roguelike: a level-up choice pauses through PauseLoop, which draws and reads it (no PAUSE tag,
+    # Start does not resume); the pause ends once the choice is picked.
+    ("nowload.cpp", "    if (skip != NULL && config->pause_overlay_off == 0) {",
+     "    if (skip != NULL && config->pause_overlay_off == 0 && !ReaRoguelikePauseActive()) {"),
+    ("nowload.cpp", "    mgEndFrame(NULL);\n    GamePad__2.UpDate();\n    PadCtrl.Update(&GamePad__2);\n    int quit = 0;\n\n    if (InitFlag > 17 && PadCtrl.Btn(PAD_BTN_PAUSE)) {",
+     "    ReaRoguelikePauseDraw(); mgEndFrame(NULL);\n    GamePad__2.UpDate(); const bool rea_menu = ReaRoguelikePauseActive();\n    PadCtrl.Update(&GamePad__2);\n    int quit = rea_menu && ReaRoguelikePausePad() ? 1 : 0;\n\n    if (!rea_menu && InitFlag > 17 && PadCtrl.Btn(PAD_BTN_PAUSE)) {"),
     ("editeff.cpp", "\ninline CMapParts::CMapParts() { Initialize(); }", "\n"),
     # sgLoopGyoRace's ending keeps its event record in an anonymous union, which a CSceneEventData with a
     # constructor cannot sit in on the host; a plain local, memset as retail does, replaces it.

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "camera_mouse.hpp"
+#include "rea_mod.hpp"
 #include "camera_zoom.hpp"
 #include "cameracontrol.hpp"
 #include "dng_main.hpp"
@@ -474,9 +475,20 @@ float MouseCameraPitch(CCameraControl &camera, float pitch, CCPoly *polys, int c
     if (!(distance > 0)) {
         return 0;
     }
-    const float angle = std::clamp(std::atan2(pending.y, distance) - pitch, -1.5, 1.5);
+    // game.rea_camera_pitch_85 (REA mod, PS2 ISO mod 0.0.0.22): pitch reaches +/-85 degrees, past the
+    // camera data's height band; direct pitch never recentres (rest heights follow the set height).
+    const bool  rea85 = ReaMod(&Config::rea_camera_pitch_85);
+    const double limit = rea85 ? 85.0 * 3.14159265358979 / 180.0 : 1.5;
+    const float angle = std::clamp(std::atan2(pending.y, distance) - pitch, -limit, limit);
     const float wanted = param->height + (distance * std::tan(angle) - pending.y) / height_scale;
-    const float delta = (std::clamp(wanted, param->min_height, param->max_height) - param->height) * height_scale;
+    float       low = param->min_height;
+    float       high = param->max_height;
+    if (rea85) {
+        const float reach = static_cast<float>(distance * std::tan(limit));
+        low = std::min(low, static_cast<float>(param->height + (-reach - pending.y) / height_scale));
+        high = std::max(high, static_cast<float>(param->height + (reach - pending.y) / height_scale));
+    }
+    const float delta = (std::clamp(wanted, low, high) - param->height) * height_scale;
     if (!std::isfinite(delta) || delta == 0 || !ClearRise(camera, 0, 0, polys, count)) {
         return 0;
     }

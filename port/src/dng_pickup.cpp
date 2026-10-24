@@ -1,4 +1,5 @@
 #include "common.h"
+#include "rea_difficulty.hpp"
 #include "mw_runtime.h"
 
 #include <cmath>
@@ -65,7 +66,9 @@ PORT_OVERRIDE void CPullItem::Draw(mgCTexture *texture) {
     sprite.Begin(MG_PRIM_SPRITE);
     sprite.Texture(texture);
     sprite.AlphaTestEnable(1);
-    sprite.Color(0x80, 0x80, 0x80, fptosi(alpha));
+    // game.rea_purple_orbs (PS2 ISO mod 0.0.0.22): vertex colour 80/80/80 -> C0/40/FF.
+    const ReaRgb orb = ReaPullItemColor();
+    sprite.Color(orb.r, orb.g, orb.b, fptosi(alpha));
 
     pos[3] = 1.0f;
     const int draw_u = tex_u + (anim_frame / 4) * 16;

@@ -41,6 +41,9 @@ std::vector<std::filesystem::path> ReaPackNames() {
         static const char *const kOutfits[] = {"max_outfit_A", "max_outfit_B", "max_outfit_C"};
         names.emplace_back(kOutfits[config.rea_max_outfit - 1]);
     }
+    if (ReaMod(&Config::rea_sewer_nowalls)) {
+        names.emplace_back("sewer_nowalls");
+    }
     return names;
 }
 

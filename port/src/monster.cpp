@@ -26,6 +26,7 @@
 #include "mglib.hpp"
 #include "monster.hpp"
 #include "monster_memory.hpp"
+#include "rea_mod.hpp"
 #include "platform/arena.hpp"
 #include "platform/config.hpp"
 #include "platform/model_assets.hpp"
@@ -191,6 +192,7 @@ constexpr int kRetailActiveMonsters = 24;
 constexpr int kRetailPriorityLimit = 5;
 
 int active_monsters = kRetailActiveMonsters;
+constexpr int kReaMonstersPerFloor = 40;
 
 } // namespace
 
@@ -204,6 +206,11 @@ int PortMonsterCap() {
 
 int PortMonsterLatchLimits() {
     const bool more = ConfigGet().more_monsters;
+    // REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.13: 40 monsters per floor without game.more_monsters.
+    if (!more && ReaMod(&Config::rea_monsters_40)) {
+        active_monsters = kReaMonstersPerFloor;
+        return active_monsters;
+    }
     active_monsters = more ? PortMonsterCap() : kRetailActiveMonsters;
     return more ? active_monsters : kRetailPriorityLimit;
 }

@@ -46,6 +46,10 @@ struct CameraZoom {
      */
     void Read(CCameraControl &camera, float wheel, bool reset, bool enabled);
     /**
+     * game.rea_r3_zoom: requests multiple (1, 2 or 3) times the retail per-map follow distance.
+     */
+    void StepRetail(CCameraControl &camera, int multiple);
+    /**
      * Moves the follow camera at the selected distance with collision correction and recovery.
      */
     void Move(CCameraControl &camera, CScene &scene, CCameraControl::Control &control, float *rotation,

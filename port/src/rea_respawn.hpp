@@ -43,3 +43,10 @@ int ReaMobClassLifePercent(ReaMobClass mob_class);
 int ReaMobClassAttackPercent(ReaMobClass mob_class);
 // Chance in percent that a nesting doll of generation gen (0 = original) splits again on death: 100, 50, 25, ...
 int ReaNestingChancePercent(int gen);
+
+// 0.0.0.23b crash fix: an effect base (EFF_SPT_BASE) is only trusted when it lies inside the used part of the
+// dungeon monster stack and names a real effect definition row; anything else is a stale entry left by an event
+// that rebuilt the monster stack, and must be dropped before a respawn runs a monster script that loads effects.
+bool ReaEffectBaseValid(const void *base, int base_no, const unsigned char *stack, int stack_used_qw, int def_count);
+// Drops stale level-3 effect bases from FxScriptMan; returns how many were dropped.
+int ReaPurgeStaleEffectBases();

@@ -10,7 +10,11 @@ bool AudioUsesTickClock();
 
 void AudioShutdown();
 
-// Game speed for the playback device: the mixer renders speed times the frames the device asks for,
-// averaged down, so audio keeps pace with a logic clock running speed times as fast. 1 is normal.
+// Records the game speed. Playback ignores it: audio stays on wall time at every game speed, so pitch
+// and song tempo never change (REA rule; guarded by AudioSpeedPitch tests). AudioSpeed() is the playback
+// rate and is always 1.
 void   AudioSetSpeed(double speed);
 double AudioSpeed();
+
+// Renders frames exactly as the playback device callback does (tests).
+void AudioRenderDevice(float *out, int frames);

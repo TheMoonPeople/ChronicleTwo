@@ -21,3 +21,10 @@ float ReaRoguelikeRangeScale();
 // Pure helper for tests: picks a choice, returns the confirmation text ("" if already at max).
 const char *ReaRoguelikePick(ReaChoice choice);
 void ReaRoguelikeResetForTest();
+
+// 0.0.0.23b: level-up choices pause the dungeon through the retail pause (PauseStart/PauseLoop) and cannot be
+// dismissed. dng_main asks ReaRoguelikeWantsPause() next to the Start check; PauseLoop draws and reads the menu.
+bool ReaRoguelikeWantsPause();
+bool ReaRoguelikePauseActive();
+void ReaRoguelikePauseDraw();
+bool ReaRoguelikePausePad(); // true once the last queued choice is picked (ends the pause)

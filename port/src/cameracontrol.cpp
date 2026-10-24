@@ -15,6 +15,7 @@
 
 #include "camera_mouse.hpp"
 #include "camera_zoom.hpp"
+#include "rea_difficulty.hpp"
 #include "dng_main.hpp"
 #include "editctrl.hpp"
 #include "editloop.hpp"
@@ -123,6 +124,15 @@ PORT_OVERRIDE void CCameraControl::MoveCamera(CPadControl *pad, float *player_ro
     if (zoom_owns) {
         zoom.Read(*this, fresh ? look.zoom : 0,
                   (fresh && look.zoom_reset) || control.rot_back, ConfigGet().mouse_zoom);
+    }
+    // game.rea_r3_zoom (REA mod, PS2 ISO mod 0.0.0.17): R3 in a dungeon steps 1x / 2x / 3x of the retail distance.
+    static int zoom_r3 = 1;
+    if (zoom_keeps && dungeon) {
+        const int level = ReaR3ZoomLevel();
+        if (level != zoom_r3 || (level > 1 && !zoom.active)) {
+            zoom.StepRetail(*this, level);
+            zoom_r3 = level;
+        }
     }
     CameraCtrlParam *param = GetActiveParam();
     const float      rest_min_height = param->rest_min_height;

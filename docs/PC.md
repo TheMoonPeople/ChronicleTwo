@@ -684,6 +684,21 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `game.rea_mob_classes` | bool | false | | REA mod (PC port): monsters can roll Elite (2x life/attack/rewards, gold), Legendary (5x life, 3x attack, 5x rewards, orange), Berserker (permanent rage), Nesting doll (splits on death, halving chance) or, in respawn waves, Cluster (3-5 together); ROADMAP specs, never in a PS2 ISO mod build. |
 | `game.rea_logo_colors` | bool | true | | REA mod (PC port): loads `rea_packs/logo_colors` beside the executable, the PS2 ISO mod 0.0.0.16 logo (green meteor and flames, purple lettering, gold claw and "Demetari's" signature); read at start-up. |
 | `game.rea_max_outfit` | number | 1 | 0-3, whole | REA mod (PC port): Max's outfit recolour pack from `rea_packs/`: 0 off, 1 purple/green, 2 blue/red, 3 black/white; read at start-up. |
+| `game.rea_sewer_nowalls` | bool | true | | REA mod (PC port) 0.0.0.23b: loads `rea_packs/sewer_nowalls`, collision-model overrides for the Underground Water Channel (d01f01, d01f09) that drop wall triangles with no visible geometry within 20 units (the PS2 ISO mod 22f classification); floors are kept; read at start-up. |
+| `game.rea_mob_stats_125` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.6: every monster, bosses included, gets +25% life, attack and defence (v = (5v+2)>>2, max 32767) when placed. |
+| `game.rea_damage_rescale` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.15: a hit on a monster deals max(ATK-DEF, ceil(ATK*100/(100+DEF))), at least 1, instead of ATK-DEF. |
+| `game.rea_backstab` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.15: Max and Monica deal x1.2 damage to a monster hit from within the 120 degree arc behind it. |
+| `game.rea_no_oneshot` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: a monster hit never takes the player from above 1 HP below 1 (poison and percentage damage are not hits). |
+| `game.rea_long_stun` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: the invincibility after a hit lasts stun x4 / x15 / x7 instead of x2 / x7 / x3 (guarded, knocked down, staggered). |
+| `game.rea_spawn_daze` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: monsters spawned mid-floor (respawns, not the first population) start stunned for 60 frames (1 s) unless immune; the floor population too; chest/mimic/nesting-doll spawns get no stun, a 30-frame idle. |
+| `game.rea_guard_all_block` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.14r / 22e: a guarded hit deals no damage, status or knockback, and guard-breaking attacks are guarded too. |
+| `game.rea_monster_clip_x3` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: monster clip distance 800 -> 2400, script SET_CLIP_DIST x20 -> x60, view hysteresis +30 -> +400. |
+| `game.rea_monsters_40` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: a floor keeps up to 40 live monsters (the first population is unchanged). |
+| `game.rea_minimap_small` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: minimap scale 8.0 -> 5.34375, tiles 8 -> 6, halves 4 -> 3. |
+| `game.rea_r3_zoom` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.17: R3 in a dungeon cycles 1x / 2x / 3x of the map's camera distance instead of the quick Ridepod change. |
+| `game.rea_camera_pitch_85` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: direct camera pitch reaches +/-85 degrees and never recentres. |
+| `game.rea_red_loadbar` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod: loading bar fill 255,32,32 and track 50,5,5 instead of blue. |
+| `game.rea_purple_orbs` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: ABS orb (CPullItem) colour 80/80/80 -> C0/40/FF. |
 | `game.more_monsters` | bool | false | | a dungeon floor holds up to `game.monster_cap` monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
 | `game.monster_cap` | number | 60 | 24-104, whole | slots a floor uses with `game.more_monsters` on; read once per floor |
 | `game.monster_clip_scale` | number | 1 | 0.25-8 | multiplies every monster's draw distance (`clip_dist`: 500 by default, 800 for some kinds, or a script's value) |

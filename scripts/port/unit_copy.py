@@ -181,6 +181,55 @@ def resolve_main_character_item_read(text: str) -> str:
     return text.replace(original, "PortMainCharaItemReadBuffer()")
 
 
+# REA mod (PC port) 0.0.0.23b difficulty seams: single-line, line-count-preserving splices of the
+# port/src/rea_difficulty.hpp helpers into the retail copies. Each original must occur exactly once.
+REA_DIFFICULTY_SEAMS = {
+    "dng_main.cpp": [
+        ("        if (PadCtrl.Btn(PAD_BTN_PAUSE) || !GamePad__2.Connect()) {\n            PauseStart(&pause);",
+         "        if (PadCtrl.Btn(PAD_BTN_PAUSE) || !GamePad__2.Connect() || ReaRoguelikeWantsPause()) {\n            PauseStart(&pause);"),
+        # R3 zoom is unbound until Rick approves a remap (stock R3 = character hot-swap stays).
+    ],
+    "monster.cpp": [
+        ("    monster->max_life = monster->life = tbl->life;",
+         "    monster->max_life = monster->life = ReaMobStat(tbl->life);"),
+        ("    monster->attack = tbl->attack;\n    monster->defense = tbl->defense;",
+         "    monster->attack = ReaMobStat(tbl->attack);\n    monster->defense = ReaMobStat(tbl->defense);"),
+        ("            float damage = prim->damage - monster->defense;",
+         "            float damage; { sceVu0FVECTOR rea_p, rea_r; monster->GetPosition(rea_p); monster->GetRotation(rea_r); "
+         "damage = ReaMonsterBaseDamage(prim->damage, monster->defense, prim->attacker, rea_p, rea_r[1], prim->origin); }"),
+        ("    monster->clip_dist = 800.0f;", "    monster->clip_dist = 800.0f; monster->clip_dist *= ReaMonsterClip(800.0f) / 800.0f;"),
+        ("        if (!(target_dist <= 30.0f + clip_dist) || rank >= rank_limit) {",
+         "        if (!(target_dist <= ReaClipHysteresis(30.0f) + clip_dist) || rank >= rank_limit) {"),
+    ],
+    "actionchara.cpp": [
+        ("        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0) {\n            guard_flag = false;",
+         "        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0 && !ReaGuardBlocksAll()) {\n            guard_flag = false;"),
+        ("        battle->AddHp_Point(-damage, 0.0f);",
+         "        damage = ReaPlayerHitDamage(damage, battle->GetNowHp_i(), guarded); battle->AddHp_Point(-damage, 0.0f);"),
+        ("damage_time = hit->param->stun_time * 2;", "damage_time = hit->param->stun_time * ReaStunMultiplier(2);"),
+        ("damage_time = hit->param->stun_time * 7;", "damage_time = hit->param->stun_time * ReaStunMultiplier(7);"),
+        ("damage_time = hit->param->stun_time * 3;", "damage_time = hit->param->stun_time * ReaStunMultiplier(3);"),
+    ],
+    "runscript_opcodes.cpp": [
+        ("    nowMonster->clip_dist = 20.0f * GetStackFloat(stack);",
+         "    nowMonster->clip_dist = 20.0f * GetStackFloat(stack); nowMonster->clip_dist *= ReaClipScriptScale(20.0f) / 20.0f;"),
+    ],
+}
+
+
+def rea_difficulty_seams(text: str, unit: str) -> str:
+    seams = REA_DIFFICULTY_SEAMS.get(unit)
+    if not seams:
+        return text
+    for original, replacement in seams:
+        if original.count("\n") != replacement.count("\n"):
+            raise ValueError(f"REA seam changes the line count in {unit}: {original!r}")
+        if text.count(original) != 1:
+            raise ValueError(f"expected one REA seam site in {unit}: {original!r}")
+        text = text.replace(original, replacement)
+    header = Path(__file__).resolve().parents[2] / "port/src/rea_difficulty.hpp"
+    return f'#include "{header.as_posix()}"\n' + text
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port-override", required=True, type=Path)
@@ -202,6 +251,7 @@ def main() -> None:
 
     text += "\n" + retail_bridges(port_override, args.source, args.long_is_64)
     text = config_seams(text, args.source.name)
+    text = rea_difficulty_seams(text, args.source.name)
     if args.source.name == "menuchr.cpp":
         text = prepare_menu_character_arena(text)
         text = resolve_main_character_item_read(text)

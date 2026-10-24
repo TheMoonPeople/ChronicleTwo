@@ -1,0 +1,77 @@
+#include <gtest/gtest.h>
+
+#include "rea_difficulty.hpp"
+#include "rea_mod.hpp"
+
+// PS2 ISO mod values the PC port must match exactly (see PORT_PLAN_REA.md, 0.0.0.23b parity table).
+TEST(ReaDifficulty, MobStatsArePlus25PercentRounded) {
+    EXPECT_EQ(ReaMobStatRaw(100), 125);
+    EXPECT_EQ(ReaMobStatRaw(1), 1);
+    EXPECT_EQ(ReaMobStatRaw(2), 3);
+    EXPECT_EQ(ReaMobStatRaw(0x7fff), 0x7fff);
+}
+
+TEST(ReaDifficulty, DamageRescale) {
+    EXPECT_EQ(ReaDamageRescale(100, 0), 100);
+    EXPECT_EQ(ReaDamageRescale(100, 100), 50);
+    EXPECT_EQ(ReaDamageRescale(10, 50), 7);
+    EXPECT_EQ(ReaDamageRescale(1, 500), 1);
+    EXPECT_EQ(ReaDamageRescale(0, 10), 0);
+}
+
+TEST(ReaDifficulty, BackstabArcIs120Degrees) {
+    const float monster[3] = {0, 0, 0};
+    const float behind[3] = {0, 0, -10};
+    const float front[3] = {0, 0, 10};
+    const float side[3] = {10, 0, 0};
+    EXPECT_TRUE(ReaIsBehind(monster, 0, behind));
+    EXPECT_FALSE(ReaIsBehind(monster, 0, front));
+    EXPECT_FALSE(ReaIsBehind(monster, 0, side));
+}
+
+TEST(ReaDifficulty, NoOneshotLeavesOneHp) {
+    EXPECT_FLOAT_EQ(ReaNoOneshot(500, 100), 99);
+    EXPECT_FLOAT_EQ(ReaNoOneshot(10, 100), 10);
+    EXPECT_FLOAT_EQ(ReaNoOneshot(10, 1), 10);
+}
+
+TEST(ReaDifficulty, GatedValuesMatchPs2) {
+    ReaModTestScope scope;
+    EXPECT_EQ(ReaStunMultiplier(2), 4);
+    EXPECT_EQ(ReaStunMultiplier(7), 15);
+    EXPECT_EQ(ReaStunMultiplier(3), 7);
+    EXPECT_FLOAT_EQ(ReaMonsterClip(800), 2400);
+    EXPECT_FLOAT_EQ(ReaClipScriptScale(20), 60);
+    EXPECT_FLOAT_EQ(ReaClipHysteresis(30), 400);
+    EXPECT_EQ(ReaMobStat(100), 125);
+    EXPECT_TRUE(ReaSpawnDaze());
+    EXPECT_EQ(kReaSpawnDazeFrames, 60);
+    EXPECT_EQ(kReaSpawnIdleFrames, 30);
+    const ReaRgb orb = ReaPullItemColor();
+    EXPECT_EQ(orb.r, 0xC0);
+    EXPECT_EQ(orb.g, 0x40);
+    EXPECT_EQ(orb.b, 0xFF);
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(50, 100, 1), 0);
+}
+
+TEST(ReaDifficulty, R3ZoomCycles) {
+    EXPECT_EQ(ReaR3ZoomNext(1), 2);
+    EXPECT_EQ(ReaR3ZoomNext(2), 3);
+    EXPECT_EQ(ReaR3ZoomNext(3), 1);
+    ReaModTestScope scope;
+    const int start = ReaR3ZoomLevel();
+    EXPECT_TRUE(ReaR3Zoom());
+    EXPECT_EQ(ReaR3ZoomLevel(), ReaR3ZoomNext(start));
+    while (ReaR3ZoomLevel() != 1) {
+        ReaR3Zoom();
+    }
+}
+
+TEST(ReaDifficulty, RetailWhenForced) {
+    EXPECT_EQ(ReaMobStat(100), 100);
+    EXPECT_EQ(ReaStunMultiplier(2), 2);
+    EXPECT_FLOAT_EQ(ReaMonsterClip(800), 800);
+    EXPECT_EQ(ReaPullItemColor().r, 0x80);
+    EXPECT_FALSE(ReaR3Zoom());
+    EXPECT_EQ(ReaR3ZoomLevel(), 1);
+}

@@ -429,6 +429,20 @@ void CameraZoom::Read(CCameraControl &camera, float wheel, bool reset, bool enab
     active = true;
 }
 
+void CameraZoom::StepRetail(CCameraControl &camera, int multiple) {
+    const float retail = camera.GetActiveParam()->min_dist;
+    if (multiple <= 1 || !std::isfinite(retail) || retail <= 0) {
+        *this = {};
+        requested = retail;
+        return;
+    }
+    requested = std::clamp(retail * static_cast<float>(multiple), min_distance, std::max(max_distance, retail * 3.0f));
+    allowed = requested;
+    hold = clear = strikes = calm = 0;
+    pulled = false;
+    active = true;
+}
+
 float CameraZoom::Floor(const CameraCtrlParam &retail) const {
     return std::min(requested, retail.min_dist);
 }

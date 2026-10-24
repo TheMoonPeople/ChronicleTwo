@@ -10,11 +10,13 @@
 #include "dng_event.hpp"
 #include "dng_event_port.hpp"
 #include "dng_main.hpp"
+#include "effscript.hpp"
 #include "log/log.hpp"
 #include "mainloop_port.hpp"
 #include "mg_math.hpp"
 #include "monster.hpp"
 #include "monster_memory.hpp"
+#include "rea_difficulty.hpp"
 #include "rea_mod.hpp"
 
 namespace {
@@ -26,6 +28,7 @@ struct SlotState {
     ReaMobClass           mob_class = ReaMobClass::None;
     int                   nesting_gen = 0;
     int                   refer = -1;
+    int                   idle = 0; // frames left pinned in place, harmless
     float                 pos[4] = {};
 };
 
@@ -89,7 +92,7 @@ void MaintainClass(CActiveMonster *monster, ReaMobClass mob_class) {
         monster->gekirin_time = 30000;
     }
     const float rage = monster->gekirin_time > 0 ? 1.3f : 1.0f;
-    const float value = rage * monster->tbl->attack * ReaMobClassAttackPercent(mob_class) / 100.0f;
+    const float value = rage * ReaMobStat(monster->tbl->attack) * ReaMobClassAttackPercent(mob_class) / 100.0f;
     monster->attack = static_cast<u16>(value > 65535.0f ? 65535.0f : value);
 }
 
@@ -103,6 +106,7 @@ int SlotOf(const CActiveMonster *monster) {
 }
 
 CActiveMonster *Place(int refer, float *pos, ReaMobClass mob_class, int gen, bool respawn) {
+    ReaPurgeStaleEffectBases();
     float dir[4] = {0.0f, static_cast<float>(Roll(628)) / 100.0f, 0.0f, 0.0f};
     CActiveMonster *monster = ActiveMonster->SetActiveMonster(refer, pos, dir, -1);
     if (monster == nullptr) {
@@ -120,6 +124,16 @@ CActiveMonster *Place(int refer, float *pos, ReaMobClass mob_class, int gen, boo
         state.refer = refer;
     }
     ApplyClass(monster, mob_class);
+    if (gen > 0) {
+        // Spawned from another enemy (nesting doll): no stun, a short idle.
+        if (slot >= 0 && ReaSpawnDaze()) {
+            monster->GetPosition(g_slots[slot].pos);
+            g_slots[slot].idle = kReaSpawnIdleFrames;
+        }
+    } else if (respawn && ReaSpawnDaze() && (monster->attrib & MONSTER_ATTRIB_NO_DAMAGE) == 0) {
+        monster->req_prog = MONSTER_PROG_PIYORI;
+        monster->piyori_time = kReaSpawnDazeFrames;
+    }
     return monster;
 }
 
@@ -276,6 +290,26 @@ void ReaRespawnTick() {
                     state.mob_class = ReaMobClassForRoll(Roll(1000), false);
                     ApplyClass(monster, state.mob_class);
                 }
+                if (ReaSpawnDaze()) {
+                    if (g_ticks_since_load <= 2) {
+                        // The floor's own population: the same 1 s spawn daze (replaces the floor-load pause).
+                        if ((monster->attrib & MONSTER_ATTRIB_NO_DAMAGE) == 0) {
+                            monster->req_prog = MONSTER_PROG_PIYORI;
+                            monster->piyori_time = kReaSpawnDazeFrames;
+                        }
+                    } else {
+                        // Mid-floor spawn the game made itself (mimic, chest, script): no stun, a short idle.
+                        monster->GetPosition(state.pos);
+                        state.idle = kReaSpawnIdleFrames;
+                    }
+                }
+            }
+            if (state.idle > 0) {
+                --state.idle;
+                monster->SetPosition(state.pos);
+                MaintainClass(monster, state.mob_class);
+                monster->attack = 0;
+                continue;
             }
             monster->GetPosition(state.pos);
             MaintainClass(monster, state.mob_class);
@@ -369,3 +403,39 @@ int ReaMobClassAttackPercent(ReaMobClass mob_class) {
 }
 
 int ReaNestingChancePercent(int gen) { return gen < 0 ? 100 : (gen > 6 ? 0 : 100 >> gen); }
+
+bool ReaEffectBaseValid(const void *base, int base_no, const unsigned char *stack, int stack_used_qw, int def_count) {
+    if (base == nullptr || stack == nullptr || base_no < 0 || base_no >= def_count) {
+        return false;
+    }
+    const auto *p = static_cast<const unsigned char *>(base);
+    return p >= stack && p < stack + static_cast<size_t>(stack_used_qw) * 16;
+}
+
+int ReaPurgeStaleEffectBases() {
+    if (FxScriptMan == nullptr || DngMainScene == nullptr) {
+        return 0;
+    }
+    mgCMemory *memory = DngMainScene->GetStack(3);
+    if (memory == nullptr) {
+        return 0;
+    }
+    int dropped = 0;
+    for (int i = 0; i < EFF_SPT_BASE_MAX; ++i) {
+        EFF_SPT_BASE *base = FxScriptMan->base[i];
+        if (base == nullptr) {
+            continue;
+        }
+        // Monster-level (3) bases belong to the dungeon monster stack; one outside its used part, or naming no
+        // effect row, was left behind when an event rebuilt that stack. Other levels keep their own memory.
+        const bool inside = ReaEffectBaseValid(base, 0, memory->stack_bytes, memory->stack_used, 1);
+        if (inside ? ReaEffectBaseValid(base, base->base_no, memory->stack_bytes, memory->stack_used, EFF_SPT_BASE_DEF_NUM)
+                   : base->level != 3) {
+            continue;
+        }
+        CT_LOG_WARN(Dungeon, "rea: dropped stale effect base slot {} (base_no {})", i, base->base_no);
+        FxScriptMan->base[i] = nullptr;
+        ++dropped;
+    }
+    return dropped;
+}

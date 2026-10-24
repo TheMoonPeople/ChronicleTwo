@@ -116,6 +116,7 @@ class UnitFixups(unittest.TestCase):
         source = (Path(__file__).resolve().parents[2] / "ps2/src/nowload.cpp").read_text()
         result = header_fixups.fixup_unit_text("nowload.cpp", source)
         self.assertIn("frame <= 22 && !PortSkipIntro();", result)
+        self.assertIn("if (PortReaRedLoadBar()) prim.Color(255, 32, 32, 128);", result)
         self.assertEqual(result.count("\n"), source.count("\n"))
 
     def test_invent_constructor_emitted_exactly_once(self):

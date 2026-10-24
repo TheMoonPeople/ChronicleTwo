@@ -52,6 +52,7 @@ double Effective() {
 void ApplySpeed() {
     g_applied = Effective();
     ClockSetTickRate(kConfigTickRateDefault * Effective());
+    // Audio stays on wall time at every speed (REA rule: pitch and song tempo never change); recorded only.
     AudioSetSpeed(Effective());
 }
 

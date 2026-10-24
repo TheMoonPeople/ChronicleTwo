@@ -69,6 +69,36 @@ struct Config : HostSettings {
     bool rea_logo_colors = true;
     // game.rea_max_outfit: REA mod (PC port): Max outfit recolour pack, 0 off, 1 purple/green, 2 blue/red, 3 black/white.
     int rea_max_outfit = 1;
+    // game.rea_sewer_nowalls: REA mod (PC port) 0.0.0.23b: loads rea_packs/sewer_nowalls, the Underground Water Channel (d01f01, d01f09) collision models without invisible walls.
+    bool rea_sewer_nowalls = true;
+    // game.rea_mob_stats_125: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.6: every monster, bosses included, gets +25% life, attack and defence (v = (5v+2)>>2, max 32767) when placed.
+    bool rea_mob_stats_125 = true;
+    // game.rea_damage_rescale: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.15: a hit on a monster deals max(ATK-DEF, ceil(ATK*100/(100+DEF))), at least 1, instead of ATK-DEF.
+    bool rea_damage_rescale = true;
+    // game.rea_backstab: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.15: Max and Monica deal x1.2 damage to a monster hit from within the 120 degree arc behind it.
+    bool rea_backstab = true;
+    // game.rea_no_oneshot: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: a monster hit never takes the player from above 1 HP below 1 (poison and percentage damage are not hits).
+    bool rea_no_oneshot = true;
+    // game.rea_long_stun: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: the invincibility after a hit lasts stun x4 / x15 / x7 instead of x2 / x7 / x3 (guarded, knocked down, staggered).
+    bool rea_long_stun = true;
+    // game.rea_spawn_daze: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: monsters spawned mid-floor (respawns, not the first population) start stunned for 60 frames (1 s) unless immune; the floor population too; chest/mimic/nesting-doll spawns get no stun, a 30-frame idle.
+    bool rea_spawn_daze = true;
+    // game.rea_guard_all_block: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.14r / 22e: a guarded hit deals no damage, status or knockback, and guard-breaking attacks are guarded too.
+    bool rea_guard_all_block = true;
+    // game.rea_monster_clip_x3: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: monster clip distance 800 -> 2400, script SET_CLIP_DIST x20 -> x60, view hysteresis +30 -> +400.
+    bool rea_monster_clip_x3 = true;
+    // game.rea_monsters_40: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.20: a floor keeps up to 40 live monsters (the first population is unchanged).
+    bool rea_monsters_40 = true;
+    // game.rea_minimap_small: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: minimap scale 8.0 -> 5.34375, tiles 8 -> 6, halves 4 -> 3.
+    bool rea_minimap_small = true;
+    // game.rea_r3_zoom: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.17: R3 in a dungeon cycles 1x / 2x / 3x of the map's camera distance instead of the quick Ridepod change.
+    bool rea_r3_zoom = true;
+    // game.rea_camera_pitch_85: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: direct camera pitch reaches +/-85 degrees and never recentres.
+    bool rea_camera_pitch_85 = true;
+    // game.rea_red_loadbar: REA mod (PC port) 0.0.0.23b, PS2 ISO mod: loading bar fill 255,32,32 and track 50,5,5 instead of blue.
+    bool rea_red_loadbar = true;
+    // game.rea_purple_orbs: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: ABS orb (CPullItem) colour 80/80/80 -> C0/40/FF.
+    bool rea_purple_orbs = true;
     // game.more_monsters: a dungeon floor holds up to game.monster_cap monsters instead of 24, and all of them in range show and act.
     bool         more_monsters = false;
     // game.monster_cap: how many monsters a floor holds with more_monsters on (24-104).

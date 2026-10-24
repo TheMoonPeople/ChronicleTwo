@@ -127,6 +127,42 @@ void ReaRoguelikeOnLevelUp(const char *source) {
     CT_LOG_INFO(Dungeon, "rea roguelike: level-up ({}), {} menu(s) queued", source, pending);
 }
 
+bool paused_menu = false;
+
+bool ReaRoguelikeWantsPause() {
+    if (!Enabled() || menu_open || pending <= 0) {
+        return false;
+    }
+    pending--;
+    Open("level-up");
+    paused_menu = true;
+    return true;
+}
+
+bool ReaRoguelikePauseActive() { return paused_menu; }
+
+void ReaRoguelikePauseDraw() {
+    if (paused_menu) {
+        ReaRoguelikeDraw();
+    }
+}
+
+bool ReaRoguelikePausePad() {
+    if (!paused_menu) {
+        return false;
+    }
+    ReaRoguelikePad();
+    if (!menu_open && pending > 0) {
+        pending--;
+        Open("level-up");
+    }
+    if (!menu_open) {
+        paused_menu = false;
+        return true;
+    }
+    return false;
+}
+
 void ReaRoguelikePad() {
     if (!Enabled()) {
         return;
@@ -161,8 +197,8 @@ void ReaRoguelikePad() {
         } else if ((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN) ||
                    KeyPressed(keys, SDL_SCANCODE_KP_ENTER)) {
             TryPick(cursor);
-        } else if ((pressed & PAD_CIRCLE) || KeyPressed(keys, SDL_SCANCODE_ESCAPE) || KeyPressed(keys, SDL_SCANCODE_F7)) {
-            Close("cancelled");
+        } else if (open_reason.rfind("debug", 0) == 0 && KeyPressed(keys, SDL_SCANCODE_F7)) {
+            Close("debug closed"); // a level-up choice cannot be dismissed; only the F7 debug menu closes
         }
         swallowed |= raw;
     }
@@ -195,7 +231,7 @@ void ReaRoguelikeDraw() {
                           maxed ? "MAX" : ("next " + EffectText(i, next)).c_str());
             DrawLine(line, mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(i));
         }
-        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK  CIRCLE/ESC CLOSE", mapping, pixel, 40.0f, 270.0f);
+        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK", mapping, pixel, 40.0f, 270.0f);
     }
     if (toast_on) {
         DrawLine(std::string("PICKED: ") + toast, mapping, pixel, 40.0f, 120.0f);

@@ -132,6 +132,13 @@ void ApplyRoomPreset(AUTOMAP_ROOM_INFO &info, const RoomPreset &preset, mgCMemor
 
 } // namespace
 
+// game.rea_minimap_small: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: the PS2 world-to-map factor
+// 8.0 -> 5.34 (0x40AB) and tile 8 -> 6, 4 -> 3, in this port's 16-pixel cell units (x2): cell 16 -> 10.68,
+// tile 16 -> 12, half offset 8 -> 6. Tiles, arrow and dots scale together.
+static float ReaMiniCell() { return ReaMod(&Config::rea_minimap_small) ? 16.0f * 5.34375f / 8.0f : 16.0f; }
+static int ReaMiniTile() { return ReaMod(&Config::rea_minimap_small) ? 12 : 16; }
+static int ReaMiniHalf() { return ReaMod(&Config::rea_minimap_small) ? 6 : 8; }
+
 PORT_OVERRIDE void CMiniMapSymbol::SetMapInfo(CMap *new_map, CAutoMapParts *new_grid, int width, int height,
                                               float cell_width, float cell_depth) {
     if (!new_map) {
@@ -231,8 +238,8 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol(float *pos, int symbol) {
     sceVu0SubVector(delta, pos, center);
     float size_x = cell_w;
     float ratio = delta[0] / size_x;
-    int   screen_x = x + static_cast<int>(16.0f * ratio);
-    int   screen_y = y + static_cast<int>(16.0f * (delta[2] / cell_d));
+    int   screen_x = x + static_cast<int>(ReaMiniCell() * ratio);
+    int   screen_y = y + static_cast<int>(ReaMiniCell() * (delta[2] / cell_d));
     int   cell_x = static_cast<int>((pos[0] + 0.5f * size_x) / size_x);
     int   cell_z = static_cast<int>((pos[2] + 0.5f * cell_d) / cell_d);
     int   revealed = false;
@@ -253,7 +260,7 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol(float *pos, int symbol) {
                 } else {
                     prim.Color(symbol_info->r, symbol_info->g, symbol_info->b, 0x80);
                 }
-                prim.SetIStretch(screen_x - symbol_info->w / 2 + 8, screen_y - symbol_info->h / 2 + 8, symbol_info->w, symbol_info->w, 0xBA, 0xF6, 10, 10);
+                prim.SetIStretch(screen_x - symbol_info->w / 2 + ReaMiniHalf(), screen_y - symbol_info->h / 2 + ReaMiniHalf(), symbol_info->w, symbol_info->w, 0xBA, 0xF6, 10, 10);
             }
 
             break;
@@ -278,8 +285,8 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol_Chara(CCharacter2 *chara) {
     chara->GetPosition(pos);
     chara->GetRotation(rot);
     sceVu0SubVector(pos, pos, center);
-    int        screen_x = x + static_cast<int>(16.0f * (pos[0] / cell_w)) + 8;
-    int        screen_y = y + static_cast<int>(16.0f * (pos[2] / cell_d)) + 8;
+    int        screen_x = x + static_cast<int>(ReaMiniCell() * (pos[0] / cell_w)) + ReaMiniHalf();
+    int        screen_y = y + static_cast<int>(ReaMiniCell() * (pos[2] / cell_d)) + ReaMiniHalf();
     float      angle = rot[1];
     CPreSprite sprite;
     sprite.Initialize(nullptr, nullptr);
@@ -356,8 +363,8 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
             sceVu0SubVector(delta, part_pos, center);
             float          rate_z = delta[2] / cell_d;
             float          rate_x = delta[0] / cell_w;
-            float          screen_x = static_cast<float>(x) + 16.0f * rate_x;
-            float          screen_y = y + rate_z * 16.0f;
+            float          screen_x = static_cast<float>(x) + ReaMiniCell() * rate_x;
+            float          screen_y = y + rate_z * ReaMiniCell();
             float          size_d = cell_d;
             CAutoMapParts *cells = grid;
 
@@ -380,7 +387,11 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
             }
 
             int rect_x = static_cast<int>(screen_x);
-            sprite.SetIRect(rect_x, static_cast<int>(screen_y), 16, 16, tile_u, tile_v);
+            if (ReaMiniTile() != 16) {
+                sprite.SetIStretch(rect_x, static_cast<int>(screen_y), ReaMiniTile(), ReaMiniTile(), tile_u, tile_v, 16, 16);
+            } else {
+                sprite.SetIRect(rect_x, static_cast<int>(screen_y), 16, 16, tile_u, tile_v);
+            }
         }
 
         parts++;
