@@ -18,6 +18,7 @@
 #include "platform/config.hpp"
 #include "userdata.hpp"
 #include "rea_mod.hpp"
+#include "rea_roguelike.hpp"
 
 namespace {
 
@@ -351,6 +352,7 @@ PORT_OVERRIDE float CBattleCharaInfo::AddAbs(int slot, float amount, int *levele
             badge->abs.AddPoint(ConfigGet().transformation_exp ? 2.0f * amount : amount);
             if (badge->LevelUp() != 0 && leveled_up != nullptr) {
                 *leveled_up = true;
+                ReaRoguelikeOnLevelUp("monster badge");
             }
         }
         return 0.0f;
@@ -365,6 +367,7 @@ PORT_OVERRIDE float CBattleCharaInfo::AddAbs(int slot, float amount, int *levele
     const float rate = gage->GetRate();
     if (LevelUpWeapon(&equip[slot]) != 0 && leveled_up != nullptr) {
         *leveled_up = true;
+        ReaRoguelikeOnLevelUp("weapon");
     }
     return rate;
 }

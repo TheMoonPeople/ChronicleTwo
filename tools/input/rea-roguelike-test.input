@@ -1,0 +1,14 @@
+# 0.0.0.24 roguelike menu: run with --jump dungeon:0:1 --fast-load --skip-events
+# L1+R1 held, Select opens the menu; Down moves to Attack Range; Cross picks it.
+400 l1 r1
+420 l1 r1 select
+430
+500 down
+510
+560 cross
+570
+700 l1 r1
+720 l1 r1 select
+730
+800 cross
+810

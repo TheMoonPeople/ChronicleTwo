@@ -1,0 +1,203 @@
+#include "common.h"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <string>
+
+#include "gamepad.hpp"
+#include "gfx/gfx.hpp"
+#include "log/log.hpp"
+#include "mainloop.hpp"
+#include "mglib_port.hpp"
+#include "platform/overlay.hpp"
+#include "rea_mod.hpp"
+#include "rea_roguelike.hpp"
+
+namespace {
+
+struct ChoiceInfo {
+    const char *name;
+    int         max_level;
+    int         percent_per_level;
+};
+
+constexpr ChoiceInfo kChoices[static_cast<int>(ReaChoice::Count)] = {
+    {"Throw Speed",  17, 5}, // -5% delay between throws per level, capped at -85%
+    {"Attack Range", 20, 5}, // +5% projectile travel per level, capped at +100%
+};
+constexpr int kChoiceCount = static_cast<int>(ReaChoice::Count);
+constexpr int kToastFrames = 300;
+
+int  levels[kChoiceCount] = {};
+bool menu_open = false;
+int  pending = 0;
+int  cursor = 0;
+int  toast_until = -1;
+char toast[128] = {};
+std::string open_reason;
+int  pad_previous = 0;
+int  swallowed = 0;
+bool key_previous[SDL_SCANCODE_COUNT] = {};
+
+bool Enabled() { return ReaMod(&Config::rea_mod); }
+
+bool KeyPressed(const bool *keys, SDL_Scancode code) {
+    return keys != nullptr && keys[code] && !key_previous[code];
+}
+
+std::string EffectText(int choice, int level) {
+    char text[96];
+    const int pct = level * kChoices[choice].percent_per_level;
+    if (choice == static_cast<int>(ReaChoice::ThrowSpeed)) {
+        std::snprintf(text, sizeof text, "-%d%% throw delay", pct);
+    } else {
+        std::snprintf(text, sizeof text, "+%d%% projectile range", pct);
+    }
+    return text;
+}
+
+void Open(const char *reason) {
+    menu_open = true;
+    cursor = 0;
+    open_reason = reason;
+    CT_LOG_INFO(Dungeon, "rea roguelike: menu opened ({})", reason);
+}
+
+void Close(const char *why) {
+    menu_open = false;
+    CT_LOG_INFO(Dungeon, "rea roguelike: menu closed ({})", why);
+}
+
+void TryPick(int choice) {
+    const char *text = ReaRoguelikePick(static_cast<ReaChoice>(choice));
+    if (text[0] == '\0') {
+        return; // maxed: stay open
+    }
+    toast_until = mgPortFrameCount() + kToastFrames;
+    Close("picked");
+}
+
+void DrawLine(const std::string &text, const gfx::LogicalMapping &mapping, int pixel, float lx, float ly) {
+    const int x = static_cast<int>(mapping.offset_x + lx * mapping.scale_x);
+    const int y = static_cast<int>(mapping.offset_y + ly * mapping.scale_y);
+    OverlayDrawText(text, mapping, pixel, x, y);
+}
+
+} // namespace
+
+const char *ReaRoguelikePick(ReaChoice choice) {
+    const int c = static_cast<int>(choice);
+    if (c < 0 || c >= kChoiceCount || levels[c] >= kChoices[c].max_level) {
+        CT_LOG_INFO(Dungeon, "rea roguelike: pick refused, {} already at max", c >= 0 && c < kChoiceCount ? kChoices[c].name : "?");
+        return "";
+    }
+    levels[c]++;
+    std::snprintf(toast, sizeof toast, "%s Lv %d: %s%s", kChoices[c].name, levels[c], EffectText(c, levels[c]).c_str(),
+                  levels[c] >= kChoices[c].max_level ? " (MAX)" : "");
+    CT_LOG_INFO(Dungeon, "rea roguelike: PICK {} -> Lv {} ({})", kChoices[c].name, levels[c], toast);
+    return toast;
+}
+
+void ReaRoguelikeResetForTest() {
+    std::fill(std::begin(levels), std::end(levels), 0);
+    menu_open = false;
+    pending = 0;
+    toast_until = -1;
+}
+
+int ReaRoguelikeLevel(ReaChoice choice) { return levels[static_cast<int>(choice)]; }
+
+float ReaRoguelikeThrowDelayScale() {
+    return 1.0f - 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::ThrowSpeed)]);
+}
+
+float ReaRoguelikeRangeScale() {
+    return 1.0f + 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::AttackRange)]);
+}
+
+bool ReaRoguelikeMenuOpen() { return menu_open; }
+
+void ReaRoguelikeOnLevelUp(const char *source) {
+    if (!Enabled()) {
+        return;
+    }
+    pending++;
+    CT_LOG_INFO(Dungeon, "rea roguelike: level-up ({}), {} menu(s) queued", source, pending);
+}
+
+void ReaRoguelikePad() {
+    if (!Enabled()) {
+        return;
+    }
+    const bool *keys = SDL_GetKeyboardState(nullptr);
+    const int   raw = GamePad__2.pad[0].button;
+    const int   pressed = raw & ~pad_previous;
+    pad_previous = raw;
+
+    const bool chord = (raw & PAD_L1) && (raw & PAD_R1) && (pressed & PAD_SELECT);
+    if (!menu_open) {
+        if (KeyPressed(keys, SDL_SCANCODE_F7) || chord) {
+            Open(chord ? "debug L1+R1+Select" : "debug F7");
+            swallowed |= raw;
+        } else if (pending > 0) {
+            pending--;
+            Open("level-up");
+        }
+    } else {
+        if ((pressed & PAD_UP) || KeyPressed(keys, SDL_SCANCODE_UP)) {
+            cursor = (cursor + kChoiceCount - 1) % kChoiceCount;
+        }
+        if ((pressed & PAD_DOWN) || KeyPressed(keys, SDL_SCANCODE_DOWN)) {
+            cursor = (cursor + 1) % kChoiceCount;
+        }
+        if (KeyPressed(keys, SDL_SCANCODE_1)) {
+            cursor = 0;
+            TryPick(0);
+        } else if (KeyPressed(keys, SDL_SCANCODE_2)) {
+            cursor = 1;
+            TryPick(1);
+        } else if ((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN) ||
+                   KeyPressed(keys, SDL_SCANCODE_KP_ENTER)) {
+            TryPick(cursor);
+        } else if ((pressed & PAD_CIRCLE) || KeyPressed(keys, SDL_SCANCODE_ESCAPE) || KeyPressed(keys, SDL_SCANCODE_F7)) {
+            Close("cancelled");
+        }
+        swallowed |= raw;
+    }
+    if (keys != nullptr) {
+        std::copy(keys, keys + SDL_SCANCODE_COUNT, key_previous);
+    }
+    // Buttons the menu took stay away from the game until let go.
+    swallowed &= raw;
+    GamePad__2.pad[0].button &= ~swallowed;
+}
+
+void ReaRoguelikeDraw() {
+    if (!Enabled()) {
+        return;
+    }
+    const bool toast_on = toast_until >= 0 && mgPortFrameCount() < toast_until;
+    if (!menu_open && !toast_on) {
+        return;
+    }
+    const gfx::LogicalMapping mapping = gfx::GetUiMapping(gfx::kMainTarget);
+    const int pixel = std::max(1, OverlayPixelSize(gfx::GetLogicalMapping(gfx::kMainTarget)));
+    if (menu_open) {
+        DrawLine("LEVEL UP - CHOOSE AN UPGRADE (" + open_reason + ")", mapping, pixel, 40.0f, 150.0f);
+        for (int i = 0; i < kChoiceCount; i++) {
+            const int  next = std::min(levels[i] + 1, kChoices[i].max_level);
+            const bool maxed = levels[i] >= kChoices[i].max_level;
+            char line[128];
+            std::snprintf(line, sizeof line, "%s %d. %s Lv %d/%d: %s", i == cursor ? "-" : " ", i + 1, kChoices[i].name,
+                          levels[i], kChoices[i].max_level,
+                          maxed ? "MAX" : ("next " + EffectText(i, next)).c_str());
+            DrawLine(line, mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(i));
+        }
+        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK  CIRCLE/ESC CLOSE", mapping, pixel, 40.0f, 270.0f);
+    }
+    if (toast_on) {
+        DrawLine(std::string("PICKED: ") + toast, mapping, pixel, 40.0f, 120.0f);
+    }
+}
