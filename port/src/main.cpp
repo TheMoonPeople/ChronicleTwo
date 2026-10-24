@@ -33,6 +33,7 @@
 #include "platform/settings.hpp"
 #include "platform/window.hpp"
 #include "present.hpp"
+#include "qol_hotkeys.hpp"
 #include "profile.hpp"
 #include "sce/threads.hpp"
 #include "sound_port.hpp"
@@ -240,6 +241,7 @@ void PumpHost() {
     DisplayPump();
     InputPoll();
     InputScriptApply(mgPortFrameCount());
+    QolPollHotkeys();
 
     // SetFrameLayout recreates frame targets; it must not run inside a tick's recording.
     if (!gfx::InFrame()) {

@@ -37,6 +37,8 @@ void PresentWaitFrame(int start, int frames);
 void        PresentPublishTick(int start, int frames);
 void PresentTickEnd();
 std::string PresentFpsText();
+// Shows a short message under the FPS counter for two seconds (any thread).
+void PresentToast(std::string text);
 // Frame-exit screenshot renders, outside a frame. They present, which is what ReadbackFrame reads.
 bool PresentScreenshotDisplay(float alpha, std::vector<uint8_t> &rgba, uint32_t &width, uint32_t &height);
 bool PresentScreenshotFps(std::vector<uint8_t> &rgba, uint32_t &width, uint32_t &height);

@@ -83,6 +83,22 @@ bool PresentAsync() {
     return gfx::ActiveRenderThreadMode() == gfx::RenderThreadMode::Async;
 }
 
+// A short host message (a hotkey's result), drawn under the FPS counter for a moment.
+std::mutex        toast_mutex;
+std::string       toast_text;
+Clock::time_point toast_until;
+
+bool ToastActive(std::string *text = nullptr) {
+    std::lock_guard lock(toast_mutex);
+    if (toast_text.empty() || Clock::now() >= toast_until) {
+        return false;
+    }
+    if (text != nullptr) {
+        *text = toast_text;
+    }
+    return true;
+}
+
 void PollFpsToggle() {
     if (InputHostPressed(InputHostAction::FpsToggle)) {
         overlay.on = !overlay.on;
@@ -100,6 +116,12 @@ gfx::DisplayListRef RecordHostOverlay(bool fps) {
         OverlayDrawText(PresentFpsText(), gfx::GetUiMapping(gfx::kMainTarget), pixel,
                         pixel * kOverlayPadding, pixel * kOverlayPadding);
     }
+    if (std::string toast; ToastActive(&toast)) {
+        const int pixel = OverlayPixelSize(gfx::GetLogicalMapping(gfx::kMainTarget));
+        const int line = kOverlayGlyphHeight + 3 * kOverlayPadding;
+        OverlayDrawText(toast, gfx::GetUiMapping(gfx::kMainTarget), pixel, pixel * kOverlayPadding,
+                        pixel * (kOverlayPadding + (fps ? line : 0)));
+    }
     MenuMouseDraw();
     return gfx::EndRecording();
 }
@@ -112,7 +134,7 @@ const gfx::DisplayList *DisplayOverlayList() {
         InputPoll();
     }
     MouseSetPointerCursor(MenuMousePointerVisible());
-    if (!overlay.on && !MenuMousePointerVisible()) {
+    if (!overlay.on && !MenuMousePointerVisible() && !ToastActive()) {
         return nullptr;
     }
     overlay.list = RecordHostOverlay(overlay.on);
@@ -211,7 +233,7 @@ void RepublishMouse() {
     const bool pointer = MenuMousePointerVisible();
     MouseSetPointerCursor(pointer);
     gfx::DisplayListRef overlay_list;
-    if (overlay.on || pointer) {
+    if (overlay.on || pointer || ToastActive()) {
         // Recording shares the renderer's state with the worker's display frames.
         gfx::RenderLease lease;
         overlay_list = RecordHostOverlay(overlay.on);
@@ -463,7 +485,7 @@ void PresentPublishTick(int start, int frames) {
     const bool pointer = MenuMousePointerVisible();
     MouseSetPointerCursor(pointer);
     gfx::DisplayListRef overlay_list;
-    if (overlay.on || pointer) {
+    if (overlay.on || pointer || ToastActive()) {
         overlay_list = RecordHostOverlay(overlay.on);
     }
 
@@ -530,6 +552,12 @@ void PresentTickEnd() {
 
     PresentCanonicalFrame();
     tick_shown = true;
+}
+
+void PresentToast(std::string text) {
+    std::lock_guard lock(toast_mutex);
+    toast_text = std::move(text);
+    toast_until = Clock::now() + std::chrono::seconds(2);
 }
 
 std::string PresentFpsText() {
