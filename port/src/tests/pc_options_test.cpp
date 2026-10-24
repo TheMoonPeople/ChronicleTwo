@@ -61,6 +61,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.rea_drops_60s",
         "game.rea_minimap_opacity",
         "game.rea_abs_3x",
+        "game.rea_stack_255",
         "game.more_monsters",
         "game.debug_mode",
         "game.transformation_stats",

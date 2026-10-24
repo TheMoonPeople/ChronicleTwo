@@ -337,6 +337,7 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_drops_60s>("game.rea_drops_60s", "Drops last 60 s", "Dropped ABS, coins and items stay on the floor\nfor 60 seconds before they vanish.", {"Off", "On"}),
                              Choice<&Config::rea_minimap_opacity>("game.rea_minimap_opacity", "REA minimap opacity", "Fainter minimap backdrop and tiles.", {"Off", "On"}),
                              Choice<&Config::rea_abs_3x>("game.rea_abs_3x", "REA 3x ABS", "Triples every ABS gain.", {"Off", "On"}),
+                             Choice<&Config::rea_stack_255>("game.rea_stack_255", "REA 255 stacks", "Stackable items hold up to 255 (applies when item data loads).", {"Off", "On"}),
                              Choice<&Config::more_monsters>("game.more_monsters", "More monsters", "Floors hold up to 60 monsters instead of 24, and all of\nthem in range show and act. Applies from the next floor.", {"Off", "On"}),
                              Choice<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster attack grows twice as fast per level.\nMonica's defence is used when it is higher.", {"Off", "On"}),
                              Choice<&Config::transformation_exp>("game.transformation_exp", "Transformation EXP", "Monster badges gain twice the absorption\nwhile Monica is transformed.", {"Off", "On"}),

@@ -20,6 +20,7 @@
 #include "arena_root.hpp"
 #include "dataread.hpp"
 #include "gamedata.hpp"
+#include "rea_mod.hpp"
 #include "mainloop.hpp"
 #include "menucommon.hpp"
 #include "mg_memory.hpp"
@@ -410,6 +411,19 @@ void Apply(const CommonTable &table) {
         record.max_num = static_cast<u16>(source.max_num);
         if (ConvertUsedItemType(record.type) == USED_ITEM_TYPE_WEAPON && record.max_num > 0x64) {
             record.max_num = 0x90;
+        }
+        // game.rea_stack_255 (applied when the item table loads): REA raises stackable items to 255 per stack,
+        // per owned entry and on the active bar. Single items stay single; nothing is ever lowered.
+        if (ReaMod(&Config::rea_stack_255) && ConvertUsedItemType(record.type) == USED_ITEM_TYPE_ITEM) {
+            if (record.stack_num > 1) {
+                record.stack_num = std::max<s16>(record.stack_num, 255);
+            }
+            if (record.max_num > 1) {
+                record.max_num = std::max<u16>(record.max_num, 255);
+            }
+            if (record.active_set != 0) {
+                record.active_set = 255;
+            }
         }
         record.icon_texture_no = static_cast<u8>(source.icon_texture_no);
         record.icon_no = static_cast<s16>(source.icon_no);
