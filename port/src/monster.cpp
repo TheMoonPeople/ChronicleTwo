@@ -205,6 +205,15 @@ int PortMonsterLatchLimits() {
     return more ? active_monsters : kRetailPriorityLimit;
 }
 
+void PortMonsterLogPlaced(int requested) {
+    int placed = 0;
+    for (int slot = 0; slot < MONSTER_ACTIVE_MAX; ++slot) {
+        const CActiveMonster *monster = ActiveMonster ? ActiveMonster->active[slot] : nullptr;
+        placed += monster != nullptr && monster->state != ACTIVE_MONSTER_NONE;
+    }
+    CT_LOG_INFO(Data, "monsters: floor placed {} of {} requested, {} slots", placed, requested, active_monsters);
+}
+
 float PortMonsterClipScale() { return ConfigGet().monster_clip_scale; }
 bool  PortDngFogOn() { return ConfigGet().dungeon_fog; }
 float PortDngFogScale() { return ConfigGet().fog_scale; }
