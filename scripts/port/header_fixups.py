@@ -282,7 +282,7 @@ UNIT_FIXUPS = [
      "    dist = GetCameraDist();\n\n    if (far_dist > 0.0f && dist > far_dist * PortMapFarScale()) {"),
     # Each floor logs how many monsters it placed into how many slots.
     ("dng_event.cpp", "            } while (!placed);\n        }\n    }\n}",
-     "            } while (!placed);\n        }\n        PortMonsterLogPlaced(spawn_count);\n    }\n}"),
+     "            } while (!placed);\n        }\n        PortMonsterLogPlaced(spawn_count);    }\n}"),
     # Geostone announcement updates and draws reserve eight nullable message slots.
     ("editmenu.cpp", "static CDC2Mes *DownLoadMes[6];", "static CDC2Mes *DownLoadMes[8];"),
     # The train fight takes, throws and reloads the bomb at retail frames of its motions, which native motion sets
