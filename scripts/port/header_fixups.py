@@ -173,6 +173,10 @@ UNIT_FIXUPS = [
     ("nowload.cpp", "    for (; frame <= 22; ++frame, opacity_value += 128) {",
      "    for (; frame <= 22 && !PortSkipIntro(); ++frame, opacity_value += 128) {"),
     ("editeff.cpp", "\ninline CMapParts::CMapParts() { Initialize(); }", "\n"),
+    # sgLoopGyoRace's ending keeps its event record in an anonymous union, which a CSceneEventData with a
+    # constructor cannot sit in on the host; a plain local, memset as retail does, replaces it.
+    ("gyorace.cpp", "            union {\n                CSceneEventData data;\n            };",
+     "            CSceneEventData data;\n\n"),
     ("editmap.cpp", "\ninline CMapParts::CMapParts() { Initialize(); }", "\n"),
     # PAL's op_cursorlimmit bottom (y 274) lies above the ninth shown row (288); the Options cursor's bottom limit
     # reaches the selected row's place in the settled list instead.
