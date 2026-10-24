@@ -5,6 +5,7 @@
 //   F4                game speed 1x -> 2x -> 3x -> 1x (logic ticks and audio together; not saved)
 //   T / misc1 pad button  turbo toggle: 1.5x on top of the F4 multiplier (game.turbo_key, game.turbo_pad_button)
 //   F6                frame limiter on (60 FPS display cap, FIFO) / off (uncapped, mailbox); saved
+//   F5                quick save (town, player in control): writes the autosave with the current spot
 // F3 keeps toggling the FPS counter (a binding of its own).
 
 // Polls the hotkeys. Game thread, outside a tick's recording.
@@ -21,3 +22,5 @@ bool   QolTurbo();
 void   QolSetTurbo(bool on);
 double QolEffectiveSpeed();
 
+// Consumes a pending quick-save request (set by F5).
+bool QolTakeQuickSave();

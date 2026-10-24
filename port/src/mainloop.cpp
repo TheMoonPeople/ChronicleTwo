@@ -32,6 +32,8 @@
 #include "mainloop_port.hpp"
 #include "mapjump.hpp"
 #include "mapselect.hpp"
+#include "present.hpp"
+#include "qol_hotkeys.hpp"
 #include "menuchr_port.hpp"
 #include "mg_drawprim.hpp"
 #include "mg_memory.hpp"
@@ -181,7 +183,38 @@ void PortAutosaveResetArrival() {
     SaveSlotForgetFloorEntry();
 }
 
+// F5 quick save: the autosave slot, written now with the player's spot and camera. Only a town
+// exterior with the player in control has a resumable state; elsewhere the request is refused.
+void QuickSave(int program_loop_no) {
+    if (!QolTakeQuickSave()) {
+        return;
+    }
+    CScene *scene = GetMainScene();
+    if (program_loop_no != LOOP_EDIT || !GetSaveData() || !PortTownFieldControl() || InInterior() || !scene) {
+        PresentToast(program_loop_no == LOOP_DUNGEON ? "QUICK SAVE: TOWN ONLY (FLOORS AUTOSAVE ON ENTRY)"
+                                                     : "QUICK SAVE: NOT NOW");
+        return;
+    }
+    CCharacter2 *chara = scene->GetCharacter(scene->player_chara);
+    mgCCamera   *camera = scene->GetCamera(scene->active_camera);
+    if (!chara || !camera || scene->GetNowMapNo() < 0) {
+        PresentToast("QUICK SAVE: NOT NOW");
+        return;
+    }
+    AutosaveSpawn spawn;
+    spawn.map_no = GetSaveData()->map_no;
+    chara->GetPosition(spawn.position);
+    chara->GetRotation(spawn.rotation);
+    camera->GetPos(spawn.camera_pos);
+    camera->GetRef(spawn.camera_ref);
+    const bool ok = SaveSlotWriteAutosave(LOOP_EDIT, &spawn);
+    autosaved_map = scene->GetNowMapNo();
+    CT_LOG_INFO(Save, "quick save: {} {}", ok ? "wrote" : "could not write", PathsDisplay(SaveSlotAutosavePath()));
+    PresentToast(ok ? "QUICK SAVED (CONTINUE / AUTOSAVE)" : "QUICK SAVE FAILED");
+}
+
 void PortAutosaveStep(int program_loop_no) {
+    QuickSave(program_loop_no);
     if (program_loop_no == LOOP_DUNGEON) {
         AutosaveFloor();
     } else if (program_loop_no == LOOP_EDIT) {

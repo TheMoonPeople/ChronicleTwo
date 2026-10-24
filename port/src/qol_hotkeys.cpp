@@ -20,6 +20,7 @@ constexpr double kLimiterFps = 60.0;
 int  g_speed = 1;     // F4 multiplier: 1, 2 or 3
 bool g_turbo = false; // T / pad toggle: 1.5x on top of the multiplier
 constexpr double kTurboFactor = 1.5;
+bool g_quick_save = false;
 
 struct Edge {
     bool down = false;
@@ -34,6 +35,7 @@ struct Edge {
 Edge g_fullscreen_key;
 Edge g_speed_key;
 Edge g_limiter_key;
+Edge g_quick_save_key;
 Edge g_turbo_key;
 Edge g_turbo_pad;
 
@@ -109,6 +111,12 @@ void QolSetTurbo(bool on) {
     ApplySpeed();
 }
 
+bool QolTakeQuickSave() {
+    const bool take = g_quick_save;
+    g_quick_save = false;
+    return take;
+}
+
 void QolPollHotkeys() {
     // Headless and replay runs keep their timing: the unbounded clock has no keyboard.
     if (ClockUnbounded()) {
@@ -143,5 +151,8 @@ void QolPollHotkeys() {
         QolSetTurbo(!g_turbo);
         PresentToast(g_turbo ? SpeedText() : std::format("TURBO OFF  SPEED {}X", g_speed));
         CT_LOG_INFO(Main, "qol: turbo {} (effective {:g}x)", g_turbo, Effective());
+    }
+    if (g_quick_save_key.Pressed(key(SDL_SCANCODE_F5))) {
+        g_quick_save = true;
     }
 }
