@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "automap.hpp"
+#include "rea_mod.hpp"
 #include "dng_main.hpp"
 #include "gfx/gfx.hpp"
 #include "maintex.hpp"
@@ -279,7 +280,9 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
     sprite.Preset2D();
     sprite.Begin(MG_PRIM_SPRITE);
     sprite.Texture(texture);
-    sprite.Color(0x80, 0x80, 0x80, 0x60);
+    // game.rea_minimap_opacity: REA's fainter minimap (backdrop 0x18, tiles 0x20; the unexplored tile stays 0).
+    const bool rea_faint = ReaMod(&Config::rea_minimap_opacity);
+    sprite.Color(0x80, 0x80, 0x80, rea_faint ? 0x18 : 0x60);
     sprite.SetScirror(x - w / 2, y - h / 2, w, h);
 
     for (int i = 0; i < parts_num; i++) {
@@ -312,9 +315,9 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
                 }
 
                 if (cell->visible) {
-                    sprite.Color(0x80, 0x80, 0x80, 0x80);
+                    sprite.Color(0x80, 0x80, 0x80, rea_faint ? 0x20 : 0x80);
                 } else if (dimmed) {
-                    sprite.Color(0x30, 0x30, 0x30, 0x80);
+                    sprite.Color(0x30, 0x30, 0x30, rea_faint ? 0x20 : 0x80);
                 } else {
                     sprite.Color(0x30, 0x30, 0x30, 0);
                 }
