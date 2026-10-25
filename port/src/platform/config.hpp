@@ -95,6 +95,10 @@ struct Config : HostSettings {
     bool rea_map_rotation = true;
     // game.rea_l3_snap: REA mod (PC port) 0.0.0.26: the stock L3 quick change under the rotation: 0 hold L3, 1 same press, 2 L1+L3.
     int rea_l3_snap = 0;
+    // game.rea_camera_collide_all: REA mod (PC port) 0.0.0.27: the camera stops at every wall, doodad and placed part at every zoom (1x too).
+    bool rea_camera_collide_all = true;
+    // game.rea_no_friendly_fire: REA mod (PC port) 0.0.0.27: monster attacks never hurt other monsters.
+    bool rea_no_friendly_fire = true;
     // game.rea_r3_zoom: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.17: R3 in a dungeon cycles 1x / 2x / 3x of the map's camera distance instead of the quick Ridepod change.
     bool rea_r3_zoom = true;
     // game.rea_camera_pitch_85: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: direct camera pitch reaches +/-85 degrees and never recentres.

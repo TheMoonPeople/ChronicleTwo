@@ -16,6 +16,7 @@
 #include "camera_mouse.hpp"
 #include "camera_zoom.hpp"
 #include "rea_difficulty.hpp"
+#include "rea_mod.hpp"
 #include "dng_main.hpp"
 #include "editctrl.hpp"
 #include "editloop.hpp"
@@ -133,6 +134,10 @@ PORT_OVERRIDE void CCameraControl::MoveCamera(CPadControl *pad, float *player_ro
             zoom.StepRetail(*this, level);
             zoom_r3 = level;
         }
+    }
+    // game.rea_camera_collide_all (REA 0.0.0.27): the zoom path (with the characters' collision) also runs at 1x.
+    if (zoom_keeps && !zoom.active && ReaMod(&Config::rea_camera_collide_all)) {
+        zoom.StepRetail(*this, 1, true);
     }
     CameraCtrlParam *param = GetActiveParam();
     const float      rest_min_height = param->rest_min_height;

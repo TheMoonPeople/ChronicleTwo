@@ -12,6 +12,12 @@
 #include "gameutil.hpp"
 #include "mglib_port.hpp"
 #include "scenesnd.hpp"
+#include "rea_mod.hpp"
+
+// game.rea_camera_collide_all (REA 0.0.0.27): the camera also stops at the characters' collision (walls, placed
+// parts and doodads) at every zoom, from just past the player rather than only beyond retail's farthest distance.
+static bool ReaCamAll() { return ReaMod(&Config::rea_camera_collide_all); }
+static constexpr float kReaCamReach = 24.0f;
 
 namespace {
 float Distance(const float *eye, const float *target) {
@@ -429,14 +435,14 @@ void CameraZoom::Read(CCameraControl &camera, float wheel, bool reset, bool enab
     active = true;
 }
 
-void CameraZoom::StepRetail(CCameraControl &camera, int multiple) {
+void CameraZoom::StepRetail(CCameraControl &camera, int multiple, bool force) {
     const float retail = camera.GetActiveParam()->min_dist;
-    if (multiple <= 1 || !std::isfinite(retail) || retail <= 0) {
+    if ((multiple <= 1 && !force) || !std::isfinite(retail) || retail <= 0) {
         *this = {};
         requested = retail;
         return;
     }
-    requested = std::clamp(retail * static_cast<float>(multiple), min_distance, std::max(max_distance, retail * 3.0f));
+    requested = std::clamp(retail * static_cast<float>(std::max(1, multiple)), min_distance, std::max(max_distance, retail * 3.0f));
     allowed = requested;
     hold = clear = strikes = calm = 0;
     pulled = false;
@@ -478,7 +484,8 @@ void CameraZoom::Move(CCameraControl &camera, CScene &scene,
     const CameraCtrlParam retail = *camera.GetActiveParam();
     Collector             collector(scene, retail_polys, retail_count);
     // Zoomed beyond retail's range, views also respect the characters' collision.
-    const bool walking = requested > retail.max_dist;
+    const bool  walking = requested > retail.max_dist || ReaCamAll();
+    const float reach = ReaCamAll() ? kReaCamReach : retail.max_dist;
 
     // The retail follow, controller and reset destination at one distance, then
     // retail's floor, ceiling and wall correction and obstacle avoidance.
@@ -543,7 +550,7 @@ void CameraZoom::Move(CCameraControl &camera, CScene &scene,
         // Walls only the characters' collision knows, such as facades.
         auto beyond = [&] {
             float hit[4];
-            if (FirstHit(collector, 0, walking, retail.max_dist, target, candidate.next_pos, hit)) {
+            if (FirstHit(collector, 0, walking, reach, target, candidate.next_pos, hit)) {
                 InFront(target, hit, candidate.next_pos);
             }
         };
@@ -660,7 +667,8 @@ void CameraZoom::KeepVisible(CCameraControl &camera, CScene &scene, CCPoly *reta
     // the eye in front of it on that view and cut presentation interpolation.
     CCameraControl rendered = camera;
     rendered.mgCCamera::Step(1);
-    const bool walking = requested > retail.max_dist;
+    const bool  walking = requested > retail.max_dist || ReaCamAll();
+    const float reach = ReaCamAll() ? kReaCamReach : retail.max_dist;
     Collector  collector(scene, retail_polys, retail_count);
     collector.Clear(walking);
     collector.Add(rendered.ref, rendered.pos);
@@ -669,7 +677,7 @@ void CameraZoom::KeepVisible(CCameraControl &camera, CScene &scene, CCPoly *reta
     if (count < 0) {
         return;
     }
-    if (!FirstHit(collector, count, walking, retail.max_dist, rendered.ref, rendered.pos, hit)) {
+    if (!FirstHit(collector, count, walking, reach, rendered.ref, rendered.pos, hit)) {
         // Display frames blend from the pose drawn last to this one; cut that
         // when a camera wall lies between, such as a post the view sweeps across.
         // Walking-only walls are checked on each tick's view alone, so one

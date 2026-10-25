@@ -189,6 +189,10 @@ REA_DIFFICULTY_SEAMS = {
          "        if (PadCtrl.Btn(PAD_BTN_PAUSE) || !GamePad__2.Connect() || ReaRoguelikeWantsPause()) {\n            PauseStart(&pause);"),
         # R3 zoom is unbound until Rick approves a remap (stock R3 = character hot-swap stays).
     ],
+    "colprim.cpp": [
+        ("                target = param->target;",
+         "                target = ReaFriendlyFireTarget(param->target, param->kind, owner_id);"),
+    ],
     "monster.cpp": [
         ("    monster->max_life = monster->life = tbl->life;",
          "    monster->max_life = monster->life = ReaMobStat(tbl->life);"),

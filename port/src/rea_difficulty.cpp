@@ -78,6 +78,14 @@ float ReaClipHysteresis(float retail) { return ReaMod(&Config::rea_monster_clip_
 
 bool ReaSpawnDaze() { return ReaMod(&Config::rea_spawn_daze); }
 
+unsigned ReaFriendlyFireTarget(unsigned target, int kind, int owner) {
+    // DAMAGE_KIND_MONSTER / DAMAGE_TARGET_MONSTER from ps2/include/colprim.hpp.
+    if (owner != 0 && kind == 0x14 && ReaMod(&Config::rea_no_friendly_fire)) {
+        return target & ~4u;
+    }
+    return target;
+}
+
 namespace {
 int g_rea_r3_level = 1;
 }

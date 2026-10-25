@@ -40,6 +40,10 @@ inline constexpr int kReaSpawnDazeFrames = 60;  // Rick 6:38 PM: 1/3 of the PS2 
 inline constexpr int kReaSpawnIdleFrames = 30;  // chest/mimic/nesting-doll spawns: no stun, 0.5 s idle
 bool ReaSpawnDaze();
 
+// 0.0.0.27 (game.rea_no_friendly_fire): a monster-owned (owner != 0) monster-kind attack row that names both
+// sides loses the monster side, so monsters never hurt (or aggro) each other. DC2 has no charm status.
+unsigned ReaFriendlyFireTarget(unsigned target, int kind, int owner);
+
 // 0.0.0.17 (game.rea_r3_zoom): R3 in a dungeon cycles the camera distance 1x -> 2x -> 3x of the retail
 // per-map distance instead of the quick Ridepod change. ReaR3Zoom() advances on a press and returns
 // true when it consumed it; ReaR3ZoomLevel() is the current multiple (1 when off).
