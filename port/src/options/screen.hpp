@@ -90,6 +90,8 @@ Hit  HitTest(const State &state, float x, float y);
 // Shows a tab, wrapping at either end; a change of tab plays the retail cursor sound and returns true.
 bool SelectPage(State &state, int page);
 void MoveRow(State &state, int direction);
+// The page step for one press: +1 for RT/R2 or PageDown, -1 for LT/L2 or PageUp, 0 for none or both.
+int PageDirection(std::uint16_t pressed, int key_page);
 void NavigatePointer(State &state, Point point, bool moved, float wheel);
 
 // Raw held-button repeat is independent of the retail menu's repeat bookkeeping.

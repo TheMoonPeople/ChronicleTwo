@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "gamepad.hpp"
 #include "options/rows.hpp"
 #include "options/screen.hpp"
 #include "platform/input.hpp"
@@ -583,4 +584,67 @@ TEST(PcOptions, FittedTabsLandInsideTheWindowAtTheLargestUiScale) {
             EXPECT_EQ(hit.index, tab);
         }
     }
+}
+
+TEST(PcOptions, TriggersAndPageKeysScrollAWholePageAndClampAtTheEnds) {
+    EXPECT_EQ(options::PageDirection(PAD_R2, 0), 1);
+    EXPECT_EQ(options::PageDirection(PAD_L2, 0), -1);
+    EXPECT_EQ(options::PageDirection(0, 1), 1);
+    EXPECT_EQ(options::PageDirection(0, -1), -1);
+    EXPECT_EQ(options::PageDirection(PAD_L2 | PAD_R2, 0), 0);
+    EXPECT_EQ(options::PageDirection(PAD_L1 | PAD_R1, 0), 0);
+    options::State state;
+    state.open = true;
+    options::SelectPage(state, options::kBindingsPage);
+    const int last = static_cast<int>(options::Pages()[options::kBindingsPage].rows.size()) - 1;
+    ASSERT_GT(last, 2 * options::kVisibleRows);
+    options::MoveRow(state, options::kVisibleRows);
+    EXPECT_EQ(state.row[options::kBindingsPage], options::kVisibleRows);
+    for (int n = 0; n < 50; ++n) {
+        options::MoveRow(state, options::kVisibleRows);
+    }
+    EXPECT_EQ(state.row[options::kBindingsPage], last);
+    options::MoveRow(state, -options::kVisibleRows);
+    EXPECT_EQ(state.row[options::kBindingsPage], last - options::kVisibleRows);
+    for (int n = 0; n < 50; ++n) {
+        options::MoveRow(state, -options::kVisibleRows);
+    }
+    EXPECT_EQ(state.row[options::kBindingsPage], 0);
+    EXPECT_EQ(state.first[options::kBindingsPage], 0);
+    EXPECT_EQ(state.page, options::kBindingsPage);
+}
+
+TEST(PcOptions, RetailValuesSayOriginalAndTopValuesSayUltimate) {
+    Config config;
+    const auto ends = [](const std::string &text, std::string_view tail) { return text.ends_with(tail); };
+    const auto &cap = Find("game.monster_cap");
+    config.monster_cap = 24;
+    EXPECT_TRUE(ends(cap.value(config), " (Original)")) << cap.value(config);
+    for (int n = 0; n < 100; ++n) {
+        options::StepRow(cap, config, 1);
+    }
+    EXPECT_TRUE(ends(cap.value(config), " (Ultimate)")) << cap.value(config);
+    for (const char *key : {"game.monster_clip_scale", "game.fog_scale", "game.map_far_scale"}) {
+        const auto &row = Find(key);
+        Config      scaled;
+        for (int n = 0; n < 100; ++n) {
+            options::StepRow(row, scaled, -1);
+        }
+        for (int n = 0; n < 100 && !ends(row.value(scaled), " (Original)"); ++n) {
+            options::StepRow(row, scaled, 1);
+        }
+        EXPECT_TRUE(ends(row.value(scaled), " (Original)")) << key;
+        for (int n = 0; n < 100; ++n) {
+            options::StepRow(row, scaled, 1);
+        }
+        EXPECT_TRUE(ends(row.value(scaled), " (Ultimate)")) << key << " " << row.value(scaled);
+    }
+    const auto &more = Find("game.more_monsters");
+    config.more_monsters = false;
+    EXPECT_EQ(more.value(config), "Off (Original)");
+    config.more_monsters = true;
+    EXPECT_EQ(more.value(config), "On");
+    const auto &volume = Find("audio.master_volume");
+    EXPECT_FALSE(ends(volume.value(config), " (Ultimate)"));
+    EXPECT_FALSE(ends(volume.value(config), " (Original)"));
 }

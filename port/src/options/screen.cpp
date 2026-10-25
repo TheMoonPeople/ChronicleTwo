@@ -264,7 +264,7 @@ bool Run() {
             return true;
         }
         // 0.0.0.28: LT/L2 and PageUp jump a page up, RT/R2 and PageDown a page down; LB/RB keep the tabs.
-        const int page = ((pressed & PAD_R2) ? 1 : 0) - ((pressed & PAD_L2) ? 1 : 0) + KeyPage();
+        const int page = PageDirection(pressed, KeyPage());
         if (page != 0) {
             MoveRow(g_screen, page > 0 ? kVisibleRows : -kVisibleRows);
         } else if (pressed & PAD_L1) {
@@ -391,6 +391,11 @@ bool SelectPage(State &state, int page) {
     }
     MenuSePlay(SYSTEM_SE_CURSOR);
     return true;
+}
+
+int PageDirection(std::uint16_t pressed, int key_page) {
+    const int page = ((pressed & PAD_R2) ? 1 : 0) - ((pressed & PAD_L2) ? 1 : 0) + key_page;
+    return page > 0 ? 1 : page < 0 ? -1 : 0;
 }
 
 void MoveRow(State &state, int direction) {
