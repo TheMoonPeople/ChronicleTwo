@@ -359,7 +359,7 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_map_rotation>("game.rea_map_rotation", "L3 map rotation", "L3 tap in a dungeon cycles the minimap: full / half / quarter\nopacity, the same at 1/3 size, then hidden.", {"Off", "On"}),
                              Choice<&Config::rea_l3_snap>("game.rea_l3_snap", "L3 quick change", "How the stock L3 character change fires\nwith the map rotation on.", {"Hold L3", "Same press", "L1+L3"}),
                              Choice<&Config::rea_camera_collide_all>("game.rea_camera_collide_all", "Camera hits everything", "The camera stops at every wall, doodad\nand placed part at every zoom, 1x included.", {"Off", "On"}),
-                             Choice<&Config::rea_no_friendly_fire>("game.rea_no_friendly_fire", "No monster friendly fire", "Monster attacks never hurt\nor anger other monsters.", {"Off", "On"}),
+                             Choice<&Config::rea_monster_friendly_fire>("game.rea_monster_friendly_fire", "Monster friendly fire", "Monster attacks can hurt other monsters,\nbut never make them turn on each other.", {"Off", "On"}),
                              Choice<&Config::rea_r3_zoom>("game.rea_r3_zoom", "R3 zoom", "R3 in a dungeon cycles the camera\n1x / 2x / 3x distance (PS2 mod 0.0.0.17).", {"Off", "On"}),
                              Choice<&Config::rea_camera_pitch_85>("game.rea_camera_pitch_85", "Camera pitch 85", "Camera tilts to +/-85 degrees\nwithout recentering (PS2 mod 0.0.0.22).", {"Off", "On"}),
                              Choice<&Config::rea_red_loadbar>("game.rea_red_loadbar", "Red loading bar", "Red loading bar (PS2 mod).", {"Off", "On"}),

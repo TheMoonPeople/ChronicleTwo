@@ -339,8 +339,8 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_camera_collide_all") {
         return ReadBool(value, config.rea_camera_collide_all);
     }
-    if (name == "game.rea_no_friendly_fire") {
-        return ReadBool(value, config.rea_no_friendly_fire);
+    if (name == "game.rea_monster_friendly_fire") {
+        return ReadBool(value, config.rea_monster_friendly_fire);
     }
     if (name == "game.rea_r3_zoom") {
         return ReadBool(value, config.rea_r3_zoom);
@@ -701,7 +701,7 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_map_rotation"] = config.rea_map_rotation;
     root["game"]["rea_l3_snap"] = config.rea_l3_snap;
     root["game"]["rea_camera_collide_all"] = config.rea_camera_collide_all;
-    root["game"]["rea_no_friendly_fire"] = config.rea_no_friendly_fire;
+    root["game"]["rea_monster_friendly_fire"] = config.rea_monster_friendly_fire;
     root["game"]["rea_r3_zoom"] = config.rea_r3_zoom;
     root["game"]["rea_camera_pitch_85"] = config.rea_camera_pitch_85;
     root["game"]["rea_red_loadbar"] = config.rea_red_loadbar;

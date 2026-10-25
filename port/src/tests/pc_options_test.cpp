@@ -83,7 +83,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.rea_map_rotation",
         "game.rea_l3_snap",
         "game.rea_camera_collide_all",
-        "game.rea_no_friendly_fire",
+        "game.rea_monster_friendly_fire",
         "game.rea_r3_zoom",
         "game.rea_camera_pitch_85",
         "game.rea_red_loadbar",
