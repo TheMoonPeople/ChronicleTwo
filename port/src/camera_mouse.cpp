@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "camera_mouse.hpp"
+#include "camera_overhead.hpp"
 #include "rea_mod.hpp"
 #include "camera_zoom.hpp"
 #include "cameracontrol.hpp"
@@ -351,6 +352,15 @@ int MouseCameraCollectPolys(CScene &scene, mgVu0FBOX &box, CCPoly *out, int capa
             return -1;
         }
         total += found;
+        // game.rea_camera_hits_pipes (REA 0.0.0.35): the sewer's overhead pipes and arches, which only the
+        // render models hold, stop the camera; the characters' collision (walking) never sees them.
+        if (!walking && ReaMod(&Config::rea_camera_hits_pipes)) {
+            const int overhead = camera_overhead::Collect(parts, parts_count, box, out + total, capacity - total);
+            if (overhead < 0 || total + overhead >= capacity) {
+                return -1;
+            }
+            total += overhead;
+        }
     }
     return total;
 }

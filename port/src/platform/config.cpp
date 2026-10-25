@@ -347,6 +347,9 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_camera_collide_all") {
         return ReadBool(value, config.rea_camera_collide_all);
     }
+    if (name == "game.rea_camera_hits_pipes") {
+        return ReadBool(value, config.rea_camera_hits_pipes);
+    }
     if (name == "game.rea_monster_friendly_fire") {
         return ReadBool(value, config.rea_monster_friendly_fire);
     }
@@ -703,6 +706,7 @@ Config ConfigParse(std::string_view text) {
         config.rea_minimap_small = d.rea_minimap_small;
         config.rea_map_rotation = d.rea_map_rotation;
         config.rea_camera_collide_all = d.rea_camera_collide_all;
+        config.rea_camera_hits_pipes = d.rea_camera_hits_pipes;
         config.rea_monster_friendly_fire = d.rea_monster_friendly_fire;
         config.rea_r3_zoom = d.rea_r3_zoom;
         config.rea_camera_pitch_85 = d.rea_camera_pitch_85;
@@ -772,6 +776,7 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_config_version"] = config.rea_config_version;
     root["game"]["rea_l3_snap"] = config.rea_l3_snap;
     root["game"]["rea_camera_collide_all"] = config.rea_camera_collide_all;
+    root["game"]["rea_camera_hits_pipes"] = config.rea_camera_hits_pipes;
     root["game"]["rea_monster_friendly_fire"] = config.rea_monster_friendly_fire;
     root["game"]["rea_r3_zoom"] = config.rea_r3_zoom;
     root["game"]["rea_camera_pitch_85"] = config.rea_camera_pitch_85;

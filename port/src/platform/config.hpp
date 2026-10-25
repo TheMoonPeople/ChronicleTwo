@@ -99,6 +99,9 @@ struct Config : HostSettings {
     int rea_l3_snap = 0;
     // game.rea_camera_collide_all: REA mod (PC port) 0.0.0.27: the camera stops at every wall, doodad and placed part at every zoom (1x too).
     bool rea_camera_collide_all = true;
+    // game.rea_camera_hits_pipes: REA mod (PC port) 0.0.0.35: in the sewer the camera stops at the overhead pipes and arches
+    // the maps only draw (camera only; the player still walks under them).
+    bool rea_camera_hits_pipes = true;
     // game.rea_monster_friendly_fire: REA mod (PC port) 0.0.0.27a: monster attacks hurt other monsters (retail), but a monster hit by another monster never changes its target.
     bool rea_monster_friendly_fire = true;
     // game.rea_r3_zoom: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.17: R3 in a dungeon cycles 1x / 2x / 3x of the map's camera distance instead of the quick Ridepod change.

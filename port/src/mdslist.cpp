@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "asset_directory.hpp"
+#include "camera_overhead.hpp"
 #include "collision_assets.hpp"
 #include "dataread_port.hpp"
 #include "log/log.hpp"
@@ -126,6 +127,8 @@ PORT_OVERRIDE void CMdsList::LoadPCPFile(char *label, u_int *source, mgCMemory *
             mgLoadData load{};
             load.memory = memory;
             current->frame = model_assets::LoadModel(path, load, error);
+            // game.rea_camera_hits_pipes (REA 0.0.0.35): keep the sewer's overhead triangles for the camera.
+            camera_overhead::Note(current->frame, *model.model);
         } else if (current->type == MDS_TYPE_COLLISION || current->type == MDS_TYPE_CAMERA_COLLISION) {
             current->frame = LoadCollisionModel(path, memory);
         } else if (current->type == MDS_TYPE_CHARA) {
@@ -135,6 +138,7 @@ PORT_OVERRIDE void CMdsList::LoadPCPFile(char *label, u_int *source, mgCMemory *
             if (model_assets::LoadCharacter(*character, path, "info", options, error)) {
                 current->chara = character;
                 current->frame = character->CObjectFrame::frame;
+                camera_overhead::Note(current->frame, {});
             }
         }
         if (scissor && current->frame) {
