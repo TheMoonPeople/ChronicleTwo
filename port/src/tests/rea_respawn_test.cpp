@@ -83,15 +83,13 @@ TEST(ReaPacks, RetailHasNoPacks) {
     EXPECT_TRUE(ReaPackNames().empty());
 }
 
-TEST(ReaPacks, DefaultsPickLogoAndOutfitA) {
+TEST(ReaPacks, LogoAndBlackWhiteOutfitAreAlwaysOn) {
     ReaModTestScope scope;
     ASSERT_TRUE(ConfigGet().rea_mod);
-    ASSERT_TRUE(ConfigGet().rea_logo_colors);
-    ASSERT_EQ(ConfigGet().rea_max_outfit, 1);
     const auto names = ReaPackNames();
     ASSERT_EQ(names.size(), ConfigGet().rea_sewer_nowalls ? 3u : 2u);
     EXPECT_EQ(names[0], "logo_colors");
-    EXPECT_EQ(names[1], "max_outfit_A"); if (names.size() > 2) { EXPECT_EQ(names[2], "sewer_nowalls"); }
+    EXPECT_EQ(names[1], "max_outfit_C"); if (names.size() > 2) { EXPECT_EQ(names[2], "sewer_nowalls"); }
 }
 
 TEST(ReaRespawn, EffectBaseOutsideMonsterStackIsStale) {

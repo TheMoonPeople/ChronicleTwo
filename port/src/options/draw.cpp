@@ -201,7 +201,7 @@ void Draw() {
         }
         const auto *const confirm = LanguageCode > 0 ? "cross" : "circle";
         const auto *const cancel = LanguageCode > 0 ? "circle" : "cross";
-        const std::string shortcuts = g_screen.binding >= 0 ? "Escape: Cancel capture" : ButtonName("l1", config) + "/" + ButtonName("r1", config) + ": Page   " + ButtonName(confirm, config) + ": Change   " + ButtonName(cancel, config) + ": Back";
+        const std::string shortcuts = g_screen.binding >= 0 ? "Escape: Cancel capture" : ButtonName("l1", config) + "/" + ButtonName("r1", config) + ": Tab   " + ButtonName("l2", config) + "/" + ButtonName("r2", config) + ": Scroll page   " + ButtonName(confirm, config) + ": Change   " + ButtonName(cancel, config) + ": Back";
         Text(shortcuts, 53, 432, 404, true, 12);
     }
 }

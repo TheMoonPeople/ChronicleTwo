@@ -328,6 +328,14 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_map_rotation") {
         return ReadBool(value, config.rea_map_rotation);
     }
+    if (name == "game.rea_config_version") {
+        int v = 0;
+        if (!ReadInt(value, v) || v < 0) {
+            return false;
+        }
+        config.rea_config_version = v;
+        return true;
+    }
     if (name == "game.rea_l3_snap") {
         int v = 0;
         if (!ReadInt(value, v) || v < 0 || v > 2) {
@@ -630,6 +638,9 @@ bool WriteReplacing(const std::filesystem::path &path, std::string_view text) {
 
 } // namespace
 
+static bool g_rea_migrated = false;
+static bool g_rea_no_migrate = false;
+
 Config ConfigParse(std::string_view text) {
     Config config;
     if (Trim(text).empty()) {
@@ -641,6 +652,7 @@ Config ConfigParse(std::string_view text) {
                     root.is_discarded() ? "not valid JSON" : "expected an object");
         return config;
     }
+    config.rea_config_version = 0; // an existing file without the marker predates 0.0.0.28
     for (const auto &[section, keys] : root.items()) {
         if (!keys.is_object()) {
             Ignore(section, keys);
@@ -652,6 +664,50 @@ Config ConfigParse(std::string_view text) {
                 Ignore(name, value);
             }
         }
+    }
+    if (config.rea_config_version < 28 && !g_rea_no_migrate) {
+        // 0.0.0.28: re-apply every REA default once so off/retail values saved by earlier builds do not stick.
+        const Config d{};
+        config.rea_mod = d.rea_mod;
+        config.rea_drops_60s = d.rea_drops_60s;
+        config.rea_minimap_opacity = d.rea_minimap_opacity;
+        config.rea_abs_3x = d.rea_abs_3x;
+        config.rea_stack_255 = d.rea_stack_255;
+        config.rea_base_speed_110 = d.rea_base_speed_110;
+        config.rea_respawns = d.rea_respawns;
+        config.rea_respawn_foreign = d.rea_respawn_foreign;
+        config.rea_respawn_blue_markers = d.rea_respawn_blue_markers;
+        config.rea_mob_classes = d.rea_mob_classes;
+        config.rea_sewer_nowalls = d.rea_sewer_nowalls;
+        config.rea_mob_stats_125 = d.rea_mob_stats_125;
+        config.rea_damage_rescale = d.rea_damage_rescale;
+        config.rea_backstab = d.rea_backstab;
+        config.rea_no_oneshot = d.rea_no_oneshot;
+        config.rea_long_stun = d.rea_long_stun;
+        config.rea_spawn_daze = d.rea_spawn_daze;
+        config.rea_guard_all_block = d.rea_guard_all_block;
+        config.rea_monster_clip_x3 = d.rea_monster_clip_x3;
+        config.rea_monsters_40 = d.rea_monsters_40;
+        config.rea_minimap_small = d.rea_minimap_small;
+        config.rea_map_rotation = d.rea_map_rotation;
+        config.rea_camera_collide_all = d.rea_camera_collide_all;
+        config.rea_monster_friendly_fire = d.rea_monster_friendly_fire;
+        config.rea_r3_zoom = d.rea_r3_zoom;
+        config.rea_camera_pitch_85 = d.rea_camera_pitch_85;
+        config.rea_red_loadbar = d.rea_red_loadbar;
+        config.rea_purple_orbs = d.rea_purple_orbs;
+        config.more_monsters = d.more_monsters;
+        config.monster_cap = d.monster_cap;
+        config.monster_clip_scale = d.monster_clip_scale;
+        config.dungeon_fog = d.dungeon_fog;
+        config.fog_scale = d.fog_scale;
+        config.map_far_scale = d.map_far_scale;
+        config.transformation_stats = d.transformation_stats;
+        config.transformation_exp = d.transformation_exp;
+        // 0.0.0.28 KB/M defaults (Mouse2 sub weapon, Mouse3/F guard, Space jump): saved keyboard binds reset once.
+        config.key_bindings.clear();
+        config.rea_config_version = 28;
+        g_rea_migrated = true;
     }
     return config;
 }
@@ -699,6 +755,7 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_monsters_40"] = config.rea_monsters_40;
     root["game"]["rea_minimap_small"] = config.rea_minimap_small;
     root["game"]["rea_map_rotation"] = config.rea_map_rotation;
+    root["game"]["rea_config_version"] = config.rea_config_version;
     root["game"]["rea_l3_snap"] = config.rea_l3_snap;
     root["game"]["rea_camera_collide_all"] = config.rea_camera_collide_all;
     root["game"]["rea_monster_friendly_fire"] = config.rea_monster_friendly_fire;
@@ -848,9 +905,18 @@ bool ConfigLoad() {
         g_keep_file = true;
         return false;
     }
+    g_rea_migrated = false;
     g_config = ConfigParse(text);
     g_saved = true;
     g_persisted = g_config;
+    if (g_rea_migrated) {
+        // Merge only the migrated fields into the file, leaving every unrelated byte as it was.
+        CT_LOG_WARN(Config, "config: applied the 0.0.0.28 REA defaults once");
+        g_rea_no_migrate = true;
+        g_persisted = ConfigParse(text);
+        g_rea_no_migrate = false;
+        ConfigSave();
+    }
     return true;
 }
 

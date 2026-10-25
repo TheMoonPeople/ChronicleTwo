@@ -5,6 +5,8 @@
 #include <string>
 #include <utility>
 
+#include <SDL3/SDL.h>
+
 #include "gamepad.hpp"
 #include "mainloop.hpp"
 #include "menu_mouse.hpp"
@@ -29,6 +31,25 @@ namespace options {
 State g_screen;
 
 namespace {
+
+// PageUp/PageDown edges this frame: -1, 0 or 1 (read once per frame, cached by frame counter).
+int KeyPage() {
+    static bool up_was = false, down_was = false;
+    static int  cached = 0;
+    static unsigned long long last = ~0ull;
+    const unsigned long long now = SDL_GetTicksNS() / 1000000ull;
+    if (now == last) {
+        return cached;
+    }
+    last = now;
+    const bool *keys = SDL_GetKeyboardState(nullptr);
+    const bool up = keys && keys[SDL_SCANCODE_PAGEUP];
+    const bool down = keys && keys[SDL_SCANCODE_PAGEDOWN];
+    cached = (down && !down_was ? 1 : 0) - (up && !up_was ? 1 : 0);
+    up_was = up;
+    down_was = down;
+    return cached;
+}
 
 // MenuMouseSample button bits.
 constexpr std::uint32_t kMouseLeft = 1;
@@ -236,13 +257,17 @@ bool Run() {
             Open();
             return true;
         }
-    } else if (pressed != 0) {
+    } else if (pressed != 0 || KeyPage() != 0) {
         g_pointing = false;
         if (pressed & cancel) {
             Close();
             return true;
         }
-        if (pressed & PAD_L1) {
+        // 0.0.0.28: LT/L2 and PageUp jump a page up, RT/R2 and PageDown a page down; LB/RB keep the tabs.
+        const int page = ((pressed & PAD_R2) ? 1 : 0) - ((pressed & PAD_L2) ? 1 : 0) + KeyPage();
+        if (page != 0) {
+            MoveRow(g_screen, page > 0 ? kVisibleRows : -kVisibleRows);
+        } else if (pressed & PAD_L1) {
             SelectPage(g_screen, g_screen.page - 1);
         } else if (pressed & PAD_R1) {
             SelectPage(g_screen, g_screen.page + 1);

@@ -34,12 +34,11 @@ std::filesystem::path ExecutableDirectory() {
 std::vector<std::filesystem::path> ReaPackNames() {
     std::vector<std::filesystem::path> names;
     const Config &config = ConfigGet();
-    if (ReaMod(&Config::rea_logo_colors)) {
+    // 0.0.0.28: the logo colours and Max's black-and-white outfit are fixed parts of the mod, not settings; the
+    // game.rea_logo_colors / game.rea_max_outfit keys stay in the config for dev use but are ignored here.
+    if (!g_rea_force_retail && config.rea_mod) {
         names.emplace_back("logo_colors");
-    }
-    if (!g_rea_force_retail && config.rea_mod && config.rea_max_outfit >= 1 && config.rea_max_outfit <= 3) {
-        static const char *const kOutfits[] = {"max_outfit_A", "max_outfit_B", "max_outfit_C"};
-        names.emplace_back(kOutfits[config.rea_max_outfit - 1]);
+        names.emplace_back("max_outfit_C");
     }
     if (ReaMod(&Config::rea_sewer_nowalls)) {
         names.emplace_back("sewer_nowalls");

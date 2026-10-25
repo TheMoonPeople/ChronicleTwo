@@ -131,6 +131,8 @@ TEST_F(TransformationSettings, MaxAbsorptionDoesNotShareAndFlagsAreIndependent) 
     max.AddAbs(0, 40.0f, nullptr);
     EXPECT_FLOAT_EQ(box.monster[0].abs.now, 0.0f);
     Config config;
+    config.transformation_stats = false;
+    config.transformation_exp = false;
     config.shared_badge_exp = true;
     ASSERT_TRUE(ConfigChange(config));
     CBattleCharaInfo transformed;

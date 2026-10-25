@@ -67,8 +67,6 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.rea_respawn_foreign",
         "game.rea_respawn_blue_markers",
         "game.rea_mob_classes",
-        "game.rea_logo_colors",
-        "game.rea_max_outfit",
         "game.rea_sewer_nowalls",
         "game.rea_mob_stats_125",
         "game.rea_damage_rescale",
@@ -136,9 +134,11 @@ TEST(PcOptions, GamePageHoldsTheMonsterTransformationSettingsBeforeDebugMode) {
     for (std::size_t i = keys.size() - 4; i < keys.size() - 1; ++i) {
         const auto &row = game->rows[i];
         Config      config;
-        EXPECT_EQ(row.value(config), "Off") << row.key;
+        // 0.0.0.28: transformation stats and EXP ship on; shared badge EXP stays off.
+        const bool on = row.key != "game.shared_badge_exp";
+        EXPECT_EQ(row.value(config), on ? "On" : "Off (Original)") << row.key;
         EXPECT_TRUE(options::StepRow(row, config, 1)) << row.key;
-        EXPECT_EQ(row.value(config), "On") << row.key;
+        EXPECT_EQ(row.value(config), on ? "Off (Original)" : "On") << row.key;
     }
 }
 

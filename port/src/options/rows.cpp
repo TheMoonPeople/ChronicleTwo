@@ -30,7 +30,15 @@ template <auto Member>
 Row Choice(const char *key, const char *label, const char *help, const std::vector<std::string> &names) {
     using Value = std::remove_cvref_t<decltype(Config{}.*Member)>;
     Row row{.key = key, .label = label, .help = help};
-    row.value = [names](const Config &c) { return names.at(static_cast<int>(c.*Member)); };
+    row.value = [names](const Config &c) {
+        const int i = static_cast<int>(c.*Member);
+        std::string name = names.at(i);
+        // 0.0.0.28: an Off/On row's Off is the original game's value.
+        if (names.size() == 2 && names[0] == "Off" && i == 0) {
+            name += " (Original)";
+        }
+        return name;
+    };
     row.step = [names](Config &c, int direction) {
         const int n = static_cast<int>(names.size());
         c.*Member = static_cast<Value>((static_cast<int>(c.*Member) + direction + n) % n);
@@ -40,14 +48,22 @@ Row Choice(const char *key, const char *label, const char *help, const std::vect
 
 template <auto Member>
 Row Number(const char *key, const char *label, const char *help, const std::vector<double> &values,
-           double display_scale = 1.0, const char *suffix = "") {
+           double display_scale = 1.0, const char *suffix = "", double original = -1.0) {
     Row row{.key = key, .label = label, .help = help};
-    row.value = [display_scale, suffix](const Config &c) {
+    const double top = values.empty() ? 0.0 : values.back();
+    row.value = [display_scale, suffix, original, top](const Config &c) {
         const double n = c.*Member;
         if (n == 0 && std::string_view(suffix) == " FPS") {
             return std::string("Unlimited");
         }
-        return std::format("{:.3g}{}", n * display_scale, suffix);
+        std::string text = std::format("{:.3g}{}", n * display_scale, suffix);
+        // 0.0.0.28: the original game's value and the highest preset are named.
+        if (original >= 0.0 && std::abs(n - original) < 0.00001) {
+            text += " (Original)";
+        } else if (original >= 0.0 && std::abs(n - top) < 0.00001) {
+            text += " (Ultimate)";
+        }
+        return text;
     };
     row.step = [values](Config &c, int direction) {
         // Preserve a hand-edited value until this row is changed. Move to the next preset,
@@ -343,8 +359,6 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_respawn_foreign>("game.rea_respawn_foreign", "Foreign respawns", "Respawns come from other dungeons' monster pools (next floor).", {"Off", "On"}),
                              Choice<&Config::rea_respawn_blue_markers>("game.rea_respawn_blue_markers", "Blue respawn markers", "Respawned monsters are blue on the minimap.", {"Off", "On"}),
                              Choice<&Config::rea_mob_classes>("game.rea_mob_classes", "Mob classes", "Legendary, Epic, Elite, Berserker, Spectral, Cluster and Nesting doll monsters: own colour, label icon, rainbow map dot.", {"Off", "On"}),
-                             Choice<&Config::rea_logo_colors>("game.rea_logo_colors", "Logo colours", "Recoloured title logo (restart to apply).", {"Off", "On"}),
-                             Choice<&Config::rea_max_outfit>("game.rea_max_outfit", "Max outfit", "Max outfit recolour (restart to apply).", {"Off", "Purple/Green", "Blue/Red", "Black/White"}),
                              Choice<&Config::rea_sewer_nowalls>("game.rea_sewer_nowalls", "Sewer no walls", "Removes the invisible walls in the Underground\nWater Channel (restart to apply).", {"Off", "On"}),
                              Choice<&Config::rea_mob_stats_125>("game.rea_mob_stats_125", "Monster stats +25%", "Every monster (bosses too) has 25% more life,\nattack and defence (PS2 mod 0.0.0.6).", {"Off", "On"}),
                              Choice<&Config::rea_damage_rescale>("game.rea_damage_rescale", "Damage rescale", "Your hits deal max(ATK-DEF, ATK*100/(100+DEF)),\nat least 1 (PS2 mod 0.0.0.15).", {"Off", "On"}),
@@ -364,11 +378,11 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_camera_pitch_85>("game.rea_camera_pitch_85", "Camera pitch 85", "Camera tilts to +/-85 degrees\nwithout recentering (PS2 mod 0.0.0.22).", {"Off", "On"}),
                              Choice<&Config::rea_red_loadbar>("game.rea_red_loadbar", "Red loading bar", "Red loading bar (PS2 mod).", {"Off", "On"}),
                              Choice<&Config::rea_purple_orbs>("game.rea_purple_orbs", "Purple orbs", "Purple ABS orbs (PS2 mod 0.0.0.22).", {"Off", "On"}),
-                             Number<&Config::monster_cap>("game.monster_cap", "Monster cap", "How many monsters a floor holds with More monsters on.\nApplies from the next floor.", {24, 32, 48, 60, 64, 72, 80, 88, 96, 104}),
-                            Number<&Config::monster_clip_scale>("game.monster_clip_scale", "Monster draw distance", "Multiplies how far away monsters are drawn.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%"),
+                             Number<&Config::monster_cap>("game.monster_cap", "Monster cap", "How many monsters a floor holds with More monsters on.\nApplies from the next floor.", {24, 32, 48, 60, 64, 72, 80, 88, 96, 104}, 1, "", 24),
+                            Number<&Config::monster_clip_scale>("game.monster_clip_scale", "Monster draw distance", "Multiplies how far away monsters are drawn.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%", 1),
                             Choice<&Config::dungeon_fog>("game.dungeon_fog", "Dungeon fog", "Draws the dungeon floors' fog.", {"Off", "On"}),
-                            Number<&Config::fog_scale>("game.fog_scale", "Fog distance", "Pushes the dungeon fog further out.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%"),
-                            Number<&Config::map_far_scale>("game.map_far_scale", "Map draw distance", "Multiplies how far away map parts are drawn.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%"),
+                            Number<&Config::fog_scale>("game.fog_scale", "Fog distance", "Pushes the dungeon fog further out.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%", 1),
+                            Number<&Config::map_far_scale>("game.map_far_scale", "Map draw distance", "Multiplies how far away map parts are drawn.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%", 1),
                             Choice<&Config::more_monsters>("game.more_monsters", "More monsters", "Floors hold up to Monster cap monsters (24-104) instead of 24,\nand all of them in range show and act. Applies from the next floor.", {"Off", "On"}),
                              Choice<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster attack grows twice as fast per level.\nMonica's defence is used when it is higher.", {"Off", "On"}),
                              Choice<&Config::transformation_exp>("game.transformation_exp", "Transformation EXP", "Monster badges gain twice the absorption\nwhile Monica is transformed.", {"Off", "On"}),

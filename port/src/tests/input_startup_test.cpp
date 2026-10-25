@@ -1,3 +1,4 @@
+#include <array>
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
@@ -118,4 +119,18 @@ TEST(InputStartup, WindowedStillInitializesControllers) {
     InputInitForRun(false);
     EXPECT_EQ(SDL_WasInit(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK), SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK);
     InputShutdown();
+}
+
+// 0.0.0.28: an idle paired pad (8BitDo over Bluetooth) opened before the Xbox pad and took Player 1.
+// Pads now join on their first input, lowest free slot first, so the pad in hand becomes Player 1.
+TEST(InputPressToJoin, FirstPadToSendInputTakesPlayerOneAndOthersFollowInOrder) {
+    std::array<bool, 4> taken{};
+    EXPECT_EQ(InputJoinSlot(taken), 0); // the Xbox pad presses first: Player 1
+    taken[0] = true;
+    EXPECT_EQ(InputJoinSlot(taken), 1); // a second pad pressing later is Player 2 (co-op ready)
+    taken[1] = true;
+    taken[0] = false;                   // Player 1 unplugs: the next pad to press takes Player 1 again
+    EXPECT_EQ(InputJoinSlot(taken), 0);
+    taken.fill(true);
+    EXPECT_EQ(InputJoinSlot(taken), -1);
 }

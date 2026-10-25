@@ -48,7 +48,7 @@ TEST(MouseDelivery, NativeButtonEventsReachTheRetailPad) {
     for (auto [button, mask] : {
              std::pair{SDL_BUTTON_LEFT,   PAD_CROSS },
              std::pair{SDL_BUTTON_RIGHT,  PAD_CIRCLE},
-             std::pair{SDL_BUTTON_MIDDLE, PAD_R3    }
+             std::pair{SDL_BUTTON_MIDDLE, PAD_R1    }
     }) {
         event.button.button = button;
         InputHandleEvent(event);

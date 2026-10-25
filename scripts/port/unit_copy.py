@@ -88,7 +88,8 @@ RETAIL_BRIDGES = {
         ("CMenuTreeMap::Step()", "Step", "PortRetailStep"),
         ("CMenuTreeMap::Draw()", "Draw", "PortRetailDraw"),
     ],
-    "title.cpp": [("TitleCopyRightStep()", "TitleCopyRightStep", "PortRetailTitleCopyRightStep")],
+    "title.cpp": [("TitleCopyRightStep()", "TitleCopyRightStep", "PortRetailTitleCopyRightStep"),
+                  ("TitleModeDraw()", "TitleModeDraw", "PortRetailTitleModeDraw")],
     "menuchr.cpp": [
         ("InitMainCharaBG(int,mgCMemory*,int)", "InitMainCharaBG", "PortRetailInitMainCharaBG"),
         ("KeyMainCharaBG()", "KeyMainCharaBG", "PortRetailKeyMainCharaBG"),

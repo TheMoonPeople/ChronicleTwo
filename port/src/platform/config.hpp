@@ -47,6 +47,8 @@ struct Config : HostSettings {
     bool floor_info_monsters = false;
     // game.rea_mod: master switch for every game.rea_* change; off restores retail behaviour for all of them
     bool rea_mod = true;
+    // game.rea_config_version: 0.0.0.28 one-time migration marker; a file below 28 gets every REA default re-applied once.
+    int rea_config_version = 28;
     // game.rea_drops_60s: dropped ABS, coins and items stay 60 seconds (3600 ticks) before despawning instead of 3-5 seconds
     bool rea_drops_60s = true;
     // game.rea_minimap_opacity: REA mod: minimap backdrop alpha 0x18 and tile alpha 0x20 (retail 0x60/0x80).
@@ -108,18 +110,18 @@ struct Config : HostSettings {
     // game.rea_purple_orbs: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: ABS orb (CPullItem) colour 80/80/80 -> C0/40/FF.
     bool rea_purple_orbs = true;
     // game.more_monsters: a dungeon floor holds up to game.monster_cap monsters instead of 24, and all of them in range show and act.
-    bool         more_monsters = false;
+    bool         more_monsters = true;
     // game.monster_cap: how many monsters a floor holds with more_monsters on (24-104).
-    float        monster_cap = 60.0f;
+    float        monster_cap = 104.0f;
     // game.monster_clip_scale: multiplies monsters' draw distance.
-    float        monster_clip_scale = 1.0f;
+    float        monster_clip_scale = 4.0f;
     // game.dungeon_fog: dungeon floors draw their fog; game.fog_scale pushes the fog's near/far distances out.
     bool         dungeon_fog = true;
-    float        fog_scale = 1.0f;
+    float        fog_scale = 4.0f;
     // game.map_far_scale: multiplies map parts' far clip distance (and the far plane when above 1).
-    float        map_far_scale = 1.0f;
-    bool         transformation_stats = false; /**< Applies faster badge attack growth and Monica's defence when higher. */
-    bool         transformation_exp = false;   /**< Doubles absorption earned by the active transformation badge. */
+    float        map_far_scale = 4.0f;
+    bool         transformation_stats = true; /**< Applies faster badge attack growth and Monica's defence when higher. */
+    bool         transformation_exp = true;   /**< Doubles absorption earned by the active transformation badge. */
     bool         shared_badge_exp = false;     /**< Shares a quarter of Monica's absorption with other unlocked badges. */
     ConfigAspect aspect = ConfigAspect::Auto;
     float        ui_scale = 1.0f;

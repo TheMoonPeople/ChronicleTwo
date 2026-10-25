@@ -1168,6 +1168,9 @@ TEST(CameraZoom, TownConsumesWheelOnceAndRejectsLockedMenuAndEventSamples) {
         camera.MoveCamera(&pad, rotation, nullptr, 0);
         EXPECT_NEAR(camera.next_pos[2], once, 0.02f);
     }
+    // 0.0.0.28 ships zoom_reset unbound (middle mouse guards); bind it to check the reset itself.
+    const std::string_view reset_keys[] = {"Mouse3"};
+    ASSERT_TRUE(InputBindKeys("zoom_reset", reset_keys));
     InputSetScriptedDevices({.mouse_buttons = 1u << 2});
     InputLatchPad(0);
     camera.MoveCamera(&pad, rotation, nullptr, 0);

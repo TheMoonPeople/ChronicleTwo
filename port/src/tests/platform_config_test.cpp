@@ -400,7 +400,7 @@ TEST_F(PlatformConfig, ChangeMergesOnlyEditedFieldsIntoExternallyUpdatedJson) {
 }
 
 TEST_F(PlatformConfig, BindingResetPreservesUnrelatedExternalBindings) {
-    Write(R"({"input":{"bindings":{"cross":["K"],"circle":["Q"]}}})");
+    Write(R"({"game":{"rea_config_version":28},"input":{"bindings":{"cross":["K"],"circle":["Q"]}}})");
     ASSERT_TRUE(ConfigLoad());
     Write(R"({"input":{"bindings":{"cross":["K"],"circle":["Z"],"future":["J"]}}})");
     Config changed = ConfigGet();
@@ -413,7 +413,7 @@ TEST_F(PlatformConfig, BindingResetPreservesUnrelatedExternalBindings) {
 }
 
 TEST_F(PlatformConfig, BindingEditsAndResetMergeCaseInsensitiveNames) {
-    Write(R"({"input":{"bindings":{"Cross":["K"],"CiRcLe":["Q"]}}})");
+    Write(R"({"game":{"rea_config_version":28},"input":{"bindings":{"Cross":["K"],"CiRcLe":["Q"]}}})");
     ASSERT_TRUE(ConfigLoad());
     Write(R"({"input":{"bindings":{"Cross":["K"],"CROSS":["X"],"CiRcLe":["Z"],"Future":["J"]}},"extra":{"Cross":42}})");
     Config changed = ConfigGet();
@@ -497,7 +497,7 @@ TEST_F(PlatformConfig, NativeTimingDefaultsToSixtyAndIgnoresLegacyKeys) {
 }
 
 TEST_F(PlatformConfig, LegacyTimingSurvivesUnrelatedSettingsWithoutControllingRuntime) {
-    const std::string legacy = R"({"game":{"timing":"pal","tick_rate":50},"audio":{"master_volume":0.75}})";
+    const std::string legacy = R"({"game":{"rea_config_version":28,"timing":"pal","tick_rate":50},"audio":{"master_volume":0.75}})";
     Write(legacy);
     ASSERT_TRUE(ConfigLoad());
     EXPECT_EQ(Read(), legacy);
@@ -513,3 +513,22 @@ TEST_F(PlatformConfig, LegacyTimingSurvivesUnrelatedSettingsWithoutControllingRu
     EXPECT_EQ(saved["game"]["tick_rate"], 50);
     EXPECT_EQ(saved["audio"]["master_volume"], 0.25f);
 }
+
+// 0.0.0.28: a file from an earlier build (no rea_config_version) gets Rick's defaults once; a 28 file keeps its choices.
+TEST(PlatformConfigMigration, OldFileGetsReaDefaultsOnceThenChoicesStick) {
+    const Config old = ConfigParse(R"({"game":{"more_monsters":false,"monster_cap":24,"fog_scale":1,"map_far_scale":1,"monster_clip_scale":1,"transformation_stats":false,"transformation_exp":false,"rea_drops_60s":false}})");
+    EXPECT_EQ(old.rea_config_version, 28);
+    EXPECT_TRUE(old.more_monsters);
+    EXPECT_EQ(old.monster_cap, 104.0f);
+    EXPECT_EQ(old.monster_clip_scale, 4.0f);
+    EXPECT_EQ(old.fog_scale, 4.0f);
+    EXPECT_EQ(old.map_far_scale, 4.0f);
+    EXPECT_TRUE(old.transformation_stats);
+    EXPECT_TRUE(old.transformation_exp);
+    EXPECT_TRUE(old.rea_drops_60s);
+    const Config kept = ConfigParse(R"({"game":{"rea_config_version":28,"more_monsters":false,"fog_scale":1}})");
+    EXPECT_FALSE(kept.more_monsters);
+    EXPECT_EQ(kept.fog_scale, 1.0f);
+    EXPECT_EQ(ConfigParse(ConfigSerialize(kept)), kept);
+}
+
