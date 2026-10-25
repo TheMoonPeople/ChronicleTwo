@@ -52,6 +52,7 @@
 #include "play_time.hpp"
 #include "quick_loadout.hpp"
 #include "rea_roguelike.hpp"
+#include "rea_stash.hpp"
 #include "save_slots.hpp"
 #include "savedata.hpp"
 #include "scene.hpp"
@@ -460,6 +461,7 @@ PORT_OVERRIDE void MainLoop() {
         PortQuickLoadoutReset();
         ItemIcons3DReset();
         ReaBackFloorBeforeLoopInit(PortLoopNo, InitArg);
+        ReaStashBeforeLoopInit(PortLoopNo);
         RecordCrashContext(PortLoopNo, InitArg);
         LoopInit[PortLoopNo](InitArg);
         GameGiveOnArrival(PortLoopNo);
@@ -552,6 +554,7 @@ PORT_OVERRIDE void MainLoop() {
             GamePad__2.UpDate();
             PortQuickLoadoutPad();
             ReaRoguelikePad();
+            ReaStashPad();
             ReaRespawnTick();
             ReaPickupRescueTick();
             ReaBackFloorTick();
@@ -564,6 +567,7 @@ PORT_OVERRIDE void MainLoop() {
             PortDrawQuickChangeBanner();
             ReaBackFloorDrawHud();
             ReaRoguelikeDraw();
+            ReaStashDraw();
             PortDrawFrameBorder();
             mgEndFrame(nullptr);
             DebugModeEndMenuKeyTick(tick_frame, mgPortFrameCount());

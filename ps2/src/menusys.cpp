@@ -41,6 +41,15 @@
 #include "sysmes.hpp"
 #include "userdata.hpp"
 
+// REA 0.0.0.34 (approved expanded-inventory scope: stack caps): the per-stack cap goes through ReaStackCap
+// (port/src/rea_roguelike.cpp) on the PC port; the PS2 build keeps the table's value.
+#ifdef PORT
+int ReaStackCap(int base);
+#define REA_STACK_CAP(n) ReaStackCap(n)
+#else
+#define REA_STACK_CAP(n) (n)
+#endif
+
 /**
  *
  * Rounds a byte count up to the number of 16-byte allocation blocks.
@@ -3214,7 +3223,7 @@ static int MenuDataSwap(CGameDataUsed *destination, CGameDataUsed *source, int q
     } else if (source->CheckTypeEnableStack() && source->GetNum() > 0 && dst_no == src_no) {
         int add = source->GetNum();
 
-        while (dst_common->stack_num < add + destination->GetNum()) {
+        while (REA_STACK_CAP(dst_common->stack_num) < add + destination->GetNum()) {
             add--;
         }
 

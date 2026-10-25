@@ -4,7 +4,7 @@
 // (CBattleCharaInfo::AddAbs) and on demand with F7 or L1+R1+Select. Up/Down (D-pad or arrow keys) move, Cross or
 // Enter picks, 1/2 pick directly, Circle or Escape closes without a pick. Each pick is logged and confirmed on screen.
 
-enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Stealth = 3, Count };
+enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Stealth = 3, StackSize = 4, Count };
 
 // A level-up happened; the menu opens on the next frame.
 void ReaRoguelikeOnLevelUp(const char *source);
@@ -46,3 +46,22 @@ bool ReaRoguelikeWantsPause();
 bool ReaRoguelikePauseActive();
 void ReaRoguelikePauseDraw();
 bool ReaRoguelikePausePad(); // true once the last queued choice is picked (ends the pause)
+
+// 0.0.0.34 Stack Size pick: every stackable item's per-stack cap rises by +25 on the first pick and +10 on each
+// further pick, never past kReaStackCeiling; retail caps (bread 10) apply with no picks. Single items stay single.
+constexpr int kReaStackCeiling = 250;
+int ReaRoguelikeStackBonus();
+// The one stack cap accessor: base is the item table's retail stack_num. game.rea_roguelike on: base + pick bonus
+// (ceiling 250, never below base). game.rea_roguelike off: game.rea_stack_255 raises it to 255 as before 0.0.0.34.
+int ReaStackCap(int base);
+// Pure: the cap for a base and a pick level (tests, and ReaStackCap with the live level).
+int ReaStackCapFor(int base, int stack_level);
+
+// 0.0.0.34: pick levels and banked points ride in the save (pc.rea_roguelike).
+constexpr int kReaChoiceCount = static_cast<int>(ReaChoice::Count);
+struct ReaRoguelikeState {
+    int levels[kReaChoiceCount] = {};
+    int banked = 0;
+};
+ReaRoguelikeState ReaRoguelikeExport();
+void ReaRoguelikeImport(const ReaRoguelikeState &state); // clamps each level to its max

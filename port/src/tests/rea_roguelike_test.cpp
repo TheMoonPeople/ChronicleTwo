@@ -43,7 +43,7 @@ TEST(ReaRoguelike, AttackRangeStacksToDoubleAtTwenty) {
 TEST(ReaRoguelike, ThirdChoiceAttackPowerStacksToDoubleAtTwenty) {
     ReaModTestScope rea;
     ReaRoguelikeResetForTest();
-    EXPECT_EQ(static_cast<int>(ReaChoice::Count), 4);
+    EXPECT_EQ(static_cast<int>(ReaChoice::Count), 5); // 0.0.0.34: + Stack Size
     EXPECT_EQ(std::string(ReaRoguelikePick(ReaChoice::AttackPower)), "Attack Power Lv 1: +5% damage");
     for (int i = 1; i < 20; i++) {
         ReaRoguelikePick(ReaChoice::AttackPower);

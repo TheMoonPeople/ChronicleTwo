@@ -11,6 +11,7 @@
 #include "platform/paths.hpp"
 #include "play_time.hpp"
 #include "rea_backfloor.hpp"
+#include "rea_stash.hpp"
 #include "save_slots.hpp"
 #include "title.hpp"
 #include "userdata.hpp"
@@ -101,6 +102,7 @@ std::unique_ptr<SaveDocument> BuildDocument(int program_loop_no, unsigned long l
         document->rea_backfloor.emplace();
         ReaBackFloorExport(*document->rea_backfloor, false);
     }
+    ReaPcExport(*document); // REA 0.0.0.34: roguelike picks and the train stash
     return document;
 }
 } // namespace
@@ -151,6 +153,7 @@ void SaveSlotRecordFloorEntry() {
         floor_entry->rea_backfloor.emplace();
         ReaBackFloorExport(*floor_entry->rea_backfloor, true);
     }
+    ReaPcExport(*floor_entry);
 }
 
 void SaveSlotForgetFloorEntry() { floor_entry.reset(); }
@@ -342,6 +345,7 @@ PORT_OVERRIDE int CMemoryCardManager::LoadFromMc(int row) {
         ReaBackFloorRestore(0, -1, -1);
     }
     ReaBackFloorImportProgress(document->rea_backfloor ? &*document->rea_backfloor : nullptr);
+    ReaPcImport(*document);
     if (save->tour.base_day <= 0 && save->GetBitFlag(SAVE_FLAG_FISHING_CONTEST_UNLOCKED)) {
         save->tour.base_day = 7;
     }

@@ -126,7 +126,7 @@ TEST(SaveJson, RandomImagesRoundTripByteForByte) {
 TEST(SaveJson, FileIsPrettyVersionedAndChecksummed) {
     const auto source = RandomDocument(4);
     const auto text = SaveJsonWrite(*source);
-    EXPECT_TRUE(text.starts_with("{\n  \"format\": \"chronicletwo-save\",\n  \"schema_version\": 1,\n"));
+    EXPECT_TRUE(text.starts_with("{\n  \"format\": \"chronicletwo-save\",\n  \"schema_version\": 2,\n"));
     const Json json = Json::parse(text);
     EXPECT_TRUE(json.at("checksum").get<std::string>().starts_with("crc32:"));
     EXPECT_EQ(json.at("header").at("version"), "dc2Ver4");
@@ -220,7 +220,7 @@ TEST(SaveJson, VersionsKeysAndValuesAreChecked) {
     const auto document = RandomDocument(9);
     const auto text = SaveJsonWrite(*document);
     auto       read = std::make_unique<SaveDocument>();
-    EXPECT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["schema_version"] = 2; }), *read), SaveJsonError::UnsupportedVersion);
+    EXPECT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["schema_version"] = 3; }), *read), SaveJsonError::UnsupportedVersion);
     EXPECT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["schema_version"] = 0; }), *read), SaveJsonError::WrongSchema);
     EXPECT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["format"] = "other"; }), *read), SaveJsonError::WrongSchema);
     EXPECT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["save"].erase("day"); }), *read), SaveJsonError::WrongSchema);
@@ -343,4 +343,38 @@ TEST(SaveJson, BackFloorOpenedFloorsRoundTrip) {
     ASSERT_EQ(SaveJsonRead(SaveJsonWrite(*document), *read), SaveJsonError::None);
     ASSERT_TRUE(read->rea_backfloor.has_value());
     EXPECT_EQ(read->rea_backfloor->opened, save.opened);
+}
+
+// REA 0.0.0.34: schema 2 keeps the roguelike levels and the train stash; a version 1 save reads as neither.
+TEST(SaveJson, ReaRoguelikeAndStashRoundTrip) {
+    auto document = RandomDocument(21);
+    document->rea_roguelike = ReaRoguelikeSave{{0, 2, 0, 1, 3}, 1};
+    CGameDataUsed item{};
+    item.item_no = 81;
+    item.used_type = USED_ITEM_TYPE_ITEM;
+    item.data.item.num = 120;
+    document->rea_stash = ReaStashSave{{{0, item}, {149, item}}};
+    const auto text = SaveJsonWrite(*document);
+    auto       read = std::make_unique<SaveDocument>();
+    ASSERT_EQ(SaveJsonRead(text, *read), SaveJsonError::None);
+    ASSERT_TRUE(read->rea_roguelike.has_value());
+    EXPECT_EQ(read->rea_roguelike->levels, (std::vector<int>{0, 2, 0, 1, 3}));
+    EXPECT_EQ(read->rea_roguelike->banked, 1);
+    ASSERT_TRUE(read->rea_stash.has_value());
+    ASSERT_EQ(read->rea_stash->places.size(), 2U);
+    EXPECT_EQ(read->rea_stash->places[1].first, 149);
+    EXPECT_EQ(read->rea_stash->places[1].second.item_no, 81);
+    EXPECT_EQ(read->rea_stash->places[1].second.data.item.num, 120);
+    EXPECT_EQ(SaveJsonWrite(*read), text);
+
+    // Version 1 file: no pc blocks, migrates to no picks and no stash.
+    const std::string v1 = Edited(text, [](Json &value) {
+        value["schema_version"] = 1;
+        value["pc"].erase("rea_roguelike");
+        value["pc"].erase("rea_stash");
+    });
+    ASSERT_EQ(SaveJsonRead(v1, *read), SaveJsonError::None);
+    EXPECT_FALSE(read->rea_roguelike.has_value());
+    EXPECT_FALSE(read->rea_stash.has_value());
+    EXPECT_EQ(std::memcmp(&read->image, &document->image, sizeof(document->image)), 0);
 }

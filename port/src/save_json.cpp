@@ -50,7 +50,10 @@ struct Failure : std::exception {
 
 // Migrations from each schema version to the next; entry n upgrades version n + 1 in place.
 using Migration = void (*)(Json &document);
-constexpr std::array<Migration, kSaveJsonSchemaVersion - 1> kMigrations{};
+// 1 -> 2 (0.0.0.34): the new pc blocks are optional and absent from version 1, which reads as no picks and an empty
+// stash; nothing to rewrite.
+void MigrateV1ToV2(Json &) {}
+constexpr std::array<Migration, kSaveJsonSchemaVersion - 1> kMigrations{MigrateV1ToV2};
 
 constexpr std::string_view kBase64Digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -1095,6 +1098,22 @@ std::string SaveJsonWrite(const SaveDocument &document) {
         }
         pc["rea_backfloor"] = chain;
     }
+    if (const auto &rl = document.rea_roguelike;
+        rl && (rl->banked > 0 || std::any_of(rl->levels.begin(), rl->levels.end(), [](int l) { return l > 0; }))) {
+        OrderedJson levels = OrderedJson::array();
+        for (int l : rl->levels) {
+            levels.push_back(l);
+        }
+        pc["rea_roguelike"] = {{"levels", levels}, {"banked", rl->banked}};
+    }
+    if (const auto &stash = document.rea_stash; stash && !stash->places.empty()) {
+        OrderedJson places = OrderedJson::array();
+        for (const auto &[slot, item] : stash->places) {
+            CGameDataUsed copy = item;
+            places.push_back({{"slot", slot}, {"item", Writer::Value(copy)}});
+        }
+        pc["rea_stash"] = places;
+    }
 
     OrderedJson root = {
         {"format",         kFormat                       },
@@ -1139,7 +1158,33 @@ SaveJsonError SaveJsonRead(std::string_view text, SaveDocument &document) {
 
         document.spawn.reset();
         document.rea_backfloor.reset();
+        document.rea_roguelike.reset();
+        document.rea_stash.reset();
         if (const Json *pc = object.Find("pc")) {
+            if (const Json *rl = Reader(*pc).Find("rea_roguelike"); rl != nullptr && rl->is_object()) {
+                ReaRoguelikeSave save;
+                if (const auto levels = rl->find("levels"); levels != rl->end() && levels->is_array()) {
+                    for (const auto &l : *levels) {
+                        save.levels.push_back(l.is_number_integer() ? l.get<int>() : 0);
+                    }
+                }
+                if (const auto banked = rl->find("banked"); banked != rl->end() && banked->is_number_integer()) {
+                    save.banked = banked->get<int>();
+                }
+                document.rea_roguelike = save;
+            }
+            if (const Json *stash = Reader(*pc).Find("rea_stash"); stash != nullptr && stash->is_array()) {
+                ReaStashSave save;
+                for (const auto &entry : *stash) {
+                    // A malformed place is refused with the save rather than silently losing an item.
+                    const Reader e(entry);
+                    const int slot = Number<int>(e.At("slot"));
+                    CGameDataUsed item;
+                    Reader::Read(e.At("item"), item);
+                    save.places.push_back({slot, item});
+                }
+                document.rea_stash = save;
+            }
             if (const Json *spawn = Reader(*pc).Find("spawn")) {
                 document.spawn = ReadSpawn(*spawn, image.unique_counter);
             }

@@ -22,6 +22,15 @@
 #include "scenesnd.hpp"
 #include "userdata.hpp"
 
+// REA 0.0.0.34 (approved expanded-inventory scope: stack caps): the per-stack cap goes through ReaStackCap
+// (port/src/rea_roguelike.cpp) on the PC port; the PS2 build keeps the table's value.
+#ifdef PORT
+int ReaStackCap(int base);
+#define REA_STACK_CAP(n) ReaStackCap(n)
+#else
+#define REA_STACK_CAP(n) (n)
+#endif
+
 /**
  *
  * Packs a fish's inventory data into its password representation.
@@ -538,7 +547,7 @@ int CGameDataUsed::CheckStackRemain() {
     record = GetCommonItemData(this->item_no);
 
     if (record != NULL) {
-        return record->stack_num - GetNum();
+        return REA_STACK_CAP(record->stack_num) - GetNum();
     }
 
     return 0;

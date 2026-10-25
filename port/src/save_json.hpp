@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "editdata.hpp"
@@ -77,11 +78,22 @@ struct ReaBackFloorSave {
     std::vector<std::pair<int, int>> ledger_items;  /**< (item, count) as the chain started. */
     std::vector<std::pair<int, int>> opened;        /**< 0.0.0.33: (stage, floor) whose back floor is opened. */
 };
+/** REA mod (PC port) 0.0.0.34: roguelike pick levels (by ReaChoice) and banked points. */
+struct ReaRoguelikeSave {
+    std::vector<int> levels;
+    int              banked = 0;
+};
+/** REA mod (PC port) 0.0.0.34: the train stash, as (place, item) for each used place. */
+struct ReaStashSave {
+    std::vector<std::pair<int, CGameDataUsed>> places;
+};
 struct SaveDocument {
     SAVEDATA_FORMAT              image{}; /**< Header and save data; the edit data's layout arrays are unused. */
     TownLayouts                  towns;   /**< Layout of each town's Georama, by edit data number. */
     std::optional<AutosaveSpawn> spawn;   /**< Player spot of a town autosave. */
     std::optional<ReaBackFloorSave> rea_backfloor; /**< REA back-floor chain of a dungeon floor-entry save. */
+    std::optional<ReaRoguelikeSave> rea_roguelike; /**< 0.0.0.34: REA roguelike pick levels. */
+    std::optional<ReaStashSave>     rea_stash;     /**< 0.0.0.34: REA train stash. */
 };
 
 /**
@@ -97,7 +109,8 @@ enum class SaveJsonError {
 };
 
 /** Schema version written into new saves. */
-inline constexpr int kSaveJsonSchemaVersion = 1;
+/** 2 (0.0.0.34): adds the optional pc.rea_roguelike and pc.rea_stash blocks. */
+inline constexpr int kSaveJsonSchemaVersion = 2;
 
 /** Save files larger than this are refused before they are parsed. */
 inline constexpr std::size_t kSaveJsonMaxBytes = std::size_t{64} * 1024 * 1024;

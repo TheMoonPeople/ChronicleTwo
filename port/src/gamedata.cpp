@@ -415,9 +415,8 @@ void Apply(const CommonTable &table) {
         // game.rea_stack_255 (applied when the item table loads): REA raises stackable items to 255 per stack,
         // per owned entry and on the active bar. Single items stay single; nothing is ever lowered.
         if (ReaMod(&Config::rea_stack_255) && ConvertUsedItemType(record.type) == USED_ITEM_TYPE_ITEM) {
-            if (record.stack_num > 1) {
-                record.stack_num = std::max<s16>(record.stack_num, 255);
-            }
+            // 0.0.0.34: stack_num stays retail; ReaStackCap (rea_roguelike.cpp) applies the 255 stack cap, or the
+            // roguelike Stack Size picks when game.rea_roguelike is on, wherever the game reads a stack's cap.
             if (record.max_num > 1) {
                 record.max_num = std::max<u16>(record.max_num, 255);
             }

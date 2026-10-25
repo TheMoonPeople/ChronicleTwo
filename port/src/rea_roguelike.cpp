@@ -28,6 +28,7 @@ constexpr ChoiceInfo kChoices[static_cast<int>(ReaChoice::Count)] = {
     {"Attack Range", 20, 5}, // +5% projectile travel per level, capped at +100%
     {"Attack Power", 20, 5}, // +5% damage to monsters per level, capped at +100%
     {"Stealth",      10, 5}, // 0.0.0.32: -5% monster aggro range per level, capped at -50%
+    {"Stack Size",   24, 10}, // 0.0.0.34: +25 stack cap, then +10 per level, ceiling 250
 };
 constexpr int kChoiceCount = static_cast<int>(ReaChoice::Count);
 constexpr int kToastFrames = 300;
@@ -65,6 +66,8 @@ std::string EffectText(int choice, int level) {
         } else {
             std::snprintf(text, sizeof text, "+%d%% projectile range, falloff %d%% further", pct, level * 10);
         }
+    } else if (choice == static_cast<int>(ReaChoice::StackSize)) {
+        std::snprintf(text, sizeof text, "+%d item stack cap (max %d)", level <= 0 ? 0 : 25 + 10 * (level - 1), kReaStackCeiling);
     } else if (choice == static_cast<int>(ReaChoice::Stealth)) {
         std::snprintf(text, sizeof text, "-%d%% monster aggro range", pct);
     } else {
@@ -200,6 +203,51 @@ float ReaAggroRemap(float distance, float scale) {
         return distance;
     }
     return kReaAggroKeepDistance + (distance - kReaAggroKeepDistance) / scale;
+}
+
+int ReaRoguelikeStackBonus() {
+    if (!Enabled()) {
+        return 0;
+    }
+    const int level = levels[static_cast<int>(ReaChoice::StackSize)];
+    return level <= 0 ? 0 : 25 + 10 * (level - 1);
+}
+
+int ReaStackCapFor(int base, int stack_level) {
+    if (base <= 1) {
+        return base; // single items stay single
+    }
+    const int bonus = stack_level <= 0 ? 0 : 25 + 10 * (stack_level - 1);
+    return std::max(base, std::min(kReaStackCeiling, base + bonus));
+}
+
+int ReaStackCap(int base) {
+    if (base <= 1) {
+        return base;
+    }
+    if (Enabled()) {
+        return ReaStackCapFor(base, levels[static_cast<int>(ReaChoice::StackSize)]);
+    }
+    if (ReaMod(&Config::rea_stack_255)) {
+        return std::max(base, 255);
+    }
+    return base;
+}
+
+ReaRoguelikeState ReaRoguelikeExport() {
+    ReaRoguelikeState state;
+    std::copy(std::begin(levels), std::end(levels), state.levels);
+    state.banked = banked;
+    return state;
+}
+
+void ReaRoguelikeImport(const ReaRoguelikeState &state) {
+    for (int i = 0; i < kChoiceCount; i++) {
+        levels[i] = std::clamp(state.levels[i], 0, kChoices[i].max_level);
+    }
+    banked = std::clamp(state.banked, 0, 999);
+    CT_LOG_INFO(Dungeon, "rea roguelike: levels loaded from save (stack {}, banked {})",
+                levels[static_cast<int>(ReaChoice::StackSize)], banked);
 }
 
 bool ReaRoguelikeMenuOpen() { return menu_open; }

@@ -32,6 +32,15 @@
 #include "sysmes.hpp"
 #include "userdata.hpp"
 
+// REA 0.0.0.34 (approved expanded-inventory scope: stack caps): the per-stack cap goes through ReaStackCap
+// (port/src/rea_roguelike.cpp) on the PC port; the PS2 build keeps the table's value.
+#ifdef PORT
+int ReaStackCap(int base);
+#define REA_STACK_CAP(n) ReaStackCap(n)
+#else
+#define REA_STACK_CAP(n) (n)
+#endif
+
 /**
  *
  * Storage for shop and quest memo resources.
@@ -1140,7 +1149,7 @@ int CShopMenu::KeyStep() {
 
                     for (int slot = 0; slot < GetNowBagMax(ITEM_BOARD_MAIN); bag++, slot++) {
                         if (bag->item_no <= 0) {
-                            room += common->stack_num;
+                            room += REA_STACK_CAP(common->stack_num);
                         }
 
                         if (bag->item_no == item_no && bag->CheckTypeEnableStack()) {

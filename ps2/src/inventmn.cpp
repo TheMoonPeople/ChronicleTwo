@@ -33,6 +33,15 @@
 #include "snd_mngr.hpp"
 #include "sound.hpp"
 
+// REA 0.0.0.34 (approved expanded-inventory scope: stack caps): the per-stack cap goes through ReaStackCap
+// (port/src/rea_roguelike.cpp) on the PC port; the PS2 build keeps the table's value.
+#ifdef PORT
+int ReaStackCap(int base);
+#define REA_STACK_CAP(n) ReaStackCap(n)
+#else
+#define REA_STACK_CAP(n) (n)
+#endif
+
 /**
  *
  * Stores an inventory cursor position.
@@ -7269,7 +7278,7 @@ static int MenuInventPushKey(int pad, int pushed) {
                         MenuDCMsg[4]->SetMsgItemNo(item_name, 1);
                         MenuDCMsg[4]->SetMsgVolumeNoOne(common->max_num);
                     } else {
-                        if (common->stack_num == 1) {
+                        if (REA_STACK_CAP(common->stack_num) == 1) {
                             CMenuInventPt->make_num_max = 1;
                         }
 
