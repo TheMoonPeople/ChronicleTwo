@@ -35,6 +35,32 @@
 // floor's own events, which makes it the state a dungeon autosave keeps.
 PORT_OVERRIDE void DungeonFloorInit() { SaveSlotRecordFloorEntry(); }
 
+// REA mod (PC port) 0.0.0.31: retail CTreasureBoxManager::PutTreasureBox, with every 2nd back floor's first
+// ordinary chest made a jester (two-item) chest.
+PORT_OVERRIDE void CTreasureBoxManager::PutTreasureBox(int index, float *pos, float rot_y, int flags, int item0, int num0, int item1, int num1) {
+    if (index == -1) {
+        for (int i = 0; i < TREASURE_BOX_MAX; ++i) {
+            if (this->box[i].state == TREASURE_BOX_STATE_NONE) {
+                index = i;
+                break;
+            }
+        }
+    }
+    if (index < 0 || index >= TREASURE_BOX_MAX) {
+        return;
+    }
+    ReaBackFloorAdjustChest(flags, item0, num0, item1, num1);
+    CTreasureBox *chest = &this->box[index];
+    chest->state = TREASURE_BOX_STATE_UNOPENED;
+    chest->SetPosition(pos);
+    chest->SetRotation(0.0f, rot_y, 0.0f);
+    chest->flags = flags;
+    chest->item[0] = item0;
+    chest->item[1] = item1;
+    chest->num[0] = num0;
+    chest->num[1] = num1;
+}
+
 PORT_OVERRIDE void CTreasureBoxManager::SetCollisionModel(u32 *model, mgCMemory *memory) {
     const auto path = DataReadBufferPath(model);
     col_frame = path ? LoadCollisionModel(*path, memory, "tbox_a") : nullptr;

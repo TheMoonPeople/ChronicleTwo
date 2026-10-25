@@ -562,6 +562,7 @@ PORT_OVERRIDE void MainLoop() {
             PadCtrl.Update(&GamePad__2);
             PortStepQuickChangeEffect();
             PortDrawQuickChangeBanner();
+            ReaBackFloorDrawHud();
             ReaRoguelikeDraw();
             PortDrawFrameBorder();
             mgEndFrame(nullptr);

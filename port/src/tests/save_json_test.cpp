@@ -294,3 +294,18 @@ TEST(SaveJson, LiveLayoutsBelongToTheirRecordUntilItIsCleared) {
     record->Initialize();
     EXPECT_EQ(PortFindTownLayout(*record), nullptr);
 }
+
+TEST(SaveJson, BackFloorChainRoundTrips) {
+    auto document = RandomDocument(11);
+    document->rea_backfloor = ReaBackFloorSave{3, 5, 2};
+    const auto text = SaveJsonWrite(*document);
+    auto       read = std::make_unique<SaveDocument>();
+    ASSERT_EQ(SaveJsonRead(text, *read), SaveJsonError::None);
+    ASSERT_TRUE(read->rea_backfloor.has_value());
+    EXPECT_EQ(read->rea_backfloor->depth, 3);
+    EXPECT_EQ(read->rea_backfloor->origin, 5);
+    EXPECT_EQ(read->rea_backfloor->stage, 2);
+    document->rea_backfloor.reset();
+    ASSERT_EQ(SaveJsonRead(SaveJsonWrite(*document), *read), SaveJsonError::None);
+    EXPECT_FALSE(read->rea_backfloor.has_value());
+}

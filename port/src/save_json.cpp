@@ -1068,6 +1068,13 @@ std::string SaveJsonWrite(const SaveDocument &document) {
     if (document.spawn) {
         pc["spawn"] = SpawnJson(*document.spawn);
     }
+    if (document.rea_backfloor && document.rea_backfloor->depth > 0) {
+        OrderedJson chain = OrderedJson::object();
+        chain["depth"] = document.rea_backfloor->depth;
+        chain["origin"] = document.rea_backfloor->origin;
+        chain["stage"] = document.rea_backfloor->stage;
+        pc["rea_backfloor"] = chain;
+    }
 
     OrderedJson root = {
         {"format",         kFormat                       },
@@ -1111,9 +1118,19 @@ SaveJsonError SaveJsonRead(std::string_view text, SaveDocument &document) {
         }
 
         document.spawn.reset();
+        document.rea_backfloor.reset();
         if (const Json *pc = object.Find("pc")) {
             if (const Json *spawn = Reader(*pc).Find("spawn")) {
                 document.spawn = ReadSpawn(*spawn, image.unique_counter);
+            }
+            if (const Json *chain = Reader(*pc).Find("rea_backfloor")) {
+                // An unusable chain is dropped rather than refusing the save.
+                try {
+                    const Reader c(*chain);
+                    document.rea_backfloor = ReaBackFloorSave{Number<int>(c.At("depth")), Number<int>(c.At("origin")), Number<int>(c.At("stage"))};
+                } catch (const Failure &) {
+                    document.rea_backfloor.reset();
+                }
             }
         }
         return SaveJsonError::None;

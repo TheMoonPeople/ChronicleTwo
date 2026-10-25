@@ -99,3 +99,85 @@ TEST(ReaBackFloor, RetailIsOff) {
     EXPECT_EQ(ReaBackFloorDepth(), 0); // g_rea_force_retail in the test binary
     ReaBackFloorReset();
 }
+
+TEST(ReaBackFloor, HudText) {
+    EXPECT_EQ(ReaBackFloorHudText(0), "");
+    EXPECT_EQ(ReaBackFloorHudText(1), "Back Floor 1");
+    EXPECT_EQ(ReaBackFloorHudText(250), "Back Floor 99");
+}
+
+TEST(ReaBackFloor, JesterEverySecondFloorOnOrdinaryChests) {
+    EXPECT_FALSE(ReaBackFloorWantsJester(1, false, 0x40, 10));
+    EXPECT_TRUE(ReaBackFloorWantsJester(2, false, 0x40, 10));
+    EXPECT_TRUE(ReaBackFloorWantsJester(4, false, 0x200, 10));
+    EXPECT_FALSE(ReaBackFloorWantsJester(2, true, 0x40, 10));   // one a floor
+    EXPECT_FALSE(ReaBackFloorWantsJester(2, false, 0x41, 10));  // crystal / map box
+    EXPECT_FALSE(ReaBackFloorWantsJester(2, false, 0x101, 10)); // mimic
+    EXPECT_FALSE(ReaBackFloorWantsJester(2, false, 0x80, 10));  // already two items
+    EXPECT_FALSE(ReaBackFloorWantsJester(2, false, 0x40, -1));  // empty
+    EXPECT_FALSE(ReaBackFloorWantsJester(0, false, 0x40, 10));
+    EXPECT_EQ(ReaBackFloorJesterFlags(0x40), 0x80);
+    EXPECT_EQ(ReaBackFloorJesterFlags(0x202), 0x82);
+}
+
+TEST(ReaBackFloor, AdjustChestMakesOneJester) {
+    ReaModTestScope scope;
+    if (!(ConfigGet().rea_mod && ConfigGet().rea_backfloors)) {
+        GTEST_SKIP();
+    }
+    ReaBackFloorReset();
+    INIT_LOOP_ARG arg;
+    arg.map_no = 3;
+    arg.floor_no = 2;
+    for (int i = 0; i < 2; ++i) {
+        ReaBackFloorTestBegin(3, 2);
+        ReaBackFloorBeforeLoopInit(LOOP_DUNGEON, arg);
+    }
+    ASSERT_EQ(ReaBackFloorDepth(), 2);
+    int flags = 0x40, item1 = -1, num1 = 0;
+    ReaBackFloorAdjustChest(flags, 0x41, 1, item1, num1); // first ordinary chest on an even back floor
+    EXPECT_EQ(flags, 0x80);
+    EXPECT_EQ(item1, 0x41);
+    int flags2 = 0x40, item2 = -1, num2 = 0;
+    ReaBackFloorAdjustChest(flags2, 7, 1, item2, num2);
+    EXPECT_EQ(flags2, 0x40);
+    EXPECT_EQ(item2, -1);
+    ReaBackFloorReset();
+}
+
+TEST(ReaBackFloor, OtherDungeonsChain) {
+    ReaModTestScope scope;
+    ReaBackFloorReset();
+    ReaBackFloorTestBegin(5, 7);
+    INIT_LOOP_ARG arg;
+    arg.map_no = 5;
+    arg.floor_no = 7;
+    ReaBackFloorBeforeLoopInit(LOOP_DUNGEON, arg);
+    EXPECT_EQ(ReaBackFloorDepth(), ConfigGet().rea_mod && ConfigGet().rea_backfloors ? 1 : 0);
+    EXPECT_EQ(ReaBackFloorStage(), 5);
+    EXPECT_EQ(ReaBackFloorOrigin(), 7);
+    ReaBackFloorReset();
+}
+
+TEST(ReaBackFloor, RestoreSurvivesTitleModesAndChecksTheMap) {
+    ReaModTestScope scope;
+    const bool on = ConfigGet().rea_mod && ConfigGet().rea_backfloors;
+    ReaBackFloorRestore(3, 4, 2);
+    INIT_LOOP_ARG title;
+    ReaBackFloorBeforeLoopInit(LOOP_TITLE, title);
+    INIT_LOOP_ARG arg;
+    arg.map_no = 2;
+    arg.floor_no = 4;
+    ReaBackFloorBeforeLoopInit(LOOP_DUNGEON, arg);
+    EXPECT_EQ(ReaBackFloorDepth(), on ? 3 : 0);
+    EXPECT_EQ(ReaBackFloorOrigin(), 4);
+    // Wrong map: dropped.
+    ReaBackFloorRestore(3, 4, 2);
+    arg.map_no = 1;
+    ReaBackFloorBeforeLoopInit(LOOP_DUNGEON, arg);
+    EXPECT_EQ(ReaBackFloorDepth(), 0);
+    // Depth 0 clears.
+    ReaBackFloorRestore(0, 4, 2);
+    EXPECT_EQ(ReaBackFloorStage(), -1);
+    ReaBackFloorReset();
+}

@@ -10,6 +10,7 @@
 #include "platform/files.hpp"
 #include "platform/paths.hpp"
 #include "play_time.hpp"
+#include "rea_backfloor.hpp"
 #include "save_slots.hpp"
 #include "title.hpp"
 #include "userdata.hpp"
@@ -139,6 +140,10 @@ void SaveSlotRecordFloorEntry() {
     floor_entry = BuildDocument(LOOP_DUNGEON, 0);
     // Loading resumes on the floor itself, never on the floor list.
     floor_entry->image.dng_tree_flag = 0;
+    // REA mod (PC port) 0.0.0.31: a back floor keeps its chain in the save.
+    if (ReaBackFloorDepth() > 0) {
+        floor_entry->rea_backfloor = ReaBackFloorSave{ReaBackFloorDepth(), ReaBackFloorOrigin(), ReaBackFloorStage()};
+    }
 }
 
 void SaveSlotForgetFloorEntry() { floor_entry.reset(); }
@@ -322,6 +327,11 @@ PORT_OVERRIDE int CMemoryCardManager::LoadFromMc(int row) {
     if (SaveSlots.saves[row].autosave && image.program_loop_no == LOOP_EDIT && document->spawn &&
         document->spawn->map_no == image.map_no) {
         SaveSlotSetPendingSpawn(document->spawn);
+    }
+    if (image.program_loop_no == LOOP_DUNGEON && document->rea_backfloor) {
+        ReaBackFloorRestore(document->rea_backfloor->depth, document->rea_backfloor->origin, document->rea_backfloor->stage);
+    } else {
+        ReaBackFloorRestore(0, -1, -1);
     }
     if (save->tour.base_day <= 0 && save->GetBitFlag(SAVE_FLAG_FISHING_CONTEST_UNLOCKED)) {
         save->tour.base_day = 7;

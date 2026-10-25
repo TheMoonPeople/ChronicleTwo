@@ -4,11 +4,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 
 #include "dng_main.hpp"
 #include "log/log.hpp"
 #include "mainloop.hpp"
 #include "mainloop_port.hpp"
+#include "menucls1.hpp"
+#include "menudraw.hpp"
+#include "menumain.hpp"
+#include "menusys.hpp"
+#include "mglib.hpp"
 #include "rea_mod.hpp"
 #include "savedata.hpp"
 #include "scenesnd.hpp"
@@ -19,6 +25,10 @@ int            g_depth = 0;
 int            g_origin_floor = -1;
 int            g_stage = -1;
 bool           g_pending = false;
+bool           g_restored = false;
+bool           g_jester_done = false;
+int            g_last_item = -1;
+int            g_last_num = 0;
 ReaFallTracker g_fall;
 
 bool On() { return ReaMod(&Config::rea_backfloors); }
@@ -30,6 +40,12 @@ void Begin(int stage, int floor) {
         g_stage = stage;
     }
     g_pending = true;
+}
+
+void NewFloor() {
+    g_jester_done = false;
+    g_last_item = -1;
+    g_last_num = 0;
 }
 
 } // namespace
@@ -71,14 +87,64 @@ int ReaBackFloorLootFloor(int floor, int depth, int last_floor) {
     return std::min(floor + depth, last_floor);
 }
 
+std::string ReaBackFloorHudText(int depth) {
+    if (depth <= 0) {
+        return {};
+    }
+    return std::format("Back Floor {}", std::min(depth, kReaBackFloorDepthMax));
+}
+
+bool ReaBackFloorWantsJester(int depth, bool already_placed, int flags, int item0) {
+    return depth > 0 && depth % kReaBackFloorJesterEvery == 0 && !already_placed && (flags & 1) == 0 &&
+           (flags & kReaChestMimic) == 0 && (flags & kReaChestTwoItems) == 0 && item0 > 0;
+}
+
+int ReaBackFloorJesterFlags(int flags) { return (flags & ~kReaChestKindMask) | kReaChestTwoItems; }
+
+void ReaBackFloorAdjustChest(int &flags, int item0, int num0, int &item1, int &num1) {
+    const int depth = ReaBackFloorDepth();
+    if (depth <= 0) {
+        return;
+    }
+    if (ReaBackFloorWantsJester(depth, g_jester_done, flags, item0)) {
+        // The second item is the previous ordinary chest's roll on this floor, or a second of the first.
+        item1 = g_last_item > 0 ? g_last_item : item0;
+        num1 = g_last_item > 0 ? std::max(1, g_last_num) : std::max(1, num0);
+        flags = ReaBackFloorJesterFlags(flags);
+        g_jester_done = true;
+        CT_LOG_INFO(Dungeon, "rea: jester chest on back floor {} (items {} x{}, {} x{})", depth, item0, num0, item1, num1);
+        return;
+    }
+    if ((flags & 1) == 0 && (flags & kReaChestMimic) == 0 && item0 > 0) {
+        g_last_item = item0;
+        g_last_num = num0;
+    }
+}
+
 int ReaBackFloorDepth() { return On() ? g_depth : 0; }
+int ReaBackFloorOrigin() { return g_origin_floor; }
+int ReaBackFloorStage() { return g_stage; }
 
 void ReaBackFloorReset() {
     g_depth = 0;
     g_origin_floor = -1;
     g_stage = -1;
     g_pending = false;
+    g_restored = false;
     g_fall = {};
+    NewFloor();
+}
+
+void ReaBackFloorRestore(int depth, int origin, int stage) {
+    ReaBackFloorReset();
+    if (depth <= 0 || origin < 0 || stage < 0) {
+        return;
+    }
+    g_depth = std::min(depth, kReaBackFloorDepthMax);
+    g_origin_floor = origin;
+    g_stage = stage;
+    g_restored = true;
+    CT_LOG_INFO(Dungeon, "rea: restored back floor {} (stage {}, origin floor {})", g_depth, g_stage, g_origin_floor);
 }
 
 void ReaBackFloorTestBegin(int stage, int floor) { Begin(stage, floor); }
@@ -90,8 +156,9 @@ void ReaBackFloorTick() {
         g_fall.have = false;
         return;
     }
+    // 0.0.0.31: every dungeon; boss maps never chain.
     const int stage = DngSaveDataDungeon->stage_id;
-    if (stage != kReaBackFloorStage || BattleAreaScene == nullptr || BattleAreaScene->boss_map != 0 || DngStatus.mode == DNG_STATUS_EXIT) {
+    if (stage < 0 || BattleAreaScene == nullptr || BattleAreaScene->boss_map != 0 || DngStatus.mode == DNG_STATUS_EXIT) {
         g_fall.have = false;
         return;
     }
@@ -115,17 +182,57 @@ void ReaBackFloorTick() {
     // A fall is not a rest: the exit path's party cure is skipped.
     BattleAreaScene->pause_flag |= DNG_PAUSE_EXIT_HEAL;
     DngStatus.mode = DNG_STATUS_EXIT;
-    CT_LOG_INFO(Dungeon, "rea: back floor {} under floor {} (origin {})", g_depth + 1, floor, g_origin_floor);
+    CT_LOG_INFO(Dungeon, "rea: back floor {} under floor {} of stage {} (origin {})", g_depth + 1, floor, stage, g_origin_floor);
+}
+
+void ReaBackFloorDrawHud() {
+    const int depth = ReaBackFloorDepth();
+    if (depth <= 0 || PortLoopNo != LOOP_DUNGEON || MenuPosData != nullptr || !PortDungeonFieldControl()) {
+        return;
+    }
+    // Retail look: the menus' dark fill box under the menu font in the gold the floor lists use.
+    const std::string text = ReaBackFloorHudText(depth);
+    std::string       copy = text;
+    CMenuFont         font;
+    int               w = 0;
+    int               h = 0;
+    font.SetStr(copy.data());
+    font.CalcDrawWH(font.str, &w, &h);
+    const int pad_x = 12;
+    const int pad_y = 5;
+    const int x = (mgScreenWidth - w) >> 1;
+    const int y = 22;
+    DrawMenuFillBox(static_cast<float>(x - pad_x), static_cast<float>(y - pad_y), static_cast<float>(w + 2 * pad_x),
+                    static_cast<float>(h + 2 * pad_y), 0x60, 0xC, 0xC, 0xC);
+    mgTexManager.ReloadTexture(MenuArg.mes_tex_block, static_cast<sceVif1Packet *>(nullptr));
+    font.SetColor(0x80, 0x68, 0x28, 0x80);
+    font.SetPos(x, y);
+    font.DrawDirect(font.str, font.pos_x, font.pos_y);
 }
 
 void ReaBackFloorBeforeLoopInit(int loop_no, INIT_LOOP_ARG &arg) {
     if (loop_no == LOOP_MENU) {
         return;
     }
+    if (g_restored) {
+        // A loaded back-floor save: kept through the title's own modes until the dungeon starts.
+        if (loop_no != LOOP_DUNGEON) {
+            return;
+        }
+        g_restored = false;
+        NewFloor();
+        if (arg.map_no == g_stage && g_depth > 0) {
+            return;
+        }
+        CT_LOG_INFO(Dungeon, "rea: restored back floor dropped (map {} is not stage {})", arg.map_no, g_stage);
+        ReaBackFloorReset();
+        return;
+    }
     if (loop_no != LOOP_DUNGEON) {
         ReaBackFloorReset();
         return;
     }
+    NewFloor();
     if (g_pending) {
         g_pending = false;
         if (arg.map_no == g_stage) {

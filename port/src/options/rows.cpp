@@ -397,7 +397,7 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_camera_pitch_85>("game.rea_camera_pitch_85", "Camera pitch 85", "Camera tilts to +/-85 degrees\nwithout recentering (PS2 mod 0.0.0.22).", {"Off", "On"}),
                              Choice<&Config::rea_red_loadbar>("game.rea_red_loadbar", "Red loading bar", "Red loading bar (PS2 mod).", {"Off", "On"}),
                              Choice<&Config::rea_purple_orbs>("game.rea_purple_orbs", "Purple orbs", "Purple ABS orbs (PS2 mod 0.0.0.22).", {"Off", "On"}),
-                             Choice<&Config::rea_backfloors>("game.rea_backfloors", "Back floors", "Falling off a sewer floor drops to a new back floor\n(+10% monster life/attack per level; exit returns).", {"Off", "On"}),
+                             Choice<&Config::rea_backfloors>("game.rea_backfloors", "Back floors", "Falling off a dungeon floor drops to a new back floor\n(+10% monster life/attack per level; exit returns).", {"Off", "On"}),
                              Number<&Config::monster_cap>("game.monster_cap", "Monster cap", "How many monsters a floor holds with More monsters on.\nApplies from the next floor.", {24, 32, 48, 60, 64, 72, 80, 88, 96, 104}, 1, "", 24),
                             Number<&Config::monster_clip_scale>("game.monster_clip_scale", "Monster draw distance", "Multiplies how far away monsters are drawn.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%", 1),
                             Choice<&Config::dungeon_fog>("game.dungeon_fog", "Dungeon fog", "Draws the dungeon floors' fog.", {"Off", "On"}),

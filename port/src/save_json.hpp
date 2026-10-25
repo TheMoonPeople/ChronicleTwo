@@ -67,10 +67,17 @@ struct AutosaveSpawn {
 /**
  * A whole save: the retail image, the towns' layouts kept beside it, and the PC's own data.
  */
+/** REA mod (PC port) 0.0.0.31: the back-floor chain a dungeon floor-entry save was written on. */
+struct ReaBackFloorSave {
+    int depth = 0;   /**< Back-floor level, 1 and up. */
+    int origin = -1; /**< Floor the chain started on; the exit returns there. */
+    int stage = -1;  /**< Dungeon (stage id) of the chain. */
+};
 struct SaveDocument {
     SAVEDATA_FORMAT              image{}; /**< Header and save data; the edit data's layout arrays are unused. */
     TownLayouts                  towns;   /**< Layout of each town's Georama, by edit data number. */
     std::optional<AutosaveSpawn> spawn;   /**< Player spot of a town autosave. */
+    std::optional<ReaBackFloorSave> rea_backfloor; /**< REA back-floor chain of a dungeon floor-entry save. */
 };
 
 /**
