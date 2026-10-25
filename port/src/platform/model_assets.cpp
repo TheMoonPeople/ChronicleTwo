@@ -1259,7 +1259,9 @@ void Mesh(Document &document, const fastgltf::Node &node, const Json &detail, mg
             const float factor = gltf_material < document.asset.materials.size() ? document.asset.materials[gltf_material].pbrData.baseColorFactor[component] : material ? std::clamp(material->at("diffuse").at(component).get<float>(), 0.0f, 1.0f)
                                                                                                                                                                          : 1;
             const float original = material ? material->at("diffuse").at(component).get<float>() : factor;
-            visual.material[index].diffuse[component] = !document.overlaid && factor == std::clamp(original, 0.0f, 1.0f) ? original : factor;
+            // REA 0.0.0.26: an overlay (datapack) glTF that keeps the clamped factor keeps the unclamped gameplay value, so collision overlays
+            // such as rea_packs/sewer_nowalls keep water areas, foot sounds and ignore masks (diffuse > 1 or < 0).
+            visual.material[index].diffuse[component] = factor == std::clamp(original, 0.0f, 1.0f) ? original : factor;
             visual.material[index].unk_10[component] = material ? material->at("ambient").at(component).get<float>() : 0;
         }
         const auto name = material ? material->at("texture").get<std::string>() : "gltf_" + std::to_string(index);

@@ -80,6 +80,8 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.rea_monster_clip_x3",
         "game.rea_monsters_40",
         "game.rea_minimap_small",
+        "game.rea_map_rotation",
+        "game.rea_l3_snap",
         "game.rea_r3_zoom",
         "game.rea_camera_pitch_85",
         "game.rea_red_loadbar",

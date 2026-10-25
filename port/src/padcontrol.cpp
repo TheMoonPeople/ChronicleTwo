@@ -5,6 +5,8 @@
 #include "menuchr_port.hpp"
 #include "padcontrol.hpp"
 #include "platform/input.hpp"
+#include "mainloop_port.hpp"
+#include "rea_map_rotation.hpp"
 
 PORT_OVERRIDE void CPadControl::Update(CGamePad *pad) {
     // Latch the mouse with the once-per-frame pad read, even while menus own input, so motion during a
@@ -33,6 +35,13 @@ PORT_OVERRIDE void CPadControl::Update(CGamePad *pad) {
                 entry.value = pad->Up(button);
                 break;
         }
+    }
+    // game.rea_map_rotation (0.0.0.26): in a dungeon, a stock-bound L3 tap cycles the minimap; the quick change
+    // moves to game.rea_l3_snap (hold L3 by default, same press, or L1+L3).
+    if (pad == &GamePad__2 && ReaMapRotationOn() && (btn[PAD_BTN_QUICK_CHANGE].config & 0xFFFF) == PAD_L3 && PortDungeonFieldControl()) {
+        btn[PAD_BTN_QUICK_CHANGE].value = ReaL3Frame(pad->On(PAD_L3), pad->On(PAD_L1));
+    } else if (pad == &GamePad__2) {
+        ReaL3Reset();
     }
     // Town quick changes wait for the last one's effect, as dungeon ones do in ChangeSetUnit.
     if (PortQuickChangeCoolingDown()) {

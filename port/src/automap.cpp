@@ -1,5 +1,6 @@
 // nlohmann must precede the game headers, whose macros it would otherwise see.
 // clang-format off
+#include "rea_map_rotation.hpp"
 #include "platform/native_config.hpp"
 // clang-format on
 
@@ -135,9 +136,13 @@ void ApplyRoomPreset(AUTOMAP_ROOM_INFO &info, const RoomPreset &preset, mgCMemor
 // game.rea_minimap_small: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: the PS2 world-to-map factor
 // 8.0 -> 5.34 (0x40AB) and tile 8 -> 6, 4 -> 3, in this port's 16-pixel cell units (x2): cell 16 -> 10.68,
 // tile 16 -> 12, half offset 8 -> 6. Tiles, arrow and dots scale together.
-static float ReaMiniCell() { return ReaMod(&Config::rea_minimap_small) ? 16.0f * 5.34375f / 8.0f : 16.0f; }
-static int ReaMiniTile() { return ReaMod(&Config::rea_minimap_small) ? 12 : 16; }
-static int ReaMiniHalf() { return ReaMod(&Config::rea_minimap_small) ? 6 : 8; }
+// game.rea_map_rotation (0.0.0.26): the small map's 1/3 steps scale every cell, tile, half and the scissor.
+static float g_rea_map_scale = 1.0f;
+static void  ReaMapBegin(int large) { g_rea_map_scale = large ? 1.0f : ReaMapScale(); }
+static int   ReaMapS(int v) { return g_rea_map_scale == 1.0f ? v : static_cast<int>(v * g_rea_map_scale + 0.5f); }
+static float ReaMiniCell() { return (ReaMod(&Config::rea_minimap_small) ? 16.0f * 5.34375f / 8.0f : 16.0f) * g_rea_map_scale; }
+static int ReaMiniTile() { return ReaMapS(ReaMod(&Config::rea_minimap_small) ? 12 : 16); }
+static int ReaMiniHalf() { return ReaMapS(ReaMod(&Config::rea_minimap_small) ? 6 : 8); }
 
 PORT_OVERRIDE void CMiniMapSymbol::SetMapInfo(CMap *new_map, CAutoMapParts *new_grid, int width, int height,
                                               float cell_width, float cell_depth) {
@@ -193,9 +198,10 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbolOpen() {
     prim.Initialize(nullptr, nullptr);
     prim.Preset2D();
     prim.Begin(MG_PRIM_SPRITE);
-    prim.Color(0x80, 0x80, 0x80, 0x60);
+    ReaMapBegin(large);
+    prim.Color(0x80, 0x80, 0x80, ReaMapAlpha(0x60, large));
     prim.Texture(TEX_SystenFrame);
-    prim.SetScirror(x - w / 2, y - h / 2, w, h);
+    prim.SetScirror(x - ReaMapS(w) / 2, y - ReaMapS(h) / 2, ReaMapS(w), ReaMapS(h));
     // Symbols other objects draw between Open and Close are part of the map, so they stay anchored with it.
     gfx::SetUiAnchor(kMiniMapAnchor);
 }
@@ -231,9 +237,10 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol(float *pos, int symbol) {
     };
     float delta[4];
 
-    if (BattleAreaScene->boss_map != 0) {
+    if (BattleAreaScene->boss_map != 0 || (!large && ReaMapHidden())) {
         return;
     }
+    ReaMapBegin(large);
 
     sceVu0SubVector(delta, pos, center);
     float size_x = cell_w;
@@ -256,9 +263,9 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol(float *pos, int symbol) {
         if (symbol_info->symbol == symbol) {
             if ((!symbol_info->need_visible || revealed) && (!symbol_info->blink || blink_cnt < 16)) {
                 if (g_rea_symbol_rgb >= 0) {
-                    prim.Color((g_rea_symbol_rgb >> 16) & 0xFF, (g_rea_symbol_rgb >> 8) & 0xFF, g_rea_symbol_rgb & 0xFF, 0x80);
+                    prim.Color((g_rea_symbol_rgb >> 16) & 0xFF, (g_rea_symbol_rgb >> 8) & 0xFF, g_rea_symbol_rgb & 0xFF, ReaMapAlpha(0x80, large));
                 } else {
-                    prim.Color(symbol_info->r, symbol_info->g, symbol_info->b, 0x80);
+                    prim.Color(symbol_info->r, symbol_info->g, symbol_info->b, ReaMapAlpha(0x80, large));
                 }
                 prim.SetIStretch(screen_x - symbol_info->w / 2 + ReaMiniHalf(), screen_y - symbol_info->h / 2 + ReaMiniHalf(), symbol_info->w, symbol_info->w, 0xBA, 0xF6, 10, 10);
             }
@@ -278,9 +285,10 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol_Chara(CCharacter2 *chara) {
         return;
     }
 
-    if (BattleAreaScene->boss_map != 0) {
+    if (BattleAreaScene->boss_map != 0 || (!large && ReaMapHidden())) {
         return;
     }
+    ReaMapBegin(large);
 
     chara->GetPosition(pos);
     chara->GetRotation(rot);
@@ -292,9 +300,9 @@ PORT_OVERRIDE void CMiniMapSymbol::DrawSymbol_Chara(CCharacter2 *chara) {
     sprite.Initialize(nullptr, nullptr);
     sprite.Preset2D();
     sprite.Begin(MG_PRIM_TRIANGLE_STRIP);
-    sprite.Color(0x80, 0x80, 0x80, 0x60);
+    sprite.Color(0x80, 0x80, 0x80, ReaMapAlpha(0x60, large));
     sprite.Texture(TEX_SystenFrame);
-    sprite.SetScirror(x - w / 2, y - h / 2, w, h);
+    sprite.SetScirror(x - ReaMapS(w) / 2, y - ReaMapS(h) / 2, ReaMapS(w), ReaMapS(h));
     int off_x = static_cast<int>(-7.0f * sinf(angle) - -6.0f * cosf(angle));
     int off_y = static_cast<int>(-6.0f * sinf(angle) + -7.0f * cosf(angle));
     sprite.TextureCrd(0xC4, 0xF2);
@@ -332,6 +340,10 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
         return;
     }
 
+    if (!large && ReaMapHidden()) {
+        return;
+    }
+    ReaMapBegin(large);
     sceVu0CopyVector(center, pos);
     const bool dimmed = (BattleAreaScene->minimap_reveal & MINIMAP_REVEAL_ROOMS) != 0;
 
@@ -345,8 +357,8 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
     sprite.Texture(texture);
     // game.rea_minimap_opacity: REA's fainter minimap (backdrop 0x18, tiles 0x20; the unexplored tile stays 0).
     const bool rea_faint = ReaMod(&Config::rea_minimap_opacity);
-    sprite.Color(0x80, 0x80, 0x80, rea_faint ? 0x18 : 0x60);
-    sprite.SetScirror(x - w / 2, y - h / 2, w, h);
+    sprite.Color(0x80, 0x80, 0x80, ReaMapAlpha(rea_faint ? 0x18 : 0x60, large));
+    sprite.SetScirror(x - ReaMapS(w) / 2, y - ReaMapS(h) / 2, ReaMapS(w), ReaMapS(h));
 
     for (int i = 0; i < parts_num; i++) {
         if (parts->name[0] != 0) {
@@ -378,19 +390,19 @@ PORT_OVERRIDE void CMiniMapSymbol::Draw(float *pos) {
                 }
 
                 if (cell->visible) {
-                    sprite.Color(0x80, 0x80, 0x80, rea_faint ? 0x20 : 0x80);
+                    sprite.Color(0x80, 0x80, 0x80, ReaMapAlpha(rea_faint ? 0x20 : 0x80, large));
                 } else if (dimmed) {
-                    sprite.Color(0x30, 0x30, 0x30, rea_faint ? 0x20 : 0x80);
+                    sprite.Color(0x30, 0x30, 0x30, ReaMapAlpha(rea_faint ? 0x20 : 0x80, large));
                 } else {
                     sprite.Color(0x30, 0x30, 0x30, 0);
                 }
             }
 
             int rect_x = static_cast<int>(screen_x);
-            if (ReaMiniTile() != 16) {
+            if (ReaMiniTile() != 16 || g_rea_map_scale != 1.0f) {
                 sprite.SetIStretch(rect_x, static_cast<int>(screen_y), ReaMiniTile(), ReaMiniTile(), tile_u, tile_v, 16, 16);
             } else {
-                sprite.SetIRect(rect_x, static_cast<int>(screen_y), 16, 16, tile_u, tile_v);
+                sprite.SetIStretch(rect_x, static_cast<int>(screen_y), ReaMiniTile(), ReaMiniTile(), tile_u, tile_v, 16, 16);
             }
         }
 

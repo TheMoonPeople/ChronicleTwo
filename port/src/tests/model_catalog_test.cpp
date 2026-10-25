@@ -1698,6 +1698,28 @@ TEST_F(NativeModel, BuildsCollisionHierarchyAndGroundAttributesFromNativeGeometr
     EXPECT_EQ(collision->poly[0].ignore_mask, 1);
 }
 
+TEST_F(NativeModel, CollisionOverlayKeepsUnclampedGroundAttributes) {
+    game["meshes"][0]["materials"][0]["diffuse"] = {10, 20, 1.4285714, -11};
+    gltf["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"] = {1, 1, 1, 0};
+    Write(directory / "data/models/model.gltf", gltf);
+    std::filesystem::create_directories(directory / "datapacks/test/models");
+    Write(directory / "datapacks/datapacks.json", {
+                                                      {"schema_version", 1       },
+                                                      {"load_order",     {"test"}}
+    });
+    Write(directory / "datapacks/test/models/model.gltf", gltf);
+    datapacks::Load(directory / "data");
+    auto *frame = LoadCollisionModel("models/model.gltf", &memory);
+    ASSERT_NE(frame, nullptr);
+    ASSERT_NE(frame->collision, nullptr);
+    auto *collision = static_cast<CCollisionMDT *>(frame->collision);
+    ASSERT_GE(collision->poly_count, 1);
+    EXPECT_EQ(collision->poly[0].ground_kind, 7);
+    EXPECT_EQ(collision->poly[0].foot_sound, 14);
+    EXPECT_EQ(collision->poly[0].area_kind, COL_AREA_WATER);
+    EXPECT_EQ(collision->poly[0].ignore_mask, 12);
+}
+
 TEST_F(NativeModel, TreasureBoxesSelectCollisionSceneFromCompleteGltfBundle) {
     auto        standard = gltf;
     const float half = std::sqrt(.5f);

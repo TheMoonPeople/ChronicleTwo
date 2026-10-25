@@ -63,6 +63,9 @@
 #include "userdata.hpp"
 #include "vlgr_info.hpp"
 #include "rea_respawn.hpp"
+#include "rea_map_rotation.hpp"
+#include "dng_main.hpp"
+#include "savedata.hpp"
 
 int PortVSyncCallBack(int unused) asm("MainLoop_VSyncCallBack");
 
@@ -549,6 +552,10 @@ PORT_OVERRIDE void MainLoop() {
             ReaRoguelikePad();
             ReaRespawnTick();
             ReaPickupRescueTick();
+            if (DngSaveData != nullptr && ReaMapRotationOn()) {
+                SV_CONFIG_OPTION *rea_cfg = DngSaveData->GetConfig();
+                if (rea_cfg != nullptr) rea_cfg->map = ReaMapConfigFix(rea_cfg->map);
+            }
             PadCtrl.Update(&GamePad__2);
             PortStepQuickChangeEffect();
             PortDrawQuickChangeBanner();

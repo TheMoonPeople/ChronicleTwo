@@ -3,6 +3,7 @@
 #include <format>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "font.hpp"
 #include "mainloop.hpp"
@@ -70,11 +71,52 @@ void Backdrop() {
     Fill(48, 386, 420, 60, 18, 17, 16);
 }
 
+// REA 0.0.0.26: help text word-wraps (explicit \n still breaks) instead of ending in "...". The font shrinks
+// from 14 until every line fits between the box top and the shortcut line, so no description is cut.
+std::vector<std::string> WrapHelp(const std::string &help, int size, int width) {
+    CFont font;
+    font.SetDrawSize(size, size + 4);
+    font.SetClearance(size, size + 5);
+    std::vector<std::string> lines;
+    size_t start = 0;
+    while (start <= help.size()) {
+        size_t end = help.find('\n', start);
+        if (end == std::string::npos) end = help.size();
+        const std::string para = help.substr(start, end - start);
+        std::string line;
+        size_t i = 0;
+        while (i <= para.size()) {
+            size_t sp = para.find(' ', i);
+            if (sp == std::string::npos) sp = para.size();
+            std::string word = para.substr(i, sp - i);
+            std::string trial = line.empty() ? word : line + " " + word;
+            int w = 0, h = 0;
+            font.CalcDrawWH(trial.data(), &w, &h);
+            if (w > width && !line.empty()) {
+                lines.push_back(line);
+                line = word;
+            } else {
+                line = trial;
+            }
+            i = sp + 1;
+        }
+        lines.push_back(line);
+        start = end + 1;
+    }
+    return lines;
+}
+
 void Help(const std::string &help) {
-    auto split = help.find('\n');
-    Text(help.substr(0, split), 53, 389, 404, false, 14);
-    if (split != std::string::npos) {
-        Text(help.substr(split + 1), 53, 410, 404, false, 14);
+    constexpr int kTop = 389, kBottom = 431, kWidth = 404;
+    for (int size = 14;; --size) {
+        const int step = size + 7 - (size < 12 ? 2 : 0) - (size < 10 ? 1 : 0);
+        auto lines = WrapHelp(help, size, kWidth);
+        if (static_cast<int>(lines.size()) * step <= kBottom - kTop + (step - size) || size <= 7) {
+            for (size_t i = 0; i < lines.size(); ++i) {
+                Text(lines[i], 53, kTop + static_cast<int>(i) * step, kWidth + 40, false, size);
+            }
+            return;
+        }
     }
 }
 
