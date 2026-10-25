@@ -1,5 +1,6 @@
 #include "rea_packs.hpp"
 
+#include <random>
 #include <system_error>
 
 #include "platform/config.hpp"
@@ -31,6 +32,16 @@ std::filesystem::path ExecutableDirectory() {
 
 } // namespace
 
+std::pair<int, int> ReaHatShoeShuffle() {
+    static const std::pair<int, int> pick = [] {
+        std::random_device               device;
+        std::uniform_int_distribution<> three(0, 2);
+        const int                        hat = three(device);
+        return std::pair<int, int>{hat, three(device)};
+    }();
+    return pick;
+}
+
 std::vector<std::filesystem::path> ReaPackNames() {
     std::vector<std::filesystem::path> names;
     const Config &config = ConfigGet();
@@ -39,6 +50,15 @@ std::vector<std::filesystem::path> ReaPackNames() {
     if (!g_rea_force_retail && config.rea_mod) {
         names.emplace_back("logo_colors");
         names.emplace_back("max_outfit_C");
+        // 0.0.0.29: Max's hat and boots shuffle at each start-up. Hat: black (pack 0), white, or green/purple;
+        // boots: black (pack 0), green or purple. The overlays only replace the hat or boot texture pages.
+        const auto [hat, shoe] = ReaHatShoeShuffle();
+        if (hat > 0) {
+            names.emplace_back("max_hat_" + std::to_string(hat));
+        }
+        if (shoe > 0) {
+            names.emplace_back("max_shoe_" + std::to_string(shoe));
+        }
     }
     if (ReaMod(&Config::rea_sewer_nowalls)) {
         names.emplace_back("sewer_nowalls");

@@ -31,6 +31,8 @@ struct State {
     std::array<int, kPages> first{};
     int                     binding = -1;
     bool                    save_failed = false;
+    int                     choice = -1;     /**< 0.0.0.29: focused choice button on the row, -1 = its value. */
+    bool                    dragging = false; /**< 0.0.0.29: the scrollbar slider is held. */
 };
 
 enum class HitKind {
@@ -41,7 +43,9 @@ enum class HitKind {
     Previous,
     Next,
     Back,
-    ResetBinding
+    ResetBinding,
+    Choice,   /**< index = row, direction = button. */
+    Scrollbar
 };
 
 struct Hit {
@@ -93,6 +97,20 @@ void MoveRow(State &state, int direction);
 // The page step for one press: +1 for RT/R2 or PageDown, -1 for LT/L2 or PageUp, 0 for none or both.
 int PageDirection(std::uint16_t pressed, int key_page);
 void NavigatePointer(State &state, Point point, bool moved, float wheel);
+// 0.0.0.29: scrolls the list so first is the top row, keeping the selected row on screen.
+void ScrollTo(State &state, int first);
+// First visible row for a slider dragged to y on a track [top, top + height) of a count-row list.
+int  ScrollFromTrack(float y, float top, float height, int count);
+// Choice button under page x on a row with count buttons, or -1.
+int  ChoiceAt(float x, int count);
+// Button i of count: left x and width, inside the value column.
+void ChoiceBox(int index, int count, int &x, int &w);
+// The focused choice button of the current row (its value when none is focused).
+int  FocusedChoice(const State &state);
+// The scrollbar track in retail menu coordinates (scrlbase + manualbarwh; a fallback without forms).
+gfx::LogicalRect ScrollTrack();
+// 0.0.0.29: the PC SETTINGS entry holds the retail cursor (Up from the first retail row).
+extern bool g_entry_focus;
 
 // Raw held-button repeat is independent of the retail menu's repeat bookkeeping.
 class Repeat {

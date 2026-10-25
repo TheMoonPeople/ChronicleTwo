@@ -237,7 +237,8 @@ TEST(PcOptions, HitTestingUsesVisibleRowsAndHasNoDeadRowsOrOutOfBoundsHits) {
     state.open = true;
     EXPECT_EQ(options::HitTest(state, 82, 91).index, 0);
     EXPECT_EQ(options::HitTest(state, 370, 100).index, options::kBindingsPage);
-    EXPECT_EQ(options::HitTest(state, 288, 120).direction, -1);
+    EXPECT_EQ(options::HitTest(state, 288, 120).kind, options::HitKind::Choice);
+    EXPECT_EQ(options::HitTest(state, 288, 120).direction, 0);
     EXPECT_EQ(options::HitTest(state, 420, 120).direction, 1);
     EXPECT_EQ(options::HitTest(state, 440, 120).kind, options::HitKind::None);
     EXPECT_EQ(options::HitTest(state, 84, 352).kind, options::HitKind::Back);
@@ -647,4 +648,48 @@ TEST(PcOptions, RetailValuesSayOriginalAndTopValuesSayUltimate) {
     const auto &volume = Find("audio.master_volume");
     EXPECT_FALSE(ends(volume.value(config), " (Ultimate)"));
     EXPECT_FALSE(ends(volume.value(config), " (Original)"));
+}
+
+TEST(PcOptions, TwoAndThreeValueRowsGetChoiceButtons) {
+    const auto &interp = Find("video.interpolation");
+    ASSERT_EQ(options::ChoiceCount(interp), 2);
+    EXPECT_EQ(interp.choices[0], "Off");
+    EXPECT_EQ(interp.choices[1], "On");
+    Config config = ConfigGet();
+    config.interpolation = false;
+    EXPECT_TRUE(options::ChooseRow(interp, config, 1));
+    EXPECT_EQ(interp.choice(config), 1);
+    EXPECT_FALSE(options::ChooseRow(interp, config, 1));
+    EXPECT_FALSE(options::ChooseRow(interp, config, 2));
+    EXPECT_EQ(options::ChoiceCount(Find("video.present_mode")), 3);
+    EXPECT_EQ(options::ChoiceCount(Find("video.width")), 0); // many values keep the arrows
+}
+
+TEST(PcOptions, ChoiceButtonsSplitTheValueColumn) {
+    EXPECT_EQ(options::ChoiceAt(options::kValueX + 1, 2), 0);
+    EXPECT_EQ(options::ChoiceAt(options::kRight - 1, 2), 1);
+    EXPECT_EQ(options::ChoiceAt(options::kValueX - 1, 3), -1);
+    int x0 = 0, w0 = 0, x2 = 0, w2 = 0;
+    options::ChoiceBox(0, 3, x0, w0);
+    options::ChoiceBox(2, 3, x2, w2);
+    EXPECT_EQ(x0, options::kValueX);
+    EXPECT_LE(x2 + w2, options::kRight);
+}
+
+TEST(PcOptions, ScrollbarDragMapsTheTrackToTheList) {
+    EXPECT_EQ(options::ScrollFromTrack(250, 100, 200, 8), 0); // nothing to scroll
+    EXPECT_EQ(options::ScrollFromTrack(100, 100, 200, 16), 0);
+    EXPECT_EQ(options::ScrollFromTrack(300, 100, 200, 16), 8);
+    EXPECT_EQ(options::ScrollFromTrack(200, 100, 200, 16), 4);
+    EXPECT_EQ(options::ScrollFromTrack(-50, 100, 200, 16), 0);
+    EXPECT_EQ(options::ScrollFromTrack(999, 100, 200, 16), 8);
+    options::State state;
+    state.open = true;
+    const int count = static_cast<int>(options::Pages()[0].rows.size());
+    options::ScrollTo(state, 1000);
+    EXPECT_EQ(state.first[0], std::max(0, count - options::kVisibleRows));
+    EXPECT_GE(state.row[0], state.first[0]);
+    options::ScrollTo(state, -5);
+    EXPECT_EQ(state.first[0], 0);
+    EXPECT_LT(state.row[0], options::kVisibleRows);
 }

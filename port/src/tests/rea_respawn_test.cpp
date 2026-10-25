@@ -37,7 +37,7 @@ TEST(ReaRespawn, EveryClassHasDistinctIcon) {
     const ReaMobClass all[] = {ReaMobClass::Elite, ReaMobClass::Legendary, ReaMobClass::Berserker, ReaMobClass::Cluster,
                                ReaMobClass::NestingDoll, ReaMobClass::Epic, ReaMobClass::Spectral};
     for (const auto a : all) {
-        EXPECT_EQ(std::strlen(ReaMobClassIcon(a)), 2u);
+        EXPECT_EQ(std::strlen(ReaMobClassIcon(a)), ReaAsciiIcons() ? 1u : 2u);
         for (const auto b : all) {
             if (a != b) {
                 EXPECT_STRNE(ReaMobClassIcon(a), ReaMobClassIcon(b));
@@ -87,9 +87,18 @@ TEST(ReaPacks, LogoAndBlackWhiteOutfitAreAlwaysOn) {
     ReaModTestScope scope;
     ASSERT_TRUE(ConfigGet().rea_mod);
     const auto names = ReaPackNames();
-    ASSERT_EQ(names.size(), ConfigGet().rea_sewer_nowalls ? 3u : 2u);
+    const auto [hat, shoe] = ReaHatShoeShuffle();
+    const std::size_t overlays = (hat > 0 ? 1u : 0u) + (shoe > 0 ? 1u : 0u);
+    ASSERT_EQ(names.size(), (ConfigGet().rea_sewer_nowalls ? 3u : 2u) + overlays);
     EXPECT_EQ(names[0], "logo_colors");
-    EXPECT_EQ(names[1], "max_outfit_C"); if (names.size() > 2) { EXPECT_EQ(names[2], "sewer_nowalls"); }
+    EXPECT_EQ(names[1], "max_outfit_C");
+    std::size_t at = 2;
+    if (hat > 0) { EXPECT_EQ(names[at++], "max_hat_" + std::to_string(hat)); }
+    if (shoe > 0) { EXPECT_EQ(names[at++], "max_shoe_" + std::to_string(shoe)); }
+    if (ConfigGet().rea_sewer_nowalls) { EXPECT_EQ(names[at], "sewer_nowalls"); }
+    // The shuffle is fixed for the whole run.
+    EXPECT_EQ(ReaHatShoeShuffle(), std::make_pair(hat, shoe));
+    EXPECT_GE(hat, 0); EXPECT_LE(hat, 2); EXPECT_GE(shoe, 0); EXPECT_LE(shoe, 2);
 }
 
 TEST(ReaRespawn, EffectBaseOutsideMonsterStackIsStale) {
@@ -100,4 +109,22 @@ TEST(ReaRespawn, EffectBaseOutsideMonsterStackIsStale) {
     EXPECT_FALSE(ReaEffectBaseValid(stack + 16, -1, stack, 4, 10));     // garbage base_no (the 0.0.0.23 crash)
     EXPECT_FALSE(ReaEffectBaseValid(stack + 16, 10, stack, 4, 10));
     EXPECT_FALSE(ReaEffectBaseValid(nullptr, 5, stack, 4, 10));
+}
+
+TEST(ReaRespawn, AsciiIconsAreDistinctPrintableMarks) {
+    const bool was = ReaAsciiIconsOverride();
+    ReaAsciiIconsOverride() = true;
+    const ReaMobClass all[] = {ReaMobClass::Elite, ReaMobClass::Legendary, ReaMobClass::Berserker, ReaMobClass::Cluster,
+                               ReaMobClass::NestingDoll, ReaMobClass::Epic, ReaMobClass::Spectral};
+    for (auto a : all) {
+        const char *icon = ReaMobClassIcon(a);
+        ASSERT_EQ(std::strlen(icon), 1u);
+        EXPECT_TRUE(icon[0] > 0x20 && icon[0] < 0x7F);
+        for (auto b : all) {
+            if (a != b) {
+                EXPECT_STRNE(icon, ReaMobClassIcon(b));
+            }
+        }
+    }
+    ReaAsciiIconsOverride() = was;
 }

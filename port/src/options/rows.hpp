@@ -18,6 +18,10 @@ struct Row {
     std::function<void(Config &, int)>         step;
     std::string                                action;
     bool                                       pad = false; /**< Selects the action's controller binding. */
+    // 0.0.0.29: rows with two or three values show retail-style side-by-side buttons (ON|OFF, 1|2|3).
+    std::vector<std::string>                   choices;
+    std::function<int(const Config &)>         choice; /**< Index of the current value in choices, or -1. */
+    std::function<void(Config &, int)>         choose; /**< Sets the value at an index of choices. */
 };
 
 struct Page {
@@ -27,6 +31,10 @@ struct Page {
 
 std::span<const Page> Pages();
 bool                  StepRow(const Row &row, Config &config, int direction);
+// 0.0.0.29: number of side-by-side choice buttons (0 for a many-valued or action row).
+int                   ChoiceCount(const Row &row);
+// Sets choice index; false when out of range or unchanged.
+bool                  ChooseRow(const Row &row, Config &config, int index);
 bool                  SetBinding(Config &config, std::string_view action, std::string_view key);
 void                  ResetBinding(Config &config, std::string_view action);
 /**

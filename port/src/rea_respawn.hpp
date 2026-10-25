@@ -59,6 +59,9 @@ int ReaMobClassAttackPercent(ReaMobClass mob_class);
 int ReaNestingChancePercent(int gen);
 // 0.0.0.25: Shift-JIS icon bytes shown before a class monster's name ("" for None).
 const char *ReaMobClassIcon(ReaMobClass mob_class);
+// 0.0.0.29: true when the icons are ASCII (any non-Japanese language, or the test override).
+bool        ReaAsciiIcons();
+bool       &ReaAsciiIconsOverride();
 // 0.0.0.25: rainbow minimap colour for class monsters; phase advances one step a frame, returns 0xRRGGBB.
 unsigned ReaRainbowRgb(int phase);
 

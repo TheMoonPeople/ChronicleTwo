@@ -29,6 +29,7 @@ extern CMenuOption *PortMenuOption asm("MenuOption_Current");
 namespace options {
 
 State g_screen;
+bool  g_entry_focus = false;
 
 namespace {
 
@@ -86,6 +87,52 @@ void Change(int direction) {
     }
 }
 
+// 0.0.0.29: Left/Right move the focus between a row's choice buttons; confirm or a click picks one.
+void MoveChoice(int direction) {
+    const int count = ChoiceCount(CurrentRow());
+    const int next = std::clamp(FocusedChoice(g_screen) + direction, 0, count - 1);
+    if (next != FocusedChoice(g_screen)) {
+        g_screen.choice = next;
+        MenuSePlay(SYSTEM_SE_CURSOR);
+    }
+}
+
+void Choose(int index) {
+    Config config = ConfigGet();
+    g_screen.choice = index;
+    if (ChooseRow(CurrentRow(), config, index)) {
+        Save(config);
+    }
+    MenuSePlay(SYSTEM_SE_DECIDE);
+}
+
+// The raw pointer in retail menu coordinates (the scrollbar is retail's own, unscaled).
+bool OnTrack(float x, float y) {
+    const auto t = ScrollTrack();
+    return x >= t.x - 6 && x < t.x + t.w + 6 && y >= t.y - 4 && y < t.y + t.h + 4;
+}
+
+void Drag(float y) {
+    const auto t = ScrollTrack();
+    ScrollTo(g_screen, ScrollFromTrack(y, t.y, t.h, static_cast<int>(Pages()[g_screen.page].rows.size())));
+}
+
+// Right stick up/down scrolls the list, faster the further it is pushed.
+void StickScroll() {
+    static float carry = 0;
+    const float  ry = GamePad__2.GetRYf();
+    if (std::fabs(ry) < 0.35f) {
+        carry = 0;
+        return;
+    }
+    carry += ry * 0.25f;
+    while (std::fabs(carry) >= 1.0f) {
+        const int step = carry > 0 ? 1 : -1;
+        carry -= static_cast<float>(step);
+        ScrollTo(g_screen, g_screen.first[g_screen.page] + step);
+    }
+}
+
 void BeginBinding() {
     g_screen.binding = g_screen.row[g_screen.page];
     g_capture_frames = 0;
@@ -125,6 +172,10 @@ void Activate(const Hit &hit) {
             break;
         case HitKind::Next:
             SelectPage(g_screen, g_screen.page + 1);
+            break;
+        case HitKind::Choice:
+            g_screen.row[g_screen.page] = hit.index;
+            Choose(hit.direction);
             break;
         case HitKind::Row:
             g_screen.row[g_screen.page] = hit.index;
@@ -172,6 +223,7 @@ void Track(bool on) {
     g_drain = false;
     g_wait_source.clear();
     g_screen = {};
+    g_entry_focus = false;
     g_pointing = false;
     const auto &sample = MenuMouseTake();
     g_pointer_x = sample.x;
@@ -257,6 +309,32 @@ bool Run() {
             Open();
             return true;
         }
+        // 0.0.0.29: PC SETTINGS is a row above retail's first option. Up from the first row moves the
+        // retail cursor onto it; Down hands it back; confirm opens the page; cancel still leaves Options.
+        if (g_entry_focus) {
+            if (pressed & cancel) {
+                g_entry_focus = false;
+                if (PortMenuOption) PortMenuOption->cursor_jump = true;
+                return false;
+            }
+            if (pressed & confirm) {
+                Open();
+                return true;
+            }
+            if (pressed & PAD_DOWN) {
+                g_entry_focus = false;
+                if (PortMenuOption) PortMenuOption->cursor_jump = true;
+                MenuSePlay(SYSTEM_SE_CURSOR);
+            }
+            if (!(pressed_mouse & kMouseLeft)) {
+                return true;
+            }
+        } else if ((pressed & PAD_UP) && PortMenuOption && PortMenuOption->select == 0 &&
+                   PortMenuOption->top == 0) {
+            g_entry_focus = true;
+            MenuSePlay(SYSTEM_SE_CURSOR);
+            return true;
+        }
     } else if (pressed != 0 || KeyPage() != 0) {
         g_pointing = false;
         if (pressed & cancel) {
@@ -276,12 +354,14 @@ bool Run() {
         } else if (pressed & PAD_DOWN) {
             MoveRow(g_screen, 1);
         } else if (pressed & PAD_LEFT) {
-            Change(-1);
+            ChoiceCount(CurrentRow()) > 0 ? MoveChoice(-1) : Change(-1);
         } else if (pressed & PAD_RIGHT) {
-            Change(1);
+            ChoiceCount(CurrentRow()) > 0 ? MoveChoice(1) : Change(1);
         } else if (pressed & confirm) {
             if (!CurrentRow().action.empty()) {
                 BeginBinding();
+            } else if (ChoiceCount(CurrentRow()) > 0) {
+                Choose(FocusedChoice(g_screen));
             } else {
                 Change(1);
             }
@@ -289,10 +369,30 @@ bool Run() {
             Activate({.kind = HitKind::ResetBinding});
         }
     }
+    if (g_screen.open) {
+        StickScroll();
+        // 0.0.0.29: the retail slider drags; a click on its track jumps there.
+        if (!(mouse.buttons & kMouseLeft)) {
+            g_screen.dragging = false;
+        } else if (g_screen.dragging) {
+            Drag(g_pointer_y);
+        }
+        if ((pressed_mouse & kMouseLeft) && g_pointing && OnTrack(g_pointer_x, g_pointer_y)) {
+            g_screen.dragging = true;
+            Drag(g_pointer_y);
+            return true;
+        }
+        if (g_screen.dragging) {
+            return true;
+        }
+    }
     const auto point = PointerPosition();
     const Hit  hit = HitTest(g_screen, point.x, point.y);
     NavigatePointer(g_screen, point, mouse.dx != 0 || mouse.dy != 0, mouse.wheel);
     if (pressed_mouse & kMouseLeft) {
+        if (hit.kind == HitKind::Entry) {
+            g_entry_focus = false;
+        }
         Activate(hit);
         if (g_screen.open) {
             return true;
@@ -376,6 +476,14 @@ Hit HitTest(const State &state, float x, float y) {
     if (Inside(x, y, kLeft, kRowY, kRight, kRowY + kVisibleRows * kRowStep)) {
         int row = state.first[state.page] + static_cast<int>(y - kRowY) / kRowStep;
         if (std::cmp_less(row, Pages()[state.page].rows.size())) {
+            const int count = ChoiceCount(Pages()[state.page].rows[row]);
+            if (count > 0) {
+                const int button = ChoiceAt(x, count);
+                if (button < 0) {
+                    return {.kind = HitKind::Row, .index = row, .direction = 0};
+                }
+                return {.kind = HitKind::Choice, .index = row, .direction = button};
+            }
             return {.kind = HitKind::Row, .index = row, .direction = x < kValueX + 65 ? -1 : 1};
         }
     }
@@ -398,9 +506,80 @@ int PageDirection(std::uint16_t pressed, int key_page) {
     return page > 0 ? 1 : page < 0 ? -1 : 0;
 }
 
+void ScrollTo(State &state, int first) {
+    const int count = static_cast<int>(Pages()[state.page].rows.size());
+    int      &top = state.first[state.page];
+    top = std::clamp(first, 0, std::max(0, count - kVisibleRows));
+    int &row = state.row[state.page];
+    const int kept = std::clamp(row, top, std::min(count - 1, top + kVisibleRows - 1));
+    if (kept != row) {
+        row = kept;
+        state.choice = -1;
+    }
+}
+
+int ScrollFromTrack(float y, float top, float height, int count) {
+    const int travel = count - kVisibleRows;
+    if (travel <= 0 || height <= 0) {
+        return 0;
+    }
+    // The slider is shown/count of the track; its centre follows the pointer.
+    const float slider = height * kVisibleRows / count;
+    const float t = std::clamp((y - top - slider / 2) / std::max(1.0f, height - slider), 0.0f, 1.0f);
+    return static_cast<int>(std::lround(t * travel));
+}
+
+void ChoiceBox(int index, int count, int &x, int &w) {
+    constexpr int kGap = 4;
+    w = (kRight - kValueX - (count - 1) * kGap) / std::max(1, count);
+    x = kValueX + index * (w + kGap);
+}
+
+int ChoiceAt(float x, int count) {
+    for (int i = 0; i < count; ++i) {
+        int left = 0;
+        int w = 0;
+        ChoiceBox(i, count, left, w);
+        if (x >= left && x < left + w) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int FocusedChoice(const State &state) {
+    const auto &row = Pages()[state.page].rows[state.row[state.page]];
+    const int   count = ChoiceCount(row);
+    if (count == 0) {
+        return -1;
+    }
+    if (state.choice >= 0 && state.choice < count) {
+        return state.choice;
+    }
+    return std::max(0, row.choice(ConfigGet()));
+}
+
+gfx::LogicalRect ScrollTrack() {
+    if (MenuPosData) {
+        if (auto *form = MenuPosData->GetFormInfo(const_cast<char *>("op_bg"))) {
+            int x = 0, y = 0, w = 0, h = 0;
+            form->GetPutPosXY(const_cast<char *>("scrlbase"), x, y);
+            MenuPosData->GetEtcTblValue(const_cast<char *>("manualbarwh"), w, h);
+            if (w > 0 && h > 0) {
+                return {.x = static_cast<float>(x), .y = static_cast<float>(y), .w = static_cast<float>(w),
+                        .h = static_cast<float>(h)};
+            }
+        }
+    }
+    return {.x = 446, .y = 98, .w = 5, .h = 225};
+}
+
 void MoveRow(State &state, int direction) {
     const int count = static_cast<int>(Pages()[state.page].rows.size());
     int      &row = state.row[state.page];
+    if (direction != 0) {
+        state.choice = -1;
+    }
     row = std::clamp(row + direction, 0, count - 1);
     int &first = state.first[state.page];
     first = std::clamp(first, std::max(0, row - kVisibleRows + 1), row);
@@ -411,8 +590,14 @@ void NavigatePointer(State &state, Point point, bool moved, float wheel) {
         return;
     }
     const auto hit = HitTest(state, point.x, point.y);
-    if (moved && hit.kind == HitKind::Row) {
+    if (moved && (hit.kind == HitKind::Row || hit.kind == HitKind::Choice)) {
+        if (state.row[state.page] != hit.index) {
+            state.choice = -1;
+        }
         state.row[state.page] = hit.index;
+        if (hit.kind == HitKind::Choice) {
+            state.choice = hit.direction;
+        }
     }
     if (wheel != 0) {
         MoveRow(state, wheel > 0 ? -1 : 1);
@@ -449,6 +634,14 @@ PORT_OVERRIDE int MenuOptionKey() {
     const bool ready = PortMenuOption->mode == MENU_ASK_MODE_NONE && GetMenuMainFrameEndFlag() != 0;
     options::Track(ready);
     if (ready && options::Run()) {
+        if (options::g_entry_focus && !options::g_screen.open && MenuCommonInfo) {
+            // 0.0.0.29: the retail cursor frame (the blue dashed waku) sits on PC SETTINGS, as retail
+            // places it on an option button (button position - (2, 3)).
+            int position[2] = {284 - 2, 51 - 3};
+            int velocity[2] = {-48, 0};
+            MenuCommonInfo->SetWakuWH(0, 164, 31);
+            MenuCommonInfo->MenuPosStep(position, velocity);
+        }
         return 0;
     }
     const int finished = PortMenuOption->KeyStep();
@@ -459,7 +652,41 @@ PORT_OVERRIDE int MenuOptionKey() {
 }
 
 PORT_OVERRIDE void MenuOptionDraw() {
+    // 0.0.0.29: on the PC page the retail scroll slider (op_bg bar0/bar1/bar2, the tan slider in its gold
+    // frame) is laid out for this page's rows, then put back for retail's own list.
+    MENUFORMPARTS_TYPE *bar[3] = {};
+    float               saved[3][2] = {};
+    const bool          pc_bar = options::g_screen.open && PortMenuOption->mode == MENU_ASK_MODE_NONE;
+    if (pc_bar) {
+        if (auto *bg = MenuPosData->GetFormInfo(const_cast<char *>("op_bg"))) {
+            bar[0] = bg->GetPartInfo(const_cast<char *>("bar0"));
+            bar[1] = bg->GetPartInfo(const_cast<char *>("bar1"));
+            bar[2] = bg->GetPartInfo(const_cast<char *>("bar2"));
+            if (bar[0] && bar[1] && bar[2]) {
+                for (int i = 0; i < 3; ++i) {
+                    saved[i][0] = bar[i]->y;
+                    saved[i][1] = bar[i]->h;
+                }
+                int pos[2] = {};
+                int range[2] = {};
+                bg->GetPutPosXY(const_cast<char *>("scrlbase"), pos[0], pos[1]);
+                MenuPosData->GetEtcTblValue(const_cast<char *>("manualbarwh"), range[0], range[1]);
+                const auto &page = options::Pages()[options::g_screen.page];
+                const float count = static_cast<float>(std::max<std::size_t>(page.rows.size(), 1));
+                LocalFunc_AdjustScrlBar(bar, pos, range, options::g_screen.first[options::g_screen.page], count,
+                                        std::min<float>(options::kVisibleRows, count), 1);
+            } else {
+                bar[0] = nullptr;
+            }
+        }
+    }
     MenuPosData->FormDraw();
+    if (bar[0]) {
+        for (int i = 0; i < 3; ++i) {
+            bar[i]->y = saved[i][0];
+            bar[i]->h = saved[i][1];
+        }
+    }
     if (PortMenuOption->mode == MENU_ASK_MODE_NONE) {
         options::Draw();
     }

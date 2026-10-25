@@ -13,6 +13,7 @@
 #include "dng_main.hpp"
 #include "effscript.hpp"
 #include "log/log.hpp"
+#include "mainloop.hpp"
 #include "mainloop_port.hpp"
 #include "mg_math.hpp"
 #include "monster.hpp"
@@ -371,7 +372,7 @@ char *ReaLockOnName(const CActiveMonster *monster, char *name) {
     }
     static std::array<std::array<char, 128>, 8> labels;
     auto &label = labels[static_cast<size_t>(mob_class) % labels.size()];
-    std::snprintf(label.data(), label.size(), "%s\x81\x40%s", ReaMobClassIcon(mob_class), name);
+    std::snprintf(label.data(), label.size(), ReaAsciiIcons() ? "%s %s" : "%s\x81\x40%s", ReaMobClassIcon(mob_class), name);
     return label.data();
 }
 
@@ -443,7 +444,28 @@ int ReaMobClassAttackPercent(ReaMobClass mob_class) {
     }
 }
 
+bool &ReaAsciiIconsOverride() {
+    static bool ascii = false;
+    return ascii;
+}
+
+bool ReaAsciiIcons() { return ReaAsciiIconsOverride() || LanguageCode > 0; }
+
 const char *ReaMobClassIcon(ReaMobClass mob_class) {
+    // 0.0.0.29: the English/European font has no Shift-JIS symbol glyphs (they drew as "?"), so those
+    // languages use plain ASCII marks; Japanese keeps the symbols.
+    if (ReaAsciiIcons()) {
+        switch (mob_class) {
+        case ReaMobClass::Legendary: return "*";
+        case ReaMobClass::Epic: return "+";
+        case ReaMobClass::Elite: return "!";
+        case ReaMobClass::Berserker: return "x";
+        case ReaMobClass::Spectral: return "o";
+        case ReaMobClass::NestingDoll: return "8";
+        case ReaMobClass::Cluster: return ":";
+        default: return "";
+        }
+    }
     switch (mob_class) {
     case ReaMobClass::Legendary: return "\x81\x9A";   // star
     case ReaMobClass::Epic: return "\x81\x9F";        // diamond

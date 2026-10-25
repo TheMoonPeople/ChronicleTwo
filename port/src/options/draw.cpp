@@ -65,6 +65,38 @@ void Plate(int x, int y, int width, int height, bool selected) {
     }
 }
 
+// 0.0.0.29: retail's focus frame colour, a blue dashed outline.
+void Dashed(int x, int y, int w, int h) {
+    constexpr int kOn = 4, kOff = 3, r = 70, g = 120, b = 220;
+    for (int i = 0; i < w; i += kOn + kOff) {
+        Fill(x + i, y, std::min(kOn, w - i), 1, r, g, b);
+        Fill(x + i, y + h - 1, std::min(kOn, w - i), 1, r, g, b);
+    }
+    for (int i = 0; i < h; i += kOn + kOff) {
+        Fill(x, y + i, 1, std::min(kOn, h - i), r, g, b);
+        Fill(x + w - 1, y + i, 1, std::min(kOn, h - i), r, g, b);
+    }
+}
+
+// 0.0.0.29: retail-style option button: the current value lit tan, the others dark.
+void ChoiceButton(const std::string &label, int x, int y, int w, int h, bool current) {
+    if (current) {
+        Fill(x, y, w, h, 124, 100, 60);
+        Fill(x + 1, y + 1, w - 2, h - 2, 98, 76, 42);
+    } else {
+        Fill(x, y, w, h, 40, 36, 30);
+        Fill(x + 1, y + 1, w - 2, h - 2, 24, 22, 19);
+    }
+    CFont font;
+    font.SetDrawSize(14, 18);
+    font.SetClearance(14, 19);
+    int tw = 0;
+    int th = 0;
+    std::string text = label;
+    font.CalcDrawWH(text.data(), &tw, &th);
+    Text(label, x + std::max(2, (w - tw) / 2), y + 1, w - 4, current, 14);
+}
+
 // The page's ground over retail's Options contents.
 void Backdrop() {
     Fill(72, 90, 366, 236, 18, 17, 16);
@@ -137,19 +169,17 @@ void Draw() {
         g_view = page;
     }
     if (!g_screen.open) {
-        Plate(284, 51, 160, 25, hit.kind == HitKind::Entry);
+        Plate(284, 51, 160, 25, hit.kind == HitKind::Entry || g_entry_focus);
+        if (hit.kind == HitKind::Entry) {
+            Dashed(282, 49, 164, 29);
+        }
         Text(ButtonName("select", config) + ": PC SETTINGS", 291, 54, 147, true, 13);
     } else {
         Backdrop();
-        // The original scrollbar remains a useful track, with this page's own thumb and count.
-        Fill(446, 98, 5, 225, 16, 13, 9);
+        // 0.0.0.29: the scrollbar is retail's own slider sprites, laid out in MenuOptionDraw.
         const auto &page = Pages()[g_screen.page];
         const int   count = static_cast<int>(page.rows.size());
         const int   first = g_screen.first[g_screen.page];
-        const int   shown = std::min(kVisibleRows, count);
-        const int   thumb_h = 221 * shown / count;
-        const int   thumb_y = 100 + (count > shown ? (221 - thumb_h) * first / (count - shown) : 0);
-        Fill(447, thumb_y, 3, thumb_h, 95, 67, 35);
         Text("PC SETTINGS", 83, 55, 190, true, 18);
         Text(std::format("{} / {}", g_screen.page + 1, Pages().size()), 385, 56, 60, false, 14);
         for (int p = 0; p < kPages; ++p) {
@@ -167,6 +197,22 @@ void Draw() {
                 Text(">", kLeft - 5, y + 1, 12, true, 14);
             }
             Text(item.label, kLeft + 8, y + 1, kValueX - kLeft - 18, false, 15);
+            const int buttons = g_screen.binding == row ? 0 : ChoiceCount(item);
+            if (buttons > 0) {
+                const int current = item.choice(config);
+                const int focus = selected ? FocusedChoice(g_screen) : -1;
+                for (int i = 0; i < buttons; ++i) {
+                    int bx = 0;
+                    int bw = 0;
+                    ChoiceBox(i, buttons, bx, bw);
+                    ChoiceButton(item.choices[i], bx, y + 1, bw, 21, i == current);
+                    const bool hovered = hit.kind == HitKind::Choice && hit.index == row && hit.direction == i;
+                    if (i == focus || hovered) {
+                        Dashed(bx - 1, y, bw + 2, 23);
+                    }
+                }
+                continue;
+            }
             Plate(kValueX, y + 1, kRight - kValueX, 21, selected);
             std::string value;
             if (g_screen.binding == row) {
@@ -201,7 +247,7 @@ void Draw() {
         }
         const auto *const confirm = LanguageCode > 0 ? "cross" : "circle";
         const auto *const cancel = LanguageCode > 0 ? "circle" : "cross";
-        const std::string shortcuts = g_screen.binding >= 0 ? "Escape: Cancel capture" : ButtonName("l1", config) + "/" + ButtonName("r1", config) + ": Tab   " + ButtonName("l2", config) + "/" + ButtonName("r2", config) + ": Scroll page   " + ButtonName(confirm, config) + ": Change   " + ButtonName(cancel, config) + ": Back";
+        const std::string shortcuts = g_screen.binding >= 0 ? "Escape: Cancel capture" : ButtonName("l1", config) + "/" + ButtonName("r1", config) + ": Tab   " + ButtonName("l2", config) + "/" + ButtonName("r2", config) + ": Scroll page   " + ButtonName(confirm, config) + (ChoiceCount(page.rows[g_screen.row[g_screen.page]]) > 0 ? ": Select   " : ": Change   ") + ButtonName(cancel, config) + ": Back";
         Text(shortcuts, 53, 432, 404, true, 12);
     }
 }

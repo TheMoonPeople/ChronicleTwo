@@ -43,6 +43,11 @@ Row Choice(const char *key, const char *label, const char *help, const std::vect
         const int n = static_cast<int>(names.size());
         c.*Member = static_cast<Value>((static_cast<int>(c.*Member) + direction + n) % n);
     };
+    if (names.size() >= 2 && names.size() <= 3) {
+        row.choices = names;
+        row.choice = [](const Config &c) { return static_cast<int>(c.*Member); };
+        row.choose = [](Config &c, int index) { c.*Member = static_cast<Value>(index); };
+    }
     return row;
 }
 
@@ -85,6 +90,20 @@ Row Number(const char *key, const char *label, const char *help, const std::vect
             }
         }
     };
+    if (values.size() >= 2 && values.size() <= 3) {
+        for (double n : values) {
+            row.choices.push_back(std::format("{:.3g}{}", n * display_scale, suffix));
+        }
+        row.choice = [values](const Config &c) {
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                if (std::abs(c.*Member - values[i]) < 0.00001) {
+                    return static_cast<int>(i);
+                }
+            }
+            return -1;
+        };
+        row.choose = [values](Config &c, int index) { c.*Member = values.at(index); };
+    }
     return row;
 }
 
@@ -401,6 +420,19 @@ bool StepRow(const Row &row, Config &config, int direction) {
     }
     const Config before = config;
     row.step(config, direction > 0 ? 1 : -1);
+    return before != config;
+}
+
+int ChoiceCount(const Row &row) {
+    return row.choose && row.choice && row.action.empty() ? static_cast<int>(row.choices.size()) : 0;
+}
+
+bool ChooseRow(const Row &row, Config &config, int index) {
+    if (index < 0 || index >= ChoiceCount(row)) {
+        return false;
+    }
+    const Config before = config;
+    row.choose(config, index);
     return before != config;
 }
 
