@@ -23,6 +23,10 @@ float ReaRoguelikeDamageScale();
 // Pure helper for tests: picks a choice, returns the confirmation text ("" if already at max).
 const char *ReaRoguelikePick(ReaChoice choice);
 void ReaRoguelikeResetForTest();
+// 0.0.0.28 "Decide later": the level-up menu's last row banks the point; F7 / L1+R1+Select reopens the menu to spend it.
+int  ReaRoguelikeBanked();
+void ReaRoguelikeDecideLaterForTest();
+bool ReaRoguelikeSpendBankedForTest(ReaChoice choice);
 
 // 0.0.0.23b: level-up choices pause the dungeon through the retail pause (PauseStart/PauseLoop) and cannot be
 // dismissed. dng_main asks ReaRoguelikeWantsPause() next to the Start check; PauseLoop draws and reads the menu.

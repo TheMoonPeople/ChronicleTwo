@@ -42,3 +42,17 @@ TEST(ReaRoguelike, ThirdChoiceAttackPowerStacksToDoubleAtTwenty) {
     ReaRoguelikeResetForTest();
     EXPECT_NEAR(ReaRoguelikeDamageScale(), 1.0f, 1e-5f);
 }
+
+TEST(ReaRoguelike, DecideLaterBanksThePointAndSpendingUsesIt) {
+    ReaRoguelikeResetForTest();
+    EXPECT_FALSE(ReaRoguelikeSpendBankedForTest(ReaChoice::ThrowSpeed));
+    ReaRoguelikeDecideLaterForTest();
+    ReaRoguelikeDecideLaterForTest();
+    EXPECT_EQ(ReaRoguelikeBanked(), 2);
+    EXPECT_EQ(ReaRoguelikeLevel(ReaChoice::AttackPower), 0);
+    EXPECT_TRUE(ReaRoguelikeSpendBankedForTest(ReaChoice::AttackPower));
+    EXPECT_EQ(ReaRoguelikeBanked(), 1);
+    EXPECT_EQ(ReaRoguelikeLevel(ReaChoice::AttackPower), 1);
+    ReaRoguelikeResetForTest();
+    EXPECT_EQ(ReaRoguelikeBanked(), 0);
+}

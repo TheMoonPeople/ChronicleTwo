@@ -32,6 +32,7 @@ constexpr int kChoiceCount = static_cast<int>(ReaChoice::Count);
 constexpr int kToastFrames = 300;
 
 int  levels[kChoiceCount] = {};
+int  banked = 0; // 0.0.0.28: level-up points put off with "Decide later"
 bool menu_open = false;
 int  pending = 0;
 int  cursor = 0;
@@ -43,6 +44,9 @@ int  swallowed = 0;
 bool key_previous[SDL_SCANCODE_COUNT] = {};
 
 bool Enabled() { return ReaMod(&Config::rea_mod); }
+
+// Rows: the choices, then "Decide later" (row kChoiceCount).
+constexpr int kRowCount = kChoiceCount + 1;
 
 bool KeyPressed(const bool *keys, SDL_Scancode code) {
     return keys != nullptr && keys[code] && !key_previous[code];
@@ -73,10 +77,26 @@ void Close(const char *why) {
     CT_LOG_INFO(Dungeon, "rea roguelike: menu closed ({})", why);
 }
 
+void DecideLater() {
+    banked++;
+    toast_until = mgPortFrameCount() + kToastFrames;
+    std::snprintf(toast, sizeof toast, "Decided later: %d unspent point%s (F7 or L1+R1+Select)", banked, banked == 1 ? "" : "s");
+    CT_LOG_INFO(Dungeon, "rea roguelike: decide later, {} banked", banked);
+    Close("decide later");
+}
+
 void TryPick(int choice) {
+    if (choice == kChoiceCount) {
+        DecideLater();
+        return;
+    }
+    const bool spending = open_reason == "unspent point";
     const char *text = ReaRoguelikePick(static_cast<ReaChoice>(choice));
     if (text[0] == '\0') {
         return; // maxed: stay open
+    }
+    if (spending && banked > 0) {
+        banked--;
     }
     toast_until = mgPortFrameCount() + kToastFrames;
     Close("picked");
@@ -105,9 +125,25 @@ const char *ReaRoguelikePick(ReaChoice choice) {
 
 void ReaRoguelikeResetForTest() {
     std::fill(std::begin(levels), std::end(levels), 0);
+    banked = 0;
     menu_open = false;
     pending = 0;
     toast_until = -1;
+}
+
+int ReaRoguelikeBanked() { return banked; }
+
+void ReaRoguelikeDecideLaterForTest() { DecideLater(); }
+
+bool ReaRoguelikeSpendBankedForTest(ReaChoice choice) {
+    if (banked <= 0) {
+        return false;
+    }
+    open_reason = "unspent point";
+    menu_open = true;
+    const int before = banked;
+    TryPick(static_cast<int>(choice));
+    return banked == before - 1;
 }
 
 int ReaRoguelikeLevel(ReaChoice choice) { return levels[static_cast<int>(choice)]; }
@@ -182,7 +218,7 @@ void ReaRoguelikePad() {
     const bool chord = (raw & PAD_L1) && (raw & PAD_R1) && (pressed & PAD_SELECT);
     if (!menu_open) {
         if (KeyPressed(keys, SDL_SCANCODE_F7) || chord) {
-            Open(chord ? "debug L1+R1+Select" : "debug F7");
+            Open(banked > 0 ? "unspent point" : (chord ? "debug L1+R1+Select" : "debug F7"));
             swallowed |= raw;
         } else if (pending > 0) {
             pending--;
@@ -190,10 +226,10 @@ void ReaRoguelikePad() {
         }
     } else {
         if ((pressed & PAD_UP) || KeyPressed(keys, SDL_SCANCODE_UP)) {
-            cursor = (cursor + kChoiceCount - 1) % kChoiceCount;
+            cursor = (cursor + kRowCount - 1) % kRowCount;
         }
         if ((pressed & PAD_DOWN) || KeyPressed(keys, SDL_SCANCODE_DOWN)) {
-            cursor = (cursor + 1) % kChoiceCount;
+            cursor = (cursor + 1) % kRowCount;
         }
         if (KeyPressed(keys, SDL_SCANCODE_1)) {
             cursor = 0;
@@ -204,10 +240,13 @@ void ReaRoguelikePad() {
         } else if (KeyPressed(keys, SDL_SCANCODE_3)) {
             cursor = 2;
             TryPick(2);
+        } else if (KeyPressed(keys, SDL_SCANCODE_4)) {
+            cursor = kChoiceCount;
+            TryPick(kChoiceCount);
         } else if ((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN) ||
                    KeyPressed(keys, SDL_SCANCODE_KP_ENTER)) {
             TryPick(cursor);
-        } else if (open_reason.rfind("debug", 0) == 0 && KeyPressed(keys, SDL_SCANCODE_F7)) {
+        } else if ((open_reason.rfind("debug", 0) == 0 || open_reason == "unspent point") && KeyPressed(keys, SDL_SCANCODE_F7)) {
             Close("debug closed"); // a level-up choice cannot be dismissed; only the F7 debug menu closes
         }
         swallowed |= raw;
@@ -241,7 +280,10 @@ void ReaRoguelikeDraw() {
                           maxed ? "MAX" : ("next " + EffectText(i, next)).c_str());
             DrawLine(line, mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(i));
         }
-        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK", mapping, pixel, 40.0f, 270.0f);
+        DrawLine(std::string(cursor == kChoiceCount ? "-" : " ") + " 4. Decide later" +
+                     (banked > 0 ? " (" + std::to_string(banked) + " unspent)" : std::string()),
+                 mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(kChoiceCount));
+        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK", mapping, pixel, 40.0f, 300.0f);
     }
     if (toast_on) {
         DrawLine(std::string("PICKED: ") + toast, mapping, pixel, 40.0f, 120.0f);
