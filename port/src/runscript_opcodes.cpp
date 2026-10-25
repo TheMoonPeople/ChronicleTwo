@@ -29,11 +29,15 @@ void SetStack(RS_STACKDATA *stack, float value) {
 
 } // namespace
 
+// Port-side copy of the retail file-static nowScene, for opcodes overridden outside that file (rea_ranged.cpp).
+CScene *g_port_monster_script_scene = nullptr;
+
 /**
  * Runs a monster program while preserving suspended behavior through unsupported stun requests.
  */
 PORT_OVERRIDE void CMonsterMan::RunScript(int index) {
     PortSetMonsterScriptScene(scene);
+    g_port_monster_script_scene = scene;
     nowMonster = active[index];
     if (nowMonster == nullptr) {
         return;

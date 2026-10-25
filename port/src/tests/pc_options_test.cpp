@@ -88,6 +88,8 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.rea_red_loadbar",
         "game.rea_purple_orbs",
         "game.rea_backfloors",
+        "game.rea_roguelike",
+        "game.rea_aggro_scale",
         "game.monster_cap",
         "game.monster_clip_scale",
         "game.dungeon_fog",

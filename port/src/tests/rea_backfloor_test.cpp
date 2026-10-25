@@ -181,3 +181,46 @@ TEST(ReaBackFloor, RestoreSurvivesTitleModesAndChecksTheMap) {
     EXPECT_EQ(ReaBackFloorStage(), -1);
     ReaBackFloorReset();
 }
+
+TEST(ReaBackFloor, DeathLosesHalfOfEachGainedStackAndGilda) {
+    const ReaItemCounts start = {{10, 2}, {20, 1}};
+    const ReaItemCounts now = {{10, 7}, {20, 1}, {30, 3}, {40, 1}};
+    const ReaItemCounts loss = ReaBackFloorDeathLoss(start, now);
+    ASSERT_EQ(loss.size(), 2u); // item 10 gained 5 -> lose 2, item 30 gained 3 -> lose 1, item 40 gained 1 -> 0
+    EXPECT_EQ(loss[0], (std::pair<int, int>{10, 2}));
+    EXPECT_EQ(loss[1], (std::pair<int, int>{30, 1}));
+    EXPECT_EQ(ReaBackFloorMoneyLoss(1000, 1501), 250);
+    EXPECT_EQ(ReaBackFloorMoneyLoss(1000, 900), 0);
+}
+
+TEST(ReaBackFloor, EveryFiveBackFloorsOpensTheNextMainFloorButNotTheBoss) {
+    EXPECT_FALSE(ReaBackFloorUnlockDue(0));
+    EXPECT_FALSE(ReaBackFloorUnlockDue(4));
+    EXPECT_TRUE(ReaBackFloorUnlockDue(5));
+    EXPECT_TRUE(ReaBackFloorUnlockDue(10));
+    EXPECT_EQ(ReaBackFloorUnlockTarget({1, 1, 0, 0}), 2);
+    EXPECT_EQ(ReaBackFloorUnlockTarget({1, 1, 1, 0}), -1); // last record is the boss floor
+    EXPECT_EQ(ReaBackFloorUnlockTarget({}), -1);
+}
+
+TEST(ReaBackFloor, MonstersComeFromDeeperFloorsButNotTheBoss) {
+    EXPECT_EQ(ReaBackFloorMonsterFloor(3, 0, 7), 3);
+    EXPECT_EQ(ReaBackFloorMonsterFloor(3, 2, 7), 5);
+    EXPECT_EQ(ReaBackFloorMonsterFloor(3, 9, 7), 7);
+    EXPECT_EQ(ReaBackFloorMonsterFloor(8, 2, 7), 8);
+}
+
+TEST(ReaBackFloor, ClearCountsArePerDungeonAndAcrossChains) {
+    ReaBackFloorImportProgress(nullptr);
+    ReaBackFloorTestReached(2);
+    ReaBackFloorTestReached(2);
+    ReaBackFloorTestReached(4);
+    ReaBackFloorReset(); // a new chain keeps the counts
+    ReaBackFloorTestReached(2);
+    EXPECT_EQ(ReaBackFloorClears(2), 3);
+    EXPECT_EQ(ReaBackFloorClears(4), 1);
+    EXPECT_EQ(ReaBackFloorClears(0), 0);
+    EXPECT_TRUE(ReaBackFloorHasSaveState(false));
+    ReaBackFloorImportProgress(nullptr);
+    EXPECT_FALSE(ReaBackFloorHasSaveState(false));
+}

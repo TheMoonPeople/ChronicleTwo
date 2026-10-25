@@ -72,6 +72,9 @@ struct ReaBackFloorSave {
     int depth = 0;   /**< Back-floor level, 1 and up. */
     int origin = -1; /**< Floor the chain started on; the exit returns there. */
     int stage = -1;  /**< Dungeon (stage id) of the chain. */
+    std::array<int, 7> clears{};                    /**< 0.0.0.32: back floors reached, per dungeon. */
+    int ledger_money = -1;                          /**< Gilda as the chain started; -1 for none. */
+    std::vector<std::pair<int, int>> ledger_items;  /**< (item, count) as the chain started. */
 };
 struct SaveDocument {
     SAVEDATA_FORMAT              image{}; /**< Header and save data; the edit data's layout arrays are unused. */

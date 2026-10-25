@@ -309,3 +309,27 @@ TEST(SaveJson, BackFloorChainRoundTrips) {
     ASSERT_EQ(SaveJsonRead(SaveJsonWrite(*document), *read), SaveJsonError::None);
     EXPECT_FALSE(read->rea_backfloor.has_value());
 }
+
+TEST(SaveJson, BackFloorClearsAndLedgerRoundTrip) {
+    auto document = RandomDocument(12);
+    ReaBackFloorSave save{4, 3, 1};
+    save.clears = {0, 7, 0, 0, 2, 0, 0};
+    save.ledger_money = 1234;
+    save.ledger_items = {{81, 3}, {90, 1}};
+    document->rea_backfloor = save;
+    auto read = std::make_unique<SaveDocument>();
+    ASSERT_EQ(SaveJsonRead(SaveJsonWrite(*document), *read), SaveJsonError::None);
+    ASSERT_TRUE(read->rea_backfloor.has_value());
+    EXPECT_EQ(read->rea_backfloor->clears, save.clears);
+    EXPECT_EQ(read->rea_backfloor->ledger_money, 1234);
+    EXPECT_EQ(read->rea_backfloor->ledger_items, save.ledger_items);
+    // Clears alone (a town save) still round-trip, with no chain.
+    ReaBackFloorSave clears_only;
+    clears_only.clears = {1, 0, 0, 0, 0, 0, 0};
+    document->rea_backfloor = clears_only;
+    ASSERT_EQ(SaveJsonRead(SaveJsonWrite(*document), *read), SaveJsonError::None);
+    ASSERT_TRUE(read->rea_backfloor.has_value());
+    EXPECT_EQ(read->rea_backfloor->depth, 0);
+    EXPECT_EQ(read->rea_backfloor->clears[0], 1);
+    EXPECT_EQ(read->rea_backfloor->ledger_money, -1);
+}

@@ -19,6 +19,7 @@
 #include "userdata.hpp"
 #include "rea_mod.hpp"
 #include "rea_roguelike.hpp"
+#include "rea_backfloor.hpp"
 
 namespace {
 
@@ -336,6 +337,8 @@ PORT_OVERRIDE float CBattleCharaInfo::AddAbs(int slot, float amount, int *levele
     if (ReaMod(&Config::rea_abs_3x)) {
         amount *= 3.0f;
     }
+    // game.rea_backfloors 0.0.0.32: 1.5x ABS on back floors.
+    amount *= ReaBackFloorRewardScale();
     ShareTransformationAbs(*this, amount);
     auto *gage = GetNowAccessAbs(slot);
     if (gage == nullptr) {

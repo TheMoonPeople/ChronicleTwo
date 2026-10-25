@@ -96,6 +96,11 @@ std::unique_ptr<SaveDocument> BuildDocument(int program_loop_no, unsigned long l
             document->towns[i] = *town;
         }
     }
+    // REA 0.0.0.32: every save keeps the back-floor clear counts (the chain itself only in a floor-entry save).
+    if (ReaBackFloorHasSaveState(false)) {
+        document->rea_backfloor.emplace();
+        ReaBackFloorExport(*document->rea_backfloor, false);
+    }
     return document;
 }
 } // namespace
@@ -141,8 +146,10 @@ void SaveSlotRecordFloorEntry() {
     // Loading resumes on the floor itself, never on the floor list.
     floor_entry->image.dng_tree_flag = 0;
     // REA mod (PC port) 0.0.0.31: a back floor keeps its chain in the save.
-    if (ReaBackFloorDepth() > 0) {
-        floor_entry->rea_backfloor = ReaBackFloorSave{ReaBackFloorDepth(), ReaBackFloorOrigin(), ReaBackFloorStage()};
+    // 0.0.0.32: also the clear counts and the loot ledger.
+    if (ReaBackFloorHasSaveState(true)) {
+        floor_entry->rea_backfloor.emplace();
+        ReaBackFloorExport(*floor_entry->rea_backfloor, true);
     }
 }
 
@@ -330,9 +337,11 @@ PORT_OVERRIDE int CMemoryCardManager::LoadFromMc(int row) {
     }
     if (image.program_loop_no == LOOP_DUNGEON && document->rea_backfloor) {
         ReaBackFloorRestore(document->rea_backfloor->depth, document->rea_backfloor->origin, document->rea_backfloor->stage);
+        ReaBackFloorRestoreLedger(document->rea_backfloor->ledger_money, document->rea_backfloor->ledger_items);
     } else {
         ReaBackFloorRestore(0, -1, -1);
     }
+    ReaBackFloorImportProgress(document->rea_backfloor ? &*document->rea_backfloor : nullptr);
     if (save->tour.base_day <= 0 && save->GetBitFlag(SAVE_FLAG_FISHING_CONTEST_UNLOCKED)) {
         save->tour.base_day = 7;
     }

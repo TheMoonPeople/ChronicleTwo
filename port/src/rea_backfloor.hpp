@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include <utility>
+#include <vector>
 
 // REA mod (PC port) game.rea_backfloors: DC1-style back floors (see backfloor/RESEARCH.md).
 // 0.0.0.30: falling off the floor re-enters the same floor id through the dungeon's normal exit path, so the floor
@@ -10,7 +12,13 @@
 // 0.0.0.31: every dungeon (boss maps excepted), an on-screen depth plate, the depth kept in the floor-entry
 // autosave (and restored on load), and a jester (two-item) chest on every 2nd back floor.
 
+// 0.0.0.32: monsters from the table depth floors further on; 1.5x ABS and Gilda on back floors; a death on a back
+// floor loses half of what the chain picked up (a ledger: the inventory and Gilda as the chain started, so gear
+// brought in and key items are safe); every 5 back floors reached in a dungeon opens its next main-line floor
+// (never its last, boss, record). The clear counts and the ledger are kept in pc.rea_backfloor.
+
 struct INIT_LOOP_ARG;
+struct ReaBackFloorSave;
 
 inline constexpr int   kReaBackFloorStage = 0;             // Underground Water Channel (the 0.0.0.30 dungeon).
 inline constexpr float kReaBackFloorFallDistance = 200.0f; // How far below the last footing counts as a fall.
@@ -21,6 +29,11 @@ inline constexpr int   kReaBackFloorJesterEvery = 2;       // Roadmap: jester ch
 inline constexpr int   kReaChestTwoItems = 0x80;           // TREASURE_BOX_FLAG_TWO_ITEMS (jester box).
 inline constexpr int   kReaChestKindMask = 0x2C0;          // Box look bits (0x40, 0x80, 0x200).
 inline constexpr int   kReaChestMimic = 0x100;
+
+inline constexpr int   kReaBackFloorClearsPerUnlock = 5;
+inline constexpr float kReaBackFloorRewardScale = 1.5f;
+inline constexpr int   kReaBackFloorDungeons = 7;
+using ReaItemCounts = std::vector<std::pair<int, int>>; // (item number, count), sorted by item number
 
 // Pure fall tracker, fed the player's height once per field frame.
 struct ReaFallTracker {
@@ -60,5 +73,24 @@ void ReaBackFloorFloorLoaded();
 // Every mode change, before LoopInit: counts a back-floor entry, sends a normal exit back to the origin
 // floor and ends the chain outside the dungeon.
 void ReaBackFloorBeforeLoopInit(int loop_no, INIT_LOOP_ARG &arg);
+// 1.5 on a back floor, else 1 (ABS in CBattleCharaInfo::AddAbs, Gilda in the tick).
+float ReaBackFloorRewardScale();
+// Death: of each item gained since the chain started, floor(n / 2) is lost; same for Gilda.
+ReaItemCounts ReaBackFloorDeathLoss(const ReaItemCounts &start, const ReaItemCounts &now);
+int           ReaBackFloorMoneyLoss(int start, int now);
+// Whether reaching this many back floors in a dungeon opens a main floor, and which: the first floor record
+// without DNG_FLOOR_FLAG_OPEN, never the last record (the boss floor); -1 for none.
+bool ReaBackFloorUnlockDue(int clears);
+int  ReaBackFloorUnlockTarget(const std::vector<int> &floor_flags);
+// Monsters: the table floor depth floors further on, never past last_main.
+int  ReaBackFloorMonsterFloor(int floor, int depth, int last_main);
+int  ReaBackFloorClears(int stage);
+// Save hand-off (memcard.cpp): what pc.rea_backfloor holds, and loading it back.
+void ReaBackFloorExport(ReaBackFloorSave &save, bool with_chain);
+bool ReaBackFloorHasSaveState(bool with_chain);
+void ReaBackFloorImportProgress(const ReaBackFloorSave *save);
+void ReaBackFloorRestoreLedger(int money, const ReaItemCounts &items);
+// Test seams.
+void ReaBackFloorTestReached(int stage);
 // Test seam: state transitions without the game objects.
 void ReaBackFloorTestBegin(int stage, int floor);

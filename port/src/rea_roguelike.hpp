@@ -4,7 +4,7 @@
 // (CBattleCharaInfo::AddAbs) and on demand with F7 or L1+R1+Select. Up/Down (D-pad or arrow keys) move, Cross or
 // Enter picks, 1/2 pick directly, Circle or Escape closes without a pick. Each pick is logged and confirmed on screen.
 
-enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Count };
+enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Stealth = 3, Count };
 
 // A level-up happened; the menu opens on the next frame.
 void ReaRoguelikeOnLevelUp(const char *source);
@@ -20,6 +20,18 @@ float ReaRoguelikeThrowDelayScale();
 float ReaRoguelikeRangeScale();
 // 0.0.0.25 third choice: player damage to monsters (1.0 retail, 2.0 at 20 levels).
 float ReaRoguelikeDamageScale();
+// 0.0.0.32, game.rea_roguelike (one switch; off = every scale 1.0, no menu, no F7 / L1+R1+Select).
+// Attack Range also stretches the retail shot falloff (CMonsterMan::CheckDamage: full damage to range/2, linear to 0
+// at range, 0 beyond; Max's gun range 300, Monica's magic 500): x(1 + 0.10 per level), none at all at Lv 20.
+constexpr float kReaNoFalloffScale = 1.0e6f;
+float ReaRoguelikeFalloffScale();
+// Stealth: -5% aggro range per level, 10 levels (x0.5 at max), on top of game.rea_aggro_scale.
+float ReaRoguelikeStealthScale();
+// Aggro remap for the distance monster scripts read (GET_TARGET_DIST): unchanged up to kReaAggroKeepDistance so
+// close-range attack choices keep their retail distances; beyond, the excess is divided by scale, so a script
+// threshold R (> 100) now fires at 100 + scale * (R - 100).
+constexpr float kReaAggroKeepDistance = 100.0f;
+float ReaAggroRemap(float distance, float scale);
 // Pure helper for tests: picks a choice, returns the confirmation text ("" if already at max).
 const char *ReaRoguelikePick(ReaChoice choice);
 void ReaRoguelikeResetForTest();

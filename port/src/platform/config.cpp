@@ -365,6 +365,12 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_backfloors") {
         return ReadBool(value, config.rea_backfloors);
     }
+    if (name == "game.rea_roguelike") {
+        return ReadBool(value, config.rea_roguelike);
+    }
+    if (name == "game.rea_aggro_scale") {
+        return ReadNumber(value, config.rea_aggro_scale, [](float scale) { return scale >= 1.0f && scale <= 4.0f; });
+    }
     if (name == "game.rea_max_outfit") {
         int outfit = 0;
         if (!ReadInt(value, outfit) || outfit < 0 || outfit > 3) {
@@ -768,6 +774,8 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_red_loadbar"] = config.rea_red_loadbar;
     root["game"]["rea_purple_orbs"] = config.rea_purple_orbs;
     root["game"]["rea_backfloors"] = config.rea_backfloors;
+    root["game"]["rea_roguelike"] = config.rea_roguelike;
+    root["game"]["rea_aggro_scale"] = Shortest(config.rea_aggro_scale);
     root["game"]["more_monsters"] = config.more_monsters;
     root["game"]["monster_cap"] = Shortest(config.monster_cap);
     root["game"]["monster_clip_scale"] = Shortest(config.monster_clip_scale);

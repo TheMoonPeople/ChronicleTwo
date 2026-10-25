@@ -27,6 +27,7 @@ constexpr ChoiceInfo kChoices[static_cast<int>(ReaChoice::Count)] = {
     {"Throw Speed",  17, 5}, // -5% delay between throws per level, capped at -85%
     {"Attack Range", 20, 5}, // +5% projectile travel per level, capped at +100%
     {"Attack Power", 20, 5}, // +5% damage to monsters per level, capped at +100%
+    {"Stealth",      10, 5}, // 0.0.0.32: -5% monster aggro range per level, capped at -50%
 };
 constexpr int kChoiceCount = static_cast<int>(ReaChoice::Count);
 constexpr int kToastFrames = 300;
@@ -43,7 +44,8 @@ int  pad_previous = 0;
 int  swallowed = 0;
 bool key_previous[SDL_SCANCODE_COUNT] = {};
 
-bool Enabled() { return ReaMod(&Config::rea_mod); }
+// 0.0.0.32: game.rea_roguelike is the one switch for the menu, its triggers and every pick's effect.
+bool Enabled() { return ReaMod(&Config::rea_roguelike); }
 
 // Rows: the choices, then "Decide later" (row kChoiceCount).
 constexpr int kRowCount = kChoiceCount + 1;
@@ -58,7 +60,13 @@ std::string EffectText(int choice, int level) {
     if (choice == static_cast<int>(ReaChoice::ThrowSpeed)) {
         std::snprintf(text, sizeof text, "-%d%% throw delay", pct);
     } else if (choice == static_cast<int>(ReaChoice::AttackRange)) {
-        std::snprintf(text, sizeof text, "+%d%% projectile range", pct);
+        if (level >= kChoices[choice].max_level) {
+            std::snprintf(text, sizeof text, "+%d%% projectile range, no distance falloff", pct);
+        } else {
+            std::snprintf(text, sizeof text, "+%d%% projectile range, falloff %d%% further", pct, level * 10);
+        }
+    } else if (choice == static_cast<int>(ReaChoice::Stealth)) {
+        std::snprintf(text, sizeof text, "-%d%% monster aggro range", pct);
     } else {
         std::snprintf(text, sizeof text, "+%d%% damage", pct);
     }
@@ -149,15 +157,49 @@ bool ReaRoguelikeSpendBankedForTest(ReaChoice choice) {
 int ReaRoguelikeLevel(ReaChoice choice) { return levels[static_cast<int>(choice)]; }
 
 float ReaRoguelikeThrowDelayScale() {
+    if (!Enabled()) {
+        return 1.0f;
+    }
     return 1.0f - 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::ThrowSpeed)]);
 }
 
 float ReaRoguelikeDamageScale() {
+    if (!Enabled()) {
+        return 1.0f;
+    }
     return 1.0f + 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::AttackPower)]);
 }
 
 float ReaRoguelikeRangeScale() {
+    if (!Enabled()) {
+        return 1.0f;
+    }
     return 1.0f + 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::AttackRange)]);
+}
+
+float ReaRoguelikeFalloffScale() {
+    const int c = static_cast<int>(ReaChoice::AttackRange);
+    if (!Enabled() || levels[c] <= 0) {
+        return 1.0f;
+    }
+    if (levels[c] >= kChoices[c].max_level) {
+        return kReaNoFalloffScale;
+    }
+    return 1.0f + 0.10f * static_cast<float>(levels[c]);
+}
+
+float ReaRoguelikeStealthScale() {
+    if (!Enabled()) {
+        return 1.0f;
+    }
+    return 1.0f - 0.05f * static_cast<float>(levels[static_cast<int>(ReaChoice::Stealth)]);
+}
+
+float ReaAggroRemap(float distance, float scale) {
+    if (!(scale > 0.0f) || distance <= kReaAggroKeepDistance) {
+        return distance;
+    }
+    return kReaAggroKeepDistance + (distance - kReaAggroKeepDistance) / scale;
 }
 
 bool ReaRoguelikeMenuOpen() { return menu_open; }
@@ -231,18 +273,15 @@ void ReaRoguelikePad() {
         if ((pressed & PAD_DOWN) || KeyPressed(keys, SDL_SCANCODE_DOWN)) {
             cursor = (cursor + 1) % kRowCount;
         }
-        if (KeyPressed(keys, SDL_SCANCODE_1)) {
-            cursor = 0;
-            TryPick(0);
-        } else if (KeyPressed(keys, SDL_SCANCODE_2)) {
-            cursor = 1;
-            TryPick(1);
-        } else if (KeyPressed(keys, SDL_SCANCODE_3)) {
-            cursor = 2;
-            TryPick(2);
-        } else if (KeyPressed(keys, SDL_SCANCODE_4)) {
-            cursor = kChoiceCount;
-            TryPick(kChoiceCount);
+        int number = -1; // 1..4 pick a choice, 5 decides later
+        for (int i = 0; i < kRowCount; i++) {
+            if (KeyPressed(keys, static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i))) {
+                number = i;
+            }
+        }
+        if (number >= 0) {
+            cursor = number;
+            TryPick(number);
         } else if ((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN) ||
                    KeyPressed(keys, SDL_SCANCODE_KP_ENTER)) {
             TryPick(cursor);
@@ -280,10 +319,10 @@ void ReaRoguelikeDraw() {
                           maxed ? "MAX" : ("next " + EffectText(i, next)).c_str());
             DrawLine(line, mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(i));
         }
-        DrawLine(std::string(cursor == kChoiceCount ? "-" : " ") + " 4. Decide later" +
+        DrawLine(std::string(cursor == kChoiceCount ? "-" : " ") + " " + std::to_string(kChoiceCount + 1) + ". Decide later" +
                      (banked > 0 ? " (" + std::to_string(banked) + " unspent)" : std::string()),
                  mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(kChoiceCount));
-        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK", mapping, pixel, 40.0f, 300.0f);
+        DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK", mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(kRowCount) + 10.0f);
     }
     if (toast_on) {
         DrawLine(std::string("PICKED: ") + toast, mapping, pixel, 40.0f, 120.0f);

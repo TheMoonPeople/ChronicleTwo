@@ -276,7 +276,23 @@ PORT_OVERRIDE void CreatMonsterFloorInfo(char *script, int /*length*/) {
         return;
     }
 
-    const MonsterFloor *floor = FloorPlacements(*floors, DngSaveDataDungeon->floor_id[DngSaveDataDungeon->stage_id]);
+    const int           stage = DngSaveDataDungeon->stage_id;
+    const MonsterFloor *floor = FloorPlacements(*floors, DngSaveDataDungeon->floor_id[stage]);
+    // game.rea_backfloors 0.0.0.32: a back floor's monsters come from the table depth floors further on (never the
+    // dungeon's last floor record, its boss floor).
+    if (const int depth = ReaBackFloorDepth(); depth > 0 && floor != nullptr) {
+        int records = 0;
+        while (DngSaveDataDungeon->GetFloorInfoPtr(stage, records) != nullptr) {
+            ++records;
+        }
+        const int now = DngSaveDataDungeon->floor_id[stage];
+        for (int from = ReaBackFloorMonsterFloor(now, depth, records - 2); from > now; --from) {
+            if (const MonsterFloor *deeper = FloorPlacements(*floors, from); deeper != nullptr && !deeper->monsters.empty()) {
+                floor = deeper;
+                break;
+            }
+        }
+    }
     if (floor == nullptr) {
         return;
     }

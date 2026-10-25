@@ -1068,11 +1068,24 @@ std::string SaveJsonWrite(const SaveDocument &document) {
     if (document.spawn) {
         pc["spawn"] = SpawnJson(*document.spawn);
     }
-    if (document.rea_backfloor && document.rea_backfloor->depth > 0) {
+    if (const auto &bf = document.rea_backfloor;
+        bf && (bf->depth > 0 || std::any_of(bf->clears.begin(), bf->clears.end(), [](int c) { return c > 0; }))) {
         OrderedJson chain = OrderedJson::object();
-        chain["depth"] = document.rea_backfloor->depth;
-        chain["origin"] = document.rea_backfloor->origin;
-        chain["stage"] = document.rea_backfloor->stage;
+        chain["depth"] = bf->depth;
+        chain["origin"] = bf->origin;
+        chain["stage"] = bf->stage;
+        OrderedJson clears = OrderedJson::array();
+        for (int c : bf->clears) {
+            clears.push_back(c);
+        }
+        chain["clears"] = clears;
+        if (bf->depth > 0 && bf->ledger_money >= 0) {
+            OrderedJson items = OrderedJson::array();
+            for (const auto &[item, count] : bf->ledger_items) {
+                items.push_back(OrderedJson::array({item, count}));
+            }
+            chain["ledger"] = {{"money", bf->ledger_money}, {"items", items}};
+        }
         pc["rea_backfloor"] = chain;
     }
 
@@ -1128,6 +1141,22 @@ SaveJsonError SaveJsonRead(std::string_view text, SaveDocument &document) {
                 try {
                     const Reader c(*chain);
                     document.rea_backfloor = ReaBackFloorSave{Number<int>(c.At("depth")), Number<int>(c.At("origin")), Number<int>(c.At("stage"))};
+                    if (const Json *clears = c.Find("clears"); clears != nullptr && clears->is_array()) {
+                        for (std::size_t i = 0; i < clears->size() && i < document.rea_backfloor->clears.size(); ++i) {
+                            document.rea_backfloor->clears[i] = (*clears)[i].is_number_integer() ? (*clears)[i].get<int>() : 0;
+                        }
+                    }
+                    if (const Json *ledger = c.Find("ledger"); ledger != nullptr && ledger->is_object()) {
+                        const Reader l(*ledger);
+                        document.rea_backfloor->ledger_money = Number<int>(l.At("money"));
+                        if (const Json *items = l.Find("items"); items != nullptr && items->is_array()) {
+                            for (const auto &pair : *items) {
+                                if (pair.is_array() && pair.size() == 2 && pair[0].is_number_integer() && pair[1].is_number_integer()) {
+                                    document.rea_backfloor->ledger_items.push_back({pair[0].get<int>(), pair[1].get<int>()});
+                                }
+                            }
+                        }
+                    }
                 } catch (const Failure &) {
                     document.rea_backfloor.reset();
                 }

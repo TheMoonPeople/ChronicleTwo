@@ -51,6 +51,18 @@ Row Choice(const char *key, const char *label, const char *help, const std::vect
     return row;
 }
 
+// 0.0.0.32: an ON | OFF row (ON first). OFF is the original game.
+template <auto Member>
+Row OnOff(const char *key, const char *label, const char *help) {
+    Row row{.key = key, .label = label, .help = help};
+    row.value = [](const Config &c) { return std::string(c.*Member ? "ON" : "OFF (Original)"); };
+    row.step = [](Config &c, int /*direction*/) { c.*Member = !(c.*Member); };
+    row.choices = {"ON", "OFF"};
+    row.choice = [](const Config &c) { return c.*Member ? 0 : 1; };
+    row.choose = [](Config &c, int index) { c.*Member = index == 0; };
+    return row;
+}
+
 template <auto Member>
 Row Number(const char *key, const char *label, const char *help, const std::vector<double> &values,
            double display_scale = 1.0, const char *suffix = "", double original = -1.0) {
@@ -398,6 +410,8 @@ std::span<const Page> Pages() {
                              Choice<&Config::rea_red_loadbar>("game.rea_red_loadbar", "Red loading bar", "Red loading bar (PS2 mod).", {"Off", "On"}),
                              Choice<&Config::rea_purple_orbs>("game.rea_purple_orbs", "Purple orbs", "Purple ABS orbs (PS2 mod 0.0.0.22).", {"Off", "On"}),
                              Choice<&Config::rea_backfloors>("game.rea_backfloors", "Back floors", "Falling off a dungeon floor drops to a new back floor\n(+10% monster life/attack per level; exit returns).", {"Off", "On"}),
+                             OnOff<&Config::rea_roguelike>("game.rea_roguelike", "Roguelike system", "Level-up upgrade picks (Throw Speed, Attack Range,\nAttack Power, Stealth), F7 / L1+R1+Select. OFF: none of it."),
+                             Number<&Config::rea_aggro_scale>("game.rea_aggro_scale", "Monster aggro range", "How far away monsters notice you and come for you.", {1, 1.5, 2, 2.5}, 100, "%", 1),
                              Number<&Config::monster_cap>("game.monster_cap", "Monster cap", "How many monsters a floor holds with More monsters on.\nApplies from the next floor.", {24, 32, 48, 60, 64, 72, 80, 88, 96, 104}, 1, "", 24),
                             Number<&Config::monster_clip_scale>("game.monster_clip_scale", "Monster draw distance", "Multiplies how far away monsters are drawn.", {.5, .75, 1, 1.5, 2, 3, 4}, 100, "%", 1),
                             Choice<&Config::dungeon_fog>("game.dungeon_fog", "Dungeon fog", "Draws the dungeon floors' fog.", {"Off", "On"}),
