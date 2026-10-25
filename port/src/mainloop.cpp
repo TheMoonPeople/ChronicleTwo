@@ -63,6 +63,7 @@
 #include "userdata.hpp"
 #include "vlgr_info.hpp"
 #include "rea_respawn.hpp"
+#include "rea_backfloor.hpp"
 #include "rea_map_rotation.hpp"
 #include "dng_main.hpp"
 #include "savedata.hpp"
@@ -458,6 +459,7 @@ PORT_OVERRIDE void MainLoop() {
         PortCancelQuickChangeBanner();
         PortQuickLoadoutReset();
         ItemIcons3DReset();
+        ReaBackFloorBeforeLoopInit(PortLoopNo, InitArg);
         RecordCrashContext(PortLoopNo, InitArg);
         LoopInit[PortLoopNo](InitArg);
         GameGiveOnArrival(PortLoopNo);
@@ -552,6 +554,7 @@ PORT_OVERRIDE void MainLoop() {
             ReaRoguelikePad();
             ReaRespawnTick();
             ReaPickupRescueTick();
+            ReaBackFloorTick();
             if (DngSaveData != nullptr && ReaMapRotationOn()) {
                 SV_CONFIG_OPTION *rea_cfg = DngSaveData->GetConfig();
                 if (rea_cfg != nullptr) rea_cfg->map = ReaMapConfigFix(rea_cfg->map);

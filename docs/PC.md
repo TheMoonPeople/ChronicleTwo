@@ -699,6 +699,7 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `game.rea_camera_pitch_85` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: direct camera pitch reaches +/-85 degrees and never recentres. |
 | `game.rea_red_loadbar` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod: loading bar fill 255,32,32 and track 50,5,5 instead of blue. |
 | `game.rea_purple_orbs` | bool | true | | REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: ABS orb (CPullItem) colour 80/80/80 -> C0/40/FF. |
+| `game.rea_backfloors` | bool | true | | REA mod (PC port) 0.0.0.30: in the Underground Water Channel, falling about 200 units off the floor re-enters the same floor id through the normal exit path (fresh layout, no party cure) one back-floor level deeper; monsters get +10% life and attack per level, chests roll from the table `depth` floors further; the floor's exit returns to the floor the chain started on; Escape Powder or leaving the dungeon ends the chain. Depth is not saved. |
 | `game.more_monsters` | bool | false | | a dungeon floor holds up to `game.monster_cap` monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
 | `game.monster_cap` | number | 60 | 24-104, whole | slots a floor uses with `game.more_monsters` on; read once per floor |
 | `game.monster_clip_scale` | number | 1 | 0.25-8 | multiplies every monster's draw distance (`clip_dist`: 500 by default, 800 for some kinds, or a script's value) |

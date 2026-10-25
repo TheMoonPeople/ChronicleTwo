@@ -362,6 +362,9 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_purple_orbs") {
         return ReadBool(value, config.rea_purple_orbs);
     }
+    if (name == "game.rea_backfloors") {
+        return ReadBool(value, config.rea_backfloors);
+    }
     if (name == "game.rea_max_outfit") {
         int outfit = 0;
         if (!ReadInt(value, outfit) || outfit < 0 || outfit > 3) {
@@ -696,6 +699,7 @@ Config ConfigParse(std::string_view text) {
         config.rea_camera_pitch_85 = d.rea_camera_pitch_85;
         config.rea_red_loadbar = d.rea_red_loadbar;
         config.rea_purple_orbs = d.rea_purple_orbs;
+        config.rea_backfloors = d.rea_backfloors;
         config.more_monsters = d.more_monsters;
         config.monster_cap = d.monster_cap;
         config.monster_clip_scale = d.monster_clip_scale;
@@ -763,6 +767,7 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_camera_pitch_85"] = config.rea_camera_pitch_85;
     root["game"]["rea_red_loadbar"] = config.rea_red_loadbar;
     root["game"]["rea_purple_orbs"] = config.rea_purple_orbs;
+    root["game"]["rea_backfloors"] = config.rea_backfloors;
     root["game"]["more_monsters"] = config.more_monsters;
     root["game"]["monster_cap"] = Shortest(config.monster_cap);
     root["game"]["monster_clip_scale"] = Shortest(config.monster_clip_scale);

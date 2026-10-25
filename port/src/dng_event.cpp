@@ -29,6 +29,7 @@
 #include "scene.hpp"
 #include "snd_mngr.hpp"
 #include "rea_respawn.hpp"
+#include "rea_backfloor.hpp"
 
 // Retail's body is empty. Every dungeon's floor load event (1010) calls it once the floor is chosen and before the
 // floor's own events, which makes it the state a dungeon autosave keeps.
@@ -83,6 +84,7 @@ PORT_OVERRIDE void LoadMonsterFile() {
         }
     }
     ReaRespawnFloorLoaded();
+    ReaBackFloorFloorLoaded();
 }
 
 PORT_OVERRIDE void LoadMonsterFile(int monster_id, int initialize) {
@@ -313,6 +315,20 @@ PORT_OVERRIDE void CreatTresuarBoxInfo(TRESURE_BOX_FLOOR_INFO *table, char *scri
             const int count = std::min(static_cast<int>(source.group_id.size()), static_cast<int>(std::size(floor.group_id)));
             floor.group_num = count;
             std::copy_n(source.group_id.begin(), count, floor.group_id);
+        }
+        // game.rea_backfloors: a back floor's chests roll from the table depth floors further on.
+        if (const int depth = ReaBackFloorDepth(); depth > 0 && DngSaveDataDungeon != nullptr) {
+            const int now = static_cast<int>(DngSaveDataDungeon->floor_id[DngSaveDataDungeon->stage_id]);
+            int       last = -1;
+            for (int i = 0; i < static_cast<int>(std::size(table->floor)); ++i) {
+                if (table->floor[i].group_num > 0) {
+                    last = i;
+                }
+            }
+            const int from = ReaBackFloorLootFloor(now, depth, last);
+            if (from != now && Inside(table->floor, now) && Inside(table->floor, from)) {
+                table->floor[now] = table->floor[from];
+            }
         }
     }
 

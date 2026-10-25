@@ -2,6 +2,7 @@
 #include "common.h"
 
 #include "rea_respawn.hpp"
+#include "rea_backfloor.hpp"
 
 #include <algorithm>
 #include <array>
@@ -56,7 +57,15 @@ bool Skippable(int id) {
 }
 
 void ApplyClass(CActiveMonster *monster, ReaMobClass mob_class) {
-    if (monster == nullptr || mob_class == ReaMobClass::None || monster->tbl == nullptr || monster->tbl->boss != 0) {
+    if (monster == nullptr || monster->tbl == nullptr || monster->tbl->boss != 0) {
+        return;
+    }
+    // game.rea_backfloors: +10% life per back-floor level, on every class.
+    if (const int depth_percent = ReaBackFloorStatPercent(ReaBackFloorDepth()); depth_percent != 100) {
+        const long long deep = static_cast<long long>(monster->max_life) * depth_percent / 100;
+        monster->max_life = monster->life = static_cast<s32>(deep > 999999 ? 999999 : deep);
+    }
+    if (mob_class == ReaMobClass::None) {
         return;
     }
     const long long life = static_cast<long long>(monster->max_life) * ReaMobClassLifePercent(mob_class) / 100;
@@ -92,7 +101,8 @@ void ApplyClass(CActiveMonster *monster, ReaMobClass mob_class) {
 
 // Keeps a class's attack (and the berserker's rage) in force; the retail rage end resets attack to the table value.
 void MaintainClass(CActiveMonster *monster, ReaMobClass mob_class) {
-    if (mob_class == ReaMobClass::None || monster->tbl == nullptr || monster->tbl->boss != 0) {
+    const int depth_percent = ReaBackFloorStatPercent(ReaBackFloorDepth());
+    if ((mob_class == ReaMobClass::None && depth_percent == 100) || monster->tbl == nullptr || monster->tbl->boss != 0) {
         return;
     }
     if (mob_class == ReaMobClass::Berserker && monster->gekirin_time < 600) {
@@ -100,7 +110,7 @@ void MaintainClass(CActiveMonster *monster, ReaMobClass mob_class) {
         monster->gekirin_time = 30000;
     }
     const float rage = monster->gekirin_time > 0 ? 1.3f : 1.0f;
-    const float value = rage * ReaMobStat(monster->tbl->attack) * ReaMobClassAttackPercent(mob_class) / 100.0f;
+    const float value = rage * ReaMobStat(monster->tbl->attack) * ReaMobClassAttackPercent(mob_class) / 100.0f * depth_percent / 100.0f;
     monster->attack = static_cast<u16>(value > 65535.0f ? 65535.0f : value);
 }
 
@@ -295,8 +305,8 @@ void ReaRespawnTick() {
                 state.refer = -1;
                 if (classes) {
                     state.mob_class = ReaMobClassForRoll(Roll(1000), false);
-                    ApplyClass(monster, state.mob_class);
                 }
+                ApplyClass(monster, state.mob_class);
                 if (ReaSpawnDaze()) {
                     if (g_ticks_since_load <= 2) {
                         // The floor's own population: the same 1 s spawn daze (replaces the floor-load pause).
