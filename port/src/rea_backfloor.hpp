@@ -33,6 +33,19 @@ inline constexpr int   kReaChestMimic = 0x100;
 inline constexpr int   kReaBackFloorClearsPerUnlock = 5;
 inline constexpr float kReaBackFloorRewardScale = 1.5f;
 inline constexpr int   kReaBackFloorDungeons = 7;
+// 0.0.0.33
+inline constexpr int   kReaRareChancePerDepth = 5;     // % per depth that a back-floor chest rolls the table's top rank
+inline constexpr int   kReaRareChanceMax = 50;
+inline constexpr int   kReaMimicBossDepth = 10;
+inline constexpr int   kReaMimicPeriodFrames = 300;    // 5 s at 60 frames
+inline constexpr int   kReaMimicLiveCap = 24;
+inline constexpr float kReaMimicAggroDistance = 300.0f;
+inline constexpr float kReaStaminaMax = 100.0f;
+inline constexpr float kReaStaminaFrames = 60.0f * 240.0f; // full to empty in 4 minutes
+inline constexpr float kReaStaminaPerKill = 10.0f;
+inline constexpr float kReaSpotMinDistance = 300.0f;
+inline constexpr float kReaSpotUseDistance = 40.0f;
+inline constexpr int   kReaSetupDelayFrames = 30;
 using ReaItemCounts = std::vector<std::pair<int, int>>; // (item number, count), sorted by item number
 
 // Pure fall tracker, fed the player's height once per field frame.
@@ -90,6 +103,20 @@ void ReaBackFloorExport(ReaBackFloorSave &save, bool with_chain);
 bool ReaBackFloorHasSaveState(bool with_chain);
 void ReaBackFloorImportProgress(const ReaBackFloorSave *save);
 void ReaBackFloorRestoreLedger(int money, const ReaItemCounts &items);
+// 0.0.0.33
+int                 ReaBackFloorRareChance(int depth);
+bool                ReaBackFloorMimicBossDue(int depth);
+std::pair<int, int> ReaBackFloorMimicIds(int stage); // (Mimic, King Mimic) of a dungeon
+float               ReaBackFloorStaminaStep(float stamina);
+std::string         ReaBackFloorStatusText(int depth, float stamina, bool key);
+bool                ReaBackFloorOpened(int stage, int floor);
+void                ReaBackFloorMarkOpened(int stage, int floor);
+bool                ReaBackFloorHasKey();
+float               ReaBackFloorStamina();
+// CTreasureBoxManager::PutTreasureBox, after a chest is stored.
+void                ReaBackFloorChestPlaced(int index, int flags, int item0);
+void                ReaBackFloorTestGiveKey(bool have);
+void                ReaBackFloorTestUseEntry(int stage, int floor);
 // Test seams.
 void ReaBackFloorTestReached(int stage);
 // Test seam: state transitions without the game objects.

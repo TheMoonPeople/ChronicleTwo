@@ -111,6 +111,9 @@ struct Config : HostSettings {
     bool rea_purple_orbs = true;
     // game.rea_backfloors: REA mod (PC port) 0.0.0.30/31: falling off a dungeon floor (any dungeon since 0.0.0.31, boss maps excepted; depth plate, depth saved, jester chest every 2nd level) enters a regenerated back floor one level deeper (+10% monster life/attack per level, deeper chest rolls); the exit returns to the origin floor.
     bool rea_backfloors = true;
+    // game.rea_backfloor_pit: REA mod (PC port) 0.0.0.33: falling off a floor is a second way into its back floor
+    // (it needs the same key as the pink "?" spot, or a floor whose back floor is already opened).
+    bool rea_backfloor_pit = true;
     // game.rea_roguelike: REA mod (PC port) 0.0.0.32: the one switch for the roguelike system: the level-up pick menu, its F7 and L1+R1+Select triggers and every pick's effect (Throw Speed, Attack Range, Attack Power, Stealth). Off: none of it.
     bool rea_roguelike = true;
     // game.rea_aggro_scale: REA mod (PC port) 0.0.0.32: monsters' sight/aggro distance multiplier (1.0 retail, 2.5 default). Applied to the distance monster scripts read through GET_TARGET_DIST.

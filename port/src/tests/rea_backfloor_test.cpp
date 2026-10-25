@@ -4,6 +4,7 @@
 #include "platform/config.hpp"
 #include "rea_backfloor.hpp"
 #include "rea_mod.hpp"
+#include "save_json.hpp"
 
 TEST(ReaBackFloor, FallNeedsDistanceAndFrames) {
     ReaFallTracker t;
@@ -223,4 +224,54 @@ TEST(ReaBackFloor, ClearCountsArePerDungeonAndAcrossChains) {
     EXPECT_TRUE(ReaBackFloorHasSaveState(false));
     ReaBackFloorImportProgress(nullptr);
     EXPECT_FALSE(ReaBackFloorHasSaveState(false));
+}
+
+TEST(ReaBackFloor, RareChanceGrowsWithDepthToHalf) {
+    EXPECT_EQ(ReaBackFloorRareChance(0), 0);
+    EXPECT_EQ(ReaBackFloorRareChance(1), 5);
+    EXPECT_EQ(ReaBackFloorRareChance(6), 30);
+    EXPECT_EQ(ReaBackFloorRareChance(10), 50);
+    EXPECT_EQ(ReaBackFloorRareChance(40), 50);
+}
+
+TEST(ReaBackFloor, MimicBossFromDepthTenWithTheDungeonsMimics) {
+    EXPECT_FALSE(ReaBackFloorMimicBossDue(9));
+    EXPECT_TRUE(ReaBackFloorMimicBossDue(10));
+    EXPECT_EQ(ReaBackFloorMimicIds(0), (std::pair<int, int>{245, 246}));
+    EXPECT_EQ(ReaBackFloorMimicIds(6), (std::pair<int, int>{263, 264}));
+    EXPECT_EQ(ReaBackFloorMimicIds(99), (std::pair<int, int>{263, 264}));
+}
+
+TEST(ReaBackFloor, StaminaDrainsToZeroAndThePlateShowsIt) {
+    float stamina = kReaStaminaMax;
+    for (int i = 0; i < static_cast<int>(kReaStaminaFrames) + 10; ++i) {
+        stamina = ReaBackFloorStaminaStep(stamina);
+    }
+    EXPECT_FLOAT_EQ(stamina, 0.0f);
+    EXPECT_EQ(ReaBackFloorStatusText(3, 42.2f, false), "Back Floor 3   Stamina 43");
+    EXPECT_EQ(ReaBackFloorStatusText(0, 100.0f, true), "Back Floor Key");
+    EXPECT_EQ(ReaBackFloorStatusText(0, 100.0f, false), "");
+}
+
+TEST(ReaBackFloor, KeyIsUsedUpAndOpenedFloorsAreFree) {
+    ReaBackFloorImportProgress(nullptr);
+    ReaBackFloorReset();
+    ReaBackFloorTestGiveKey(true);
+    ReaBackFloorTestUseEntry(1, 2);
+    EXPECT_FALSE(ReaBackFloorHasKey());
+    EXPECT_TRUE(ReaBackFloorOpened(1, 2));
+    EXPECT_FALSE(ReaBackFloorOpened(1, 3));
+    ReaBackFloorTestGiveKey(true);
+    ReaBackFloorTestUseEntry(1, 2); // free: the key is kept
+    EXPECT_TRUE(ReaBackFloorHasKey());
+    EXPECT_TRUE(ReaBackFloorHasSaveState(false));
+    ReaBackFloorSave save;
+    ReaBackFloorExport(save, false);
+    EXPECT_EQ(save.opened, (std::vector<std::pair<int, int>>{{1, 2}}));
+    ReaBackFloorImportProgress(nullptr);
+    EXPECT_FALSE(ReaBackFloorOpened(1, 2));
+    ReaBackFloorImportProgress(&save);
+    EXPECT_TRUE(ReaBackFloorOpened(1, 2));
+    ReaBackFloorImportProgress(nullptr);
+    ReaBackFloorTestGiveKey(false);
 }

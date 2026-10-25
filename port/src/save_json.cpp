@@ -1069,7 +1069,7 @@ std::string SaveJsonWrite(const SaveDocument &document) {
         pc["spawn"] = SpawnJson(*document.spawn);
     }
     if (const auto &bf = document.rea_backfloor;
-        bf && (bf->depth > 0 || std::any_of(bf->clears.begin(), bf->clears.end(), [](int c) { return c > 0; }))) {
+        bf && (bf->depth > 0 || !bf->opened.empty() || std::any_of(bf->clears.begin(), bf->clears.end(), [](int c) { return c > 0; }))) {
         OrderedJson chain = OrderedJson::object();
         chain["depth"] = bf->depth;
         chain["origin"] = bf->origin;
@@ -1079,6 +1079,13 @@ std::string SaveJsonWrite(const SaveDocument &document) {
             clears.push_back(c);
         }
         chain["clears"] = clears;
+        if (!bf->opened.empty()) {
+            OrderedJson opened = OrderedJson::array();
+            for (const auto &[stage, floor] : bf->opened) {
+                opened.push_back(OrderedJson::array({stage, floor}));
+            }
+            chain["opened"] = opened;
+        }
         if (bf->depth > 0 && bf->ledger_money >= 0) {
             OrderedJson items = OrderedJson::array();
             for (const auto &[item, count] : bf->ledger_items) {
@@ -1144,6 +1151,13 @@ SaveJsonError SaveJsonRead(std::string_view text, SaveDocument &document) {
                     if (const Json *clears = c.Find("clears"); clears != nullptr && clears->is_array()) {
                         for (std::size_t i = 0; i < clears->size() && i < document.rea_backfloor->clears.size(); ++i) {
                             document.rea_backfloor->clears[i] = (*clears)[i].is_number_integer() ? (*clears)[i].get<int>() : 0;
+                        }
+                    }
+                    if (const Json *opened = c.Find("opened"); opened != nullptr && opened->is_array()) {
+                        for (const auto &pair : *opened) {
+                            if (pair.is_array() && pair.size() == 2 && pair[0].is_number_integer() && pair[1].is_number_integer()) {
+                                document.rea_backfloor->opened.push_back({pair[0].get<int>(), pair[1].get<int>()});
+                            }
                         }
                     }
                     if (const Json *ledger = c.Find("ledger"); ledger != nullptr && ledger->is_object()) {

@@ -59,6 +59,7 @@ PORT_OVERRIDE void CTreasureBoxManager::PutTreasureBox(int index, float *pos, fl
     chest->item[1] = item1;
     chest->num[0] = num0;
     chest->num[1] = num1;
+    ReaBackFloorChestPlaced(index, flags, item0);
 }
 
 PORT_OVERRIDE void CTreasureBoxManager::SetCollisionModel(u32 *model, mgCMemory *memory) {
@@ -107,6 +108,15 @@ PORT_OVERRIDE void LoadMonsterFile() {
         const int id = locate.monster_id[i];
         if (ActiveMonster->SearchBaseIndex(id) < 0) {
             ActiveMonster->EntryRefer(id, memory);
+        }
+    }
+    // 0.0.0.33: the depth 10+ mimic boss and its brood.
+    if (ReaBackFloorMimicBossDue(ReaBackFloorDepth())) {
+        const auto [small_id, king_id] = ReaBackFloorMimicIds(DngSaveDataDungeon->stage_id);
+        for (const int id : {small_id, king_id}) {
+            if (ActiveMonster->SearchBaseIndex(id) < 0) {
+                ActiveMonster->EntryRefer(id, memory);
+            }
         }
     }
     ReaRespawnFloorLoaded();
@@ -375,4 +385,39 @@ PORT_OVERRIDE void CreatTresuarBoxInfo(TRESURE_BOX_FLOOR_INFO *table, char *scri
     }
 
     table->group_num += 1;
+}
+
+// REA mod (PC port) 0.0.0.33: retail PickupRandomItem with rare-item weighting on back floors: a chest that rolls
+// for "this rank or better" asks for the table's top rank with ReaBackFloorRareChance(depth) percent.
+PORT_OVERRIDE TRESURE_BOX_ITEM *PickupRandomItem(TRESURE_BOX_FLOOR_INFO *table, int floor_index, int value) {
+    int want_higher = 1;
+    if (value < 0) {
+        want_higher = 0;
+        value = -value;
+    }
+    if (want_higher && iRand(100) < ReaBackFloorRareChance(ReaBackFloorDepth())) {
+        value = table->rank_max;
+    }
+    if (table->rank_max < value) {
+        value = table->rank_max;
+    }
+    if (value < table->rank_min) {
+        value = table->rank_min;
+    }
+    for (;;) {
+        const int          id = table->floor[floor_index].group_id[iRand(table->floor[floor_index].group_num)];
+        TRESURE_BOX_GROUP *group = table->group;
+        int                i = 0;
+        while (group->group_id != id) {
+            ++i;
+            ++group;
+            if (i >= table->group_num) {
+                return &table->group[0].item[0];
+            }
+        }
+        TRESURE_BOX_ITEM *entry = &group->item[iRand(group->item_num)];
+        if (want_higher ? entry->rank >= value : entry->rank <= value) {
+            return entry;
+        }
+    }
 }

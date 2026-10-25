@@ -4,9 +4,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <format>
+#include <set>
+#include <utility>
+#include <vector>
 
+#include "dng_event.hpp"
 #include "dng_main.hpp"
+#include "monster.hpp"
+#include "monster_memory.hpp"
+#include "padcontrol.hpp"
+#include "platform/config.hpp"
+#include "rea_respawn.hpp"
 #include "log/log.hpp"
 #include "mainloop.hpp"
 #include "mainloop_port.hpp"
@@ -38,6 +48,28 @@ int            g_ledger_money = -1; // -1: no ledger
 ReaItemCounts  g_ledger_items;
 bool           g_dead = false;
 int            g_money_seen = -1;
+// 0.0.0.33: entry spot, floor-local key, opened floors, stamina and the mimic boss.
+std::set<std::pair<int, int>> g_opened;
+std::vector<int>              g_chests;        // ordinary chests placed on this floor (box index)
+bool                          g_setup = false; // spot and key source chosen for this floor
+int                           g_frames = 0;    // field frames since the floor loaded
+bool                          g_key = false;
+int                           g_key_chest = -1;
+CActiveMonster               *g_key_monster = nullptr;
+int                           g_key_banner = 0;
+bool                          g_spot_have = false;
+float                         g_spot[4] = {};
+bool                          g_spot_near = false;
+float                         g_stamina = kReaStaminaMax;
+int                           g_stamina_kills_seen = -1;
+struct MimicState {
+    CActiveMonster *monster = nullptr;
+    bool            king = false;
+    bool            aggro = false;
+};
+std::vector<MimicState> g_mimics;
+bool                    g_boss_done = false;
+int                     g_mimic_clock = 0;
 
 bool On() { return ReaMod(&Config::rea_backfloors); }
 
@@ -121,16 +153,210 @@ void Begin(int stage, int floor) {
     if (g_depth == 0) {
         g_origin_floor = floor;
         g_stage = stage;
+        g_stamina = kReaStaminaMax;
         StartLedger();
     }
     g_pending = true;
 }
 
 void NewFloor() {
+    g_chests.clear();
+    g_setup = false;
+    g_frames = 0;
+    g_key = false;
+    g_key_chest = -1;
+    g_key_monster = nullptr;
+    g_key_banner = 0;
+    g_spot_have = false;
+    g_spot_near = false;
+    g_stamina_kills_seen = -1;
+    g_mimics.clear();
+    g_boss_done = false;
+    g_mimic_clock = 0;
     g_money_seen = -1;
     g_jester_done = false;
     g_last_item = -1;
     g_last_num = 0;
+}
+
+
+bool PitOn() { return ReaMod(&Config::rea_backfloor_pit); }
+
+bool Alive(const CActiveMonster *m) { return m != nullptr && m->state == ACTIVE_MONSTER_LIVE; }
+
+bool StillActive(const CActiveMonster *m) {
+    if (m == nullptr || ActiveMonster == nullptr) {
+        return false;
+    }
+    for (int i = 0; i < PortMonsterActiveLimit() && i < MONSTER_ACTIVE_MAX; ++i) {
+        if (ActiveMonster->active[i] == m) {
+            return Alive(m);
+        }
+    }
+    return false;
+}
+
+int LiveMonsters() {
+    int n = 0;
+    for (int i = 0; ActiveMonster != nullptr && i < PortMonsterActiveLimit() && i < MONSTER_ACTIVE_MAX; ++i) {
+        n += Alive(ActiveMonster->active[i]) ? 1 : 0;
+    }
+    return n;
+}
+
+float Dist(const float *a, const float *b) {
+    const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+bool FindSpot(float *out, const float *player, float min_dist) {
+    for (int attempt = 0; attempt < 32; ++attempt) {
+        if (SearchMapFlatPosition(out, &AutoMapGen) == 0) {
+            continue;
+        }
+        out[3] = 1.0f;
+        if (Dist(out, player) >= min_dist && CheckObjectPutArea(out) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+CActiveMonster *PickKeyMonster() {
+    std::vector<CActiveMonster *> pool;
+    for (int i = 0; i < PortMonsterActiveLimit() && i < MONSTER_ACTIVE_MAX; ++i) {
+        CActiveMonster *m = ActiveMonster->active[i];
+        if (Alive(m) && m->tbl != nullptr && m->tbl->boss == 0 &&
+            !(m->monster_id >= MONSTER_ID_MIMIC_FIRST && m->monster_id <= MONSTER_ID_MIMIC_LAST)) {
+            pool.push_back(m);
+        }
+    }
+    return pool.empty() ? nullptr : pool[std::rand() % pool.size()];
+}
+
+CActiveMonster *SpawnAt(int monster_id, const float *at, float spread, bool capped = true) {
+    if (ActiveMonster == nullptr || (capped && LiveMonsters() >= std::min(kReaMimicLiveCap, PortMonsterActiveLimit()))) {
+        return nullptr;
+    }
+    const int refer = ActiveMonster->SearchBaseIndex(monster_id);
+    if (refer < 0) {
+        return nullptr;
+    }
+    float pos[4] = {at[0], at[1], at[2], 1.0f};
+    if (spread > 0.0f) {
+        const float a = static_cast<float>(std::rand() % 628) / 100.0f;
+        float       tryp[4] = {at[0] + std::cos(a) * spread, at[1], at[2] + std::sin(a) * spread, 1.0f};
+        if (CheckObjectPutArea(tryp) != 0) {
+            pos[0] = tryp[0];
+            pos[2] = tryp[2];
+        }
+    }
+    ReaPurgeStaleEffectBases();
+    float dir[4] = {0.0f, static_cast<float>(std::rand() % 628) / 100.0f, 0.0f, 0.0f};
+    return ActiveMonster->SetActiveMonster(refer, pos, dir, -1);
+}
+
+void Enter(int stage, int floor) {
+    Begin(stage, floor);
+    INIT_LOOP_ARG arg;
+    arg.map_no = stage;
+    arg.floor_no = floor;
+    arg.event_no = -1;
+    NextLoop(LOOP_DUNGEON, arg);
+    BattleAreaScene->pause_flag |= DNG_PAUSE_EXIT_HEAL;
+    DngStatus.mode = DNG_STATUS_EXIT;
+    CT_LOG_INFO(Dungeon, "rea: back floor {} under floor {} of stage {} (origin {})", g_depth + 1, floor, stage, g_origin_floor);
+}
+
+bool FreeEntry(int stage, int floor) { return g_depth == 0 && g_opened.count({stage, floor}) != 0; }
+
+void UseEntry(int stage, int floor) {
+    if (!FreeEntry(stage, floor)) {
+        g_key = false;
+    }
+    if (g_depth == 0) {
+        g_opened.insert({stage, floor});
+    }
+    Enter(stage, floor);
+}
+
+void SetupFloor(int stage, int floor, const float *player) {
+    g_setup = true;
+    g_spot_have = g_depth < kReaBackFloorDepthMax && FindSpot(g_spot, player, kReaSpotMinDistance);
+    if (FreeEntry(stage, floor)) {
+        CT_LOG_INFO(Dungeon, "rea: floor {} of stage {} has an opened back floor (free entry)", floor, stage);
+    } else {
+        // Back floors: the first ordinary chest. Main floors: a chest or a monster, 50/50.
+        const bool chest = !g_chests.empty() && (g_depth > 0 || std::rand() % 2 == 0);
+        if (chest) {
+            g_key_chest = g_depth > 0 ? g_chests.front() : g_chests[std::rand() % g_chests.size()];
+        } else {
+            g_key_monster = PickKeyMonster();
+        }
+        if (g_key_chest < 0 && g_key_monster == nullptr && !g_chests.empty()) {
+            g_key_chest = g_chests.front();
+        }
+    }
+    if (ReaBackFloorMimicBossDue(g_depth)) {
+        const auto [small_id, king_id] = ReaBackFloorMimicIds(stage);
+        (void)small_id;
+        float at[4];
+        if (FindSpot(at, player, kReaSpotMinDistance)) {
+            if (CActiveMonster *king = SpawnAt(king_id, at, 0.0f, false); king != nullptr) {
+                g_mimics.push_back({king, true, false});
+                CT_LOG_INFO(Dungeon, "rea: mimic boss {} on back floor {}", king_id, g_depth);
+            }
+        }
+        g_boss_done = true;
+    }
+    CT_LOG_INFO(Dungeon, "rea: floor setup: spot {}, key chest {}, key monster {}", g_spot_have, g_key_chest,
+                g_key_monster != nullptr);
+}
+
+void MimicTick(int stage) {
+    if (g_mimics.empty() || ++g_mimic_clock < kReaMimicPeriodFrames) {
+        return;
+    }
+    g_mimic_clock = 0;
+    const auto [small_id, king_id] = ReaBackFloorMimicIds(stage);
+    (void)king_id;
+    const std::size_t count = g_mimics.size();
+    for (std::size_t i = 0; i < count; ++i) {
+        MimicState &m = g_mimics[i];
+        if (!StillActive(m.monster)) {
+            m.monster = nullptr;
+            continue;
+        }
+        if (m.king && !m.aggro) {
+            m.aggro = m.monster->target_dist <= kReaMimicAggroDistance || m.monster->life < m.monster->max_life;
+        }
+        if ((m.king && !m.aggro) || std::rand() % 2 != 0) {
+            continue;
+        }
+        float at[4];
+        m.monster->GetPosition(at);
+        if (CActiveMonster *child = SpawnAt(small_id, at, 40.0f); child != nullptr) {
+            g_mimics.push_back({child, false, true});
+        }
+    }
+    std::erase_if(g_mimics, [](const MimicState &m) { return m.monster == nullptr; });
+}
+
+void StaminaTick() {
+    if (g_depth <= 0) {
+        return;
+    }
+    const int live = LiveMonsters();
+    if (g_stamina_kills_seen >= 0 && live < g_stamina_kills_seen) {
+        g_stamina = std::min(kReaStaminaMax, g_stamina + kReaStaminaPerKill * (g_stamina_kills_seen - live));
+    }
+    g_stamina_kills_seen = live;
+    g_stamina = ReaBackFloorStaminaStep(g_stamina);
+    if (g_stamina <= 0.0f && g_frames % 60 == 0) {
+        if (CBattleCharaInfo *info = GetBattleCharaInfo(); info != nullptr && info->GetNowHp_i() > 1) {
+            info->AddHp_Point(-std::max(1.0f, info->GetMaxHp_i() * 0.02f), 1.0f);
+        }
+    }
 }
 
 } // namespace
@@ -207,7 +433,7 @@ bool ReaBackFloorHasSaveState(bool with_chain) {
     if (with_chain && ReaBackFloorDepth() > 0) {
         return true;
     }
-    return std::any_of(std::begin(g_clears), std::end(g_clears), [](int c) { return c > 0; });
+    return !g_opened.empty() || std::any_of(std::begin(g_clears), std::end(g_clears), [](int c) { return c > 0; });
 }
 
 void ReaBackFloorExport(ReaBackFloorSave &save, bool with_chain) {
@@ -215,6 +441,7 @@ void ReaBackFloorExport(ReaBackFloorSave &save, bool with_chain) {
     for (int i = 0; i < kReaBackFloorDungeons; ++i) {
         save.clears[i] = g_clears[i];
     }
+    save.opened.assign(g_opened.begin(), g_opened.end());
     if (with_chain && ReaBackFloorDepth() > 0) {
         save.depth = g_depth;
         save.origin = g_origin_floor;
@@ -227,6 +454,10 @@ void ReaBackFloorExport(ReaBackFloorSave &save, bool with_chain) {
 void ReaBackFloorImportProgress(const ReaBackFloorSave *save) {
     for (int i = 0; i < kReaBackFloorDungeons; ++i) {
         g_clears[i] = save != nullptr ? std::max(0, save->clears[i]) : 0;
+    }
+    g_opened.clear();
+    if (save != nullptr) {
+        g_opened.insert(save->opened.begin(), save->opened.end());
     }
 }
 
@@ -282,6 +513,51 @@ void ReaBackFloorAdjustChest(int &flags, int item0, int num0, int &item1, int &n
     }
 }
 
+
+int ReaBackFloorRareChance(int depth) { return depth <= 0 ? 0 : std::min(kReaRareChanceMax, kReaRareChancePerDepth * depth); }
+
+bool ReaBackFloorMimicBossDue(int depth) { return depth >= kReaMimicBossDepth; }
+
+std::pair<int, int> ReaBackFloorMimicIds(int stage) {
+    static constexpr std::pair<int, int> kIds[kReaBackFloorDungeons] = {{245, 246}, {247, 248}, {249, 250}, {251, 252},
+                                                                         {253, 254}, {261, 262}, {263, 264}};
+    return kIds[std::clamp(stage, 0, kReaBackFloorDungeons - 1)];
+}
+
+float ReaBackFloorStaminaStep(float stamina) { return std::max(0.0f, stamina - kReaStaminaMax / kReaStaminaFrames); }
+
+std::string ReaBackFloorStatusText(int depth, float stamina, bool key) {
+    std::string text = ReaBackFloorHudText(depth);
+    if (depth > 0) {
+        text += std::format("   Stamina {}", static_cast<int>(std::ceil(stamina)));
+    }
+    if (key) {
+        text += text.empty() ? "Back Floor Key" : "   Key";
+    }
+    return text;
+}
+
+bool ReaBackFloorOpened(int stage, int floor) { return g_opened.count({stage, floor}) != 0; }
+void ReaBackFloorMarkOpened(int stage, int floor) { g_opened.insert({stage, floor}); }
+bool ReaBackFloorHasKey() { return g_key; }
+void ReaBackFloorTestGiveKey(bool have) { g_key = have; }
+void ReaBackFloorTestUseEntry(int stage, int floor) {
+    if (!FreeEntry(stage, floor)) {
+        g_key = false;
+    }
+    if (g_depth == 0) {
+        g_opened.insert({stage, floor});
+    }
+}
+
+void ReaBackFloorChestPlaced(int index, int flags, int item0) {
+    if ((flags & 1) == 0 && (flags & kReaChestMimic) == 0 && item0 > 0) {
+        g_chests.push_back(index);
+    }
+}
+
+float ReaBackFloorStamina() { return g_stamina; }
+
 int ReaBackFloorDepth() { return On() ? g_depth : 0; }
 int ReaBackFloorOrigin() { return g_origin_floor; }
 int ReaBackFloorStage() { return g_stage; }
@@ -336,56 +612,105 @@ void ReaBackFloorTick() {
     }
     // 0.0.0.31: every dungeon; boss maps never chain.
     const int stage = DngSaveDataDungeon->stage_id;
-    if (stage < 0 || BattleAreaScene == nullptr || BattleAreaScene->boss_map != 0 || DngStatus.mode == DNG_STATUS_EXIT) {
+    if (stage < 0 || BattleAreaScene == nullptr || BattleAreaScene->boss_map != 0 || DngStatus.mode != DNG_STATUS_FIELD) {
         g_fall.have = false;
         return;
     }
-    float pos[4];
+    const int floor = DngSaveDataDungeon->floor_id[stage];
+    float     pos[4];
     MainChara__2->GetPosition(pos);
+    ++g_frames;
+    if (!g_setup) {
+        if (g_frames < kReaSetupDelayFrames) {
+            return;
+        }
+        SetupFloor(stage, floor, pos);
+    }
+    if (g_key_banner > 0) {
+        --g_key_banner;
+    }
+    // The key: its chest opened, or its monster gone.
+    if (!g_key && g_key_chest >= 0 && TreasureBoxMan != nullptr &&
+        TreasureBoxMan->box[g_key_chest].state != TREASURE_BOX_STATE_UNOPENED) {
+        g_key = true;
+        g_key_chest = -1;
+        g_key_banner = 180;
+        CT_LOG_INFO(Dungeon, "rea: back-floor key from a chest");
+    }
+    if (!g_key && g_key_monster != nullptr && !StillActive(g_key_monster)) {
+        g_key = true;
+        g_key_monster = nullptr;
+        g_key_banner = 180;
+        CT_LOG_INFO(Dungeon, "rea: back-floor key from a monster");
+    }
+    StaminaTick();
+    MimicTick(stage);
+    const bool can_enter = g_depth < kReaBackFloorDepthMax && (g_key || FreeEntry(stage, floor));
+    g_spot_near = g_spot_have && Dist(pos, g_spot) <= kReaSpotUseDistance;
+    if (g_spot_near && can_enter && PadCtrl.Btn(PAD_BTN_CONFIRM)) {
+        UseEntry(stage, floor);
+        return;
+    }
+    // game.rea_backfloor_pit: falling off the floor is the other way in, with the same key.
+    if (!PitOn() || !can_enter) {
+        g_fall.have = false;
+        return;
+    }
     if (!ReaBackFloorFallStep(g_fall, pos[1])) {
         return;
     }
-    if (g_depth >= kReaBackFloorDepthMax) {
-        return;
-    }
-    const int floor = DngSaveDataDungeon->floor_id[stage];
-    Begin(stage, floor);
-    // The same hand-off as the floor's own exit (dng_main) and _GOTO_DNG: the dungeon mode ends and
-    // starts again on the same floor id, which generates the floor anew.
-    INIT_LOOP_ARG arg;
-    arg.map_no = stage;
-    arg.floor_no = floor;
-    arg.event_no = -1;
-    NextLoop(LOOP_DUNGEON, arg);
-    // A fall is not a rest: the exit path's party cure is skipped.
-    BattleAreaScene->pause_flag |= DNG_PAUSE_EXIT_HEAL;
-    DngStatus.mode = DNG_STATUS_EXIT;
-    CT_LOG_INFO(Dungeon, "rea: back floor {} under floor {} of stage {} (origin {})", g_depth + 1, floor, stage, g_origin_floor);
+    UseEntry(stage, floor);
 }
 
-void ReaBackFloorDrawHud() {
-    const int depth = ReaBackFloorDepth();
-    if (depth <= 0 || PortLoopNo != LOOP_DUNGEON || MenuPosData != nullptr || !PortDungeonFieldControl()) {
-        return;
-    }
-    // Retail look: the menus' dark fill box under the menu font in the gold the floor lists use.
-    const std::string text = ReaBackFloorHudText(depth);
-    std::string       copy = text;
-    CMenuFont         font;
-    int               w = 0;
-    int               h = 0;
+namespace {
+void DrawPlate(const std::string &text, int y, int r, int g, int b) {
+    std::string copy = text;
+    CMenuFont   font;
+    int         w = 0;
+    int         h = 0;
     font.SetStr(copy.data());
     font.CalcDrawWH(font.str, &w, &h);
     const int pad_x = 12;
     const int pad_y = 5;
     const int x = (mgScreenWidth - w) >> 1;
-    const int y = 22;
     DrawMenuFillBox(static_cast<float>(x - pad_x), static_cast<float>(y - pad_y), static_cast<float>(w + 2 * pad_x),
                     static_cast<float>(h + 2 * pad_y), 0x60, 0xC, 0xC, 0xC);
     mgTexManager.ReloadTexture(MenuArg.mes_tex_block, static_cast<sceVif1Packet *>(nullptr));
-    font.SetColor(0x80, 0x68, 0x28, 0x80);
+    font.SetColor(r, g, b, 0x80);
     font.SetPos(x, y);
     font.DrawDirect(font.str, font.pos_x, font.pos_y);
+}
+} // namespace
+
+void ReaBackFloorDrawHud() {
+    if (!On() || PortLoopNo != LOOP_DUNGEON || MenuPosData != nullptr || !PortDungeonFieldControl()) {
+        return;
+    }
+    const int depth = ReaBackFloorDepth();
+    if (const std::string text = ReaBackFloorStatusText(depth, g_stamina, g_key); !text.empty()) {
+        // Retail look: the menus' dark fill box under the menu font in the gold the floor lists use.
+        DrawPlate(text, 22, 0x80, 0x68, 0x28);
+    }
+    if (g_key_banner > 0) {
+        DrawPlate("Got a Back Floor Key", 52, 0x80, 0x40, 0x70);
+    } else if (g_spot_near) {
+        const bool free = DngSaveDataDungeon != nullptr && FreeEntry(DngSaveDataDungeon->stage_id, DngSaveDataDungeon->floor_id[DngSaveDataDungeon->stage_id]);
+        DrawPlate(g_key || free ? "Enter the back floor" : "A Back Floor Key opens this", 52, 0x80, 0x40, 0x70);
+    }
+    // The pink "?" over the entry spot.
+    if (g_spot_have) {
+        float world[4] = {g_spot[0], g_spot[1] - 30.0f, g_spot[2], 1.0f};
+        int   screen[4];
+        if (mgTransWorldScreen(screen, world)) {
+            std::string mark = "?";
+            CMenuFont   font;
+            font.SetStr(mark.data());
+            mgTexManager.ReloadTexture(MenuArg.mes_tex_block, static_cast<sceVif1Packet *>(nullptr));
+            font.SetColor(0x80, 0x38, 0x68, 0x80);
+            font.SetPos(screen[0] / 16, screen[1] / 16);
+            font.DrawDirect(font.str, font.pos_x, font.pos_y);
+        }
+    }
 }
 
 void ReaBackFloorBeforeLoopInit(int loop_no, INIT_LOOP_ARG &arg) {

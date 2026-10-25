@@ -333,3 +333,14 @@ TEST(SaveJson, BackFloorClearsAndLedgerRoundTrip) {
     EXPECT_EQ(read->rea_backfloor->clears[0], 1);
     EXPECT_EQ(read->rea_backfloor->ledger_money, -1);
 }
+
+TEST(SaveJson, BackFloorOpenedFloorsRoundTrip) {
+    auto document = RandomDocument(13);
+    ReaBackFloorSave save;
+    save.opened = {{0, 2}, {3, 5}};
+    document->rea_backfloor = save;
+    auto read = std::make_unique<SaveDocument>();
+    ASSERT_EQ(SaveJsonRead(SaveJsonWrite(*document), *read), SaveJsonError::None);
+    ASSERT_TRUE(read->rea_backfloor.has_value());
+    EXPECT_EQ(read->rea_backfloor->opened, save.opened);
+}

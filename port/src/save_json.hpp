@@ -75,6 +75,7 @@ struct ReaBackFloorSave {
     std::array<int, 7> clears{};                    /**< 0.0.0.32: back floors reached, per dungeon. */
     int ledger_money = -1;                          /**< Gilda as the chain started; -1 for none. */
     std::vector<std::pair<int, int>> ledger_items;  /**< (item, count) as the chain started. */
+    std::vector<std::pair<int, int>> opened;        /**< 0.0.0.33: (stage, floor) whose back floor is opened. */
 };
 struct SaveDocument {
     SAVEDATA_FORMAT              image{}; /**< Header and save data; the edit data's layout arrays are unused. */

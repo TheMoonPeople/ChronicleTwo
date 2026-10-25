@@ -365,6 +365,9 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "game.rea_backfloors") {
         return ReadBool(value, config.rea_backfloors);
     }
+    if (name == "game.rea_backfloor_pit") {
+        return ReadBool(value, config.rea_backfloor_pit);
+    }
     if (name == "game.rea_roguelike") {
         return ReadBool(value, config.rea_roguelike);
     }
@@ -706,6 +709,7 @@ Config ConfigParse(std::string_view text) {
         config.rea_red_loadbar = d.rea_red_loadbar;
         config.rea_purple_orbs = d.rea_purple_orbs;
         config.rea_backfloors = d.rea_backfloors;
+        config.rea_backfloor_pit = d.rea_backfloor_pit;
         config.more_monsters = d.more_monsters;
         config.monster_cap = d.monster_cap;
         config.monster_clip_scale = d.monster_clip_scale;
@@ -774,6 +778,7 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_red_loadbar"] = config.rea_red_loadbar;
     root["game"]["rea_purple_orbs"] = config.rea_purple_orbs;
     root["game"]["rea_backfloors"] = config.rea_backfloors;
+    root["game"]["rea_backfloor_pit"] = config.rea_backfloor_pit;
     root["game"]["rea_roguelike"] = config.rea_roguelike;
     root["game"]["rea_aggro_scale"] = Shortest(config.rea_aggro_scale);
     root["game"]["more_monsters"] = config.more_monsters;

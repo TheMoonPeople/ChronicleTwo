@@ -54,6 +54,7 @@
 #include "rea_mod.hpp"
 #include "runscript.hpp"
 #include "rea_roguelike.hpp"
+#include "userdata.hpp"
 
 PORT_OVERRIDE void ShotMonicaMagic(float *position, float *direction, float scale) {
     char *effect_name;
@@ -286,4 +287,41 @@ PORT_OVERRIDE int _GET_TARGET_DIST(RS_STACKDATA *stack, int argc) {
     nowMonster->GetPosition(self_pos);
     SetStackFloat(stack, ReaAggroRemap(mgDistVector(target_pos, self_pos), ReaAggroScale()));
     return 1;
+}
+
+// 0.0.0.33: the Attack Power pick. Every player attack (melee in CActionChara, every shot here and in actscript)
+// takes its damage from SetDamageParam (retail ps2/src/maintex.cpp); this is the retail body with the damage
+// scaled by ReaRoguelikeDamageScale (+5% per level, x2 at Lv 20; 1 with the pick at 0 or Roguelike off).
+PORT_OVERRIDE void SetDamageParam(CColPrim *prim, int slot_no) {
+    CBattleCharaInfo    *info = GetBattleCharaInfo();
+    int                  damage;
+    int                  mode = info->chr_no;
+    BATTLE_WEAPON_PARAM *weapon_param = info->weapon_param;
+
+    if (mode == 3) {
+        prim->damage = weapon_param[slot_no].status[WEAPON_STAT_ATTACK];
+    } else {
+        damage = weapon_param[slot_no].status[WEAPON_STAT_ATTACK];
+        int attack[2];
+        info->GetNowWhp(slot_no, attack);
+        if (attack[0] <= 0) {
+            damage = 0;
+        }
+        prim->damage = damage;
+        for (int e = 0; e < 8; ++e) {
+            prim->element[e] = info->weapon_param[slot_no].status[2 + e];
+        }
+        int status = info->GetSpecialStatus(slot_no);
+        if ((status & WEAPON_SPECIAL_POISON) && iRand(10) != 1) {
+            status &= ~WEAPON_SPECIAL_POISON;
+        }
+        if ((status & 8) && iRand(20) != 1) {
+            status &= ~8;
+        }
+        prim->status = status;
+    }
+    if (const float scale = ReaRoguelikeDamageScale(); scale != 1.0f && prim->damage > 0) {
+        prim->damage = static_cast<decltype(prim->damage)>(std::lround(static_cast<double>(prim->damage) * scale));
+    }
+    prim->attacker = mode;
 }
