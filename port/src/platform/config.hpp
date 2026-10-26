@@ -109,6 +109,9 @@ struct Config : HostSettings {
     // game.rea_jump: REA mod PS2 ISO 0.0.0.8+ (0.0.0.25 feel): Square jumps in a dungeon (vy 6.0, launch speed x1.4),
     // R1+Square backflips (5.0 backwards x1.4); a moving landing skips the landing lock. 0.0.0.35a; never ported before.)
     bool rea_jump = true;
+    // game.rea_attack_turn: REA mod (PC port) 0.0.0.35b: Dark Cloud 1 style attack steering; the left stick turns Max or
+    // Monica (12 degrees per 60 fps tick) during a swing and its recovery. Rotation only; off while locked on.
+    bool rea_attack_turn = true;
     // game.rea_camera_pitch_85: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: direct camera pitch reaches +/-85 degrees and never recentres.
     bool rea_camera_pitch_85 = true;
     // game.rea_red_loadbar: REA mod (PC port) 0.0.0.23b, PS2 ISO mod: loading bar fill 255,32,32 and track 50,5,5 instead of blue.

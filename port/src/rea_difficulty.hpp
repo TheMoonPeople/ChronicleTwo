@@ -68,3 +68,17 @@ struct ReaRgb {
     int r, g, b;
 };
 ReaRgb ReaPullItemColor();
+
+// 0.0.0.35b (game.rea_attack_turn): Dark Cloud 1 style attack steering for Max and Monica. RunScript (ps2/src
+// actionchara.cpp, PORT only) opens the window while a damage prim is live and keeps it kReaAttackTurnRecovery
+// 60 fps ticks after; a frame where the script runs a move routine, a hit reaction or a non-human closes it.
+// Inside it the stick (past kReaAttackTurnDeadzone) turns the yaw toward the camera-relative stick angle, the
+// same conversion as HumanMoveIF, by at most kReaAttackTurnDegPerTick per 60 fps tick. No movement.
+inline constexpr float kReaAttackTurnDegPerTick = 12.0f;
+inline constexpr int   kReaAttackTurnRecovery = 20;
+inline constexpr float kReaAttackTurnDeadzone = 0.3f;
+bool  ReaAttackTurn();
+float ReaAttackTurnStep(float yaw, float target, float max_step);
+bool  ReaAttackStickYaw(float stick_x, float stick_y, float camera_angle, float *out_yaw);
+bool  ReaAttackTurnWindow(bool swinging, bool reset, int ticks);
+float ReaAttackTurnApply(float yaw, float stick_x, float stick_y, float camera_angle, int ticks);

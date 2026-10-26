@@ -12,6 +12,15 @@ bool ReaJump();
 void ReaJumpLaunch(float *vel, float yaw, bool backflip);
 bool ReaJumpLandKeep();
 float ReaJumpClimbVy(const float *pos, float yaw);
+bool ReaAttackTurn();
+bool ReaAttackTurnWindow(bool swinging, bool reset, int ticks);
+float ReaAttackTurnApply(float yaw, float stick_x, float stick_y, float camera_angle, int ticks);
+// REA 0.0.0.35b (game.rea_attack_turn): counts the on-foot move routines the script ran, so RunScript can
+// tell a frame where the script steered the character from one where it is in an attack.
+static unsigned g_rea_move_if_calls = 0;
+#define REA_COUNT_MOVE_IF() (++g_rea_move_if_calls)
+#else
+#define REA_COUNT_MOVE_IF() ((void) 0)
 #endif
 #include "actscript.hpp"
 #include "automap.hpp"
@@ -1540,6 +1549,7 @@ void CActionChara::RockOn() {
 }
 
 int CActionChara::HumanMoveIF() {
+    REA_COUNT_MOVE_IF();
     sceVu0FVECTOR position;
     sceVu0FVECTOR rotation;
     sceVu0FVECTOR move_velocity;
@@ -1825,6 +1835,7 @@ int CActionChara::HumanMoveIF() {
 }
 
 int CActionChara::HumanShrowMoveIF() {
+    REA_COUNT_MOVE_IF();
     float         camera_angle;
     sceVu0FVECTOR position;
     float         stick_x;
@@ -1896,6 +1907,7 @@ int CActionChara::HumanShrowMoveIF() {
 }
 
 int CActionChara::HumanTameMoveIF() {
+    REA_COUNT_MOVE_IF();
     float position[4];
     float movement[4];
     float camera_angle;
@@ -1935,6 +1947,7 @@ int CActionChara::HumanTameMoveIF() {
 }
 
 int CActionChara::HumanGunMoveIF(char *stand_motion, char *move_motion) {
+    REA_COUNT_MOVE_IF();
     sceVu0FVECTOR position;
     sceVu0FVECTOR move_velocity;
     sceVu0FVECTOR target_position;
@@ -3377,6 +3390,11 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
         damage_req = ACTION_DAMAGE_REQ_NONE;
     }
 
+#ifdef PORT
+    const bool     rea_reacting = prog_no != ACTION_PROG_RUNNING && prog_no != ACTION_PROG_MAIN;
+    const unsigned rea_move_calls = g_rea_move_if_calls;
+#endif
+
     if (prog_no != ACTION_PROG_RUNNING) {
         if (script.check_program(prog_no) != 0) {
             script.run(prog_no);
@@ -3389,6 +3407,38 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
             prog_no = ACTION_PROG_MAIN;
         }
     }
+
+#ifdef PORT
+    // REA 0.0.0.35b (game.rea_attack_turn): Dark Cloud 1 style attack steering. While Max or Monica has a live
+    // hit (and for a short recovery after it) and the script ran no move routine this frame, the left stick turns
+    // the character toward the camera-relative stick direction at a capped rate. Rotation only; skipped while
+    // locked on so the retail lock-on facing rules stay as they are.
+    if (this == MainChara__2 && move_type == ACTION_MOVE_HUMAN) {
+        CBattleCharaInfo *rea_battle = GetBattleCharaInfo();
+        const bool        rea_human = rea_battle != NULL &&
+                               (rea_battle->chr_no == USER_CHARA_MAX || rea_battle->chr_no == USER_CHARA_MONICA);
+        bool              rea_swing = false;
+
+        for (int rea_i = 0; rea_i < ACTION_DAMAGE_MAX; rea_i++) {
+            if (damage[rea_i].use && damage[rea_i].prim != NULL) {
+                rea_swing = true;
+            }
+        }
+
+        const bool rea_window = ReaAttackTurnWindow(rea_swing && rea_human && hold_type == ACTION_HOLD_NONE,
+                                                    !rea_human || rea_reacting || rea_move_calls != g_rea_move_if_calls,
+                                                    mgFrameRate);
+
+        if (rea_window && ReaAttackTurn() && lock_on == 0 && action_info.camera != NULL) {
+            float rea_rot[4];
+            GetRotation(rea_rot);
+            SetRotation(0.0f,
+                        ReaAttackTurnApply(rea_rot[1], GamePad__2.GetLXf(), GamePad__2.GetLYf(),
+                                           action_info.camera->GetAngle(), mgFrameRate),
+                        0.0f);
+        }
+    }
+#endif
 
     GetPosition(position);
     GetRotation(rotation);

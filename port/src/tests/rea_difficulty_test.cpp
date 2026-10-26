@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include "rea_difficulty.hpp"
 #include "rea_mod.hpp"
 
@@ -104,4 +106,46 @@ TEST(ReaDifficulty, GuardedHitsNeverReduceHp) {
     EXPECT_FLOAT_EQ(ReaPlayerHitDamage(1, 2, 1), 0);
     EXPECT_FLOAT_EQ(ReaPlayerHitDamage(200, 100, 0), 99);   // no_oneshot leaves 1 HP
     EXPECT_FLOAT_EQ(ReaPlayerHitDamage(10, 100, 0), 10);
+}
+
+// 0.0.0.35b (game.rea_attack_turn): capped turn toward the camera-relative stick angle, window bookkeeping.
+TEST(ReaDifficulty, AttackTurnStepIsCappedAndWraps) {
+    constexpr float kDeg = 3.14159265358979f / 180.0f;
+    EXPECT_NEAR(ReaAttackTurnStep(0.0f, 90.0f * kDeg, 12.0f * kDeg), 12.0f * kDeg, 1e-5f);
+    EXPECT_NEAR(ReaAttackTurnStep(0.0f, -90.0f * kDeg, 12.0f * kDeg), -12.0f * kDeg, 1e-5f);
+    EXPECT_NEAR(ReaAttackTurnStep(0.0f, 5.0f * kDeg, 12.0f * kDeg), 5.0f * kDeg, 1e-5f);
+    // 170 -> -170 goes the short way through 180.
+    const float wrapped = ReaAttackTurnStep(170.0f * kDeg, -170.0f * kDeg, 12.0f * kDeg);
+    EXPECT_NEAR(std::fabs(wrapped), 178.0f * kDeg, 1e-4f);
+}
+
+TEST(ReaDifficulty, AttackTurnStickUsesCameraAndDeadzone) {
+    float yaw = 123.0f;
+    EXPECT_FALSE(ReaAttackStickYaw(0.1f, 0.1f, 0.0f, &yaw));
+    EXPECT_EQ(yaw, 123.0f);
+    ASSERT_TRUE(ReaAttackStickYaw(0.0f, 1.0f, 0.0f, &yaw));
+    EXPECT_NEAR(yaw, 0.0f, 1e-5f);
+    ASSERT_TRUE(ReaAttackStickYaw(1.0f, 0.0f, 0.0f, &yaw));
+    EXPECT_NEAR(yaw, 3.14159265f / 2.0f, 1e-5f);
+    // Same as HumanMoveIF: the stick direction rotates with the camera angle.
+    ASSERT_TRUE(ReaAttackStickYaw(0.0f, 1.0f, 3.14159265f / 2.0f, &yaw));
+    EXPECT_NEAR(yaw, 3.14159265f / 2.0f, 1e-5f);
+    // Inside the deadzone the yaw is untouched; outside, one 30 fps frame (2 ticks) turns at most 24 degrees.
+    EXPECT_EQ(ReaAttackTurnApply(0.5f, 0.0f, 0.0f, 0.0f, 2), 0.5f);
+    EXPECT_NEAR(ReaAttackTurnApply(0.0f, 1.0f, 0.0f, 0.0f, 2), 24.0f * 3.14159265f / 180.0f, 1e-5f);
+}
+
+TEST(ReaDifficulty, AttackTurnWindowCoversSwingAndRecovery) {
+    ReaAttackTurnWindow(false, true, 2);
+    EXPECT_FALSE(ReaAttackTurnWindow(false, false, 2));
+    EXPECT_TRUE(ReaAttackTurnWindow(true, false, 2));
+    int open = 0;
+    while (ReaAttackTurnWindow(false, false, 2)) {
+        ++open;
+        ASSERT_LT(open, 100);
+    }
+    EXPECT_EQ(open, kReaAttackTurnRecovery / 2);
+    EXPECT_TRUE(ReaAttackTurnWindow(true, false, 2));
+    EXPECT_FALSE(ReaAttackTurnWindow(false, true, 2)); // a move routine or hit reaction closes it at once
+    EXPECT_FALSE(ReaAttackTurnWindow(false, false, 2));
 }

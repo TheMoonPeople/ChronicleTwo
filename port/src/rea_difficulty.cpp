@@ -128,3 +128,51 @@ int ReaR3ZoomLevel() { return ReaMod(&Config::rea_r3_zoom) ? g_rea_r3_level : 1;
 ReaRgb ReaPullItemColor() {
     return ReaMod(&Config::rea_purple_orbs) ? ReaRgb{0xC0, 0x40, 0xFF} : ReaRgb{0x80, 0x80, 0x80};
 }
+
+namespace {
+int g_rea_attack_turn_left = 0;
+constexpr float kReaTurnPi = 3.14159265358979f;
+} // namespace
+
+bool ReaAttackTurn() { return ReaMod(&Config::rea_attack_turn); }
+
+float ReaAttackTurnStep(float yaw, float target, float max_step) {
+    float diff = std::remainder(target - yaw, 2.0f * kReaTurnPi);
+    diff = std::clamp(diff, -max_step, max_step);
+    return std::remainder(yaw + diff, 2.0f * kReaTurnPi);
+}
+
+bool ReaAttackStickYaw(float stick_x, float stick_y, float camera_angle, float *out_yaw) {
+    if (stick_x * stick_x + stick_y * stick_y < kReaAttackTurnDeadzone * kReaAttackTurnDeadzone) {
+        return false;
+    }
+    const float move_x = stick_x * std::cos(camera_angle) + stick_y * std::sin(camera_angle);
+    const float move_z = -stick_x * std::sin(camera_angle) + stick_y * std::cos(camera_angle);
+    *out_yaw = std::atan2(move_x, move_z);
+    return true;
+}
+
+bool ReaAttackTurnWindow(bool swinging, bool reset, int ticks) {
+    if (reset) {
+        g_rea_attack_turn_left = 0;
+        return false;
+    }
+    if (swinging) {
+        g_rea_attack_turn_left = kReaAttackTurnRecovery;
+        return true;
+    }
+    if (g_rea_attack_turn_left > 0) {
+        g_rea_attack_turn_left -= std::max(ticks, 1);
+        return true;
+    }
+    return false;
+}
+
+float ReaAttackTurnApply(float yaw, float stick_x, float stick_y, float camera_angle, int ticks) {
+    float target = 0.0f;
+    if (!ReaAttackStickYaw(stick_x, stick_y, camera_angle, &target)) {
+        return yaw;
+    }
+    const float step = kReaAttackTurnDegPerTick * (kReaTurnPi / 180.0f) * static_cast<float>(std::max(ticks, 1));
+    return ReaAttackTurnStep(yaw, target, step);
+}
