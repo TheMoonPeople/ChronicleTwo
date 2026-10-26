@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 #include "dng_event.hpp"
@@ -17,7 +18,9 @@
 #include "mainloop.hpp"
 #include "mainloop_port.hpp"
 #include "mg_math.hpp"
+#include "colprim.hpp"
 #include "monster.hpp"
+#include "userdata.hpp"
 #include "monster_memory.hpp"
 #include "rea_difficulty.hpp"
 #include "rea_mod.hpp"
@@ -543,4 +546,47 @@ int ReaPurgeStaleEffectBases() {
         ++dropped;
     }
     return dropped;
+}
+
+float ReaPlayerHitApply(CBattleCharaInfo *battle, const CColPrim *hit, float damage, int guarded) {
+    const float raw = damage;
+    const int   hp_before = battle->GetNowHp_i();
+    damage = ReaPlayerHitDamage(damage, hp_before, guarded);
+    battle->AddHp_Point(-damage, 0.0f);
+    const int hp_after = battle->GetNowHp_i();
+    std::string name;
+    int         row = -1, prim_damage = 0, owner = 0;
+    unsigned    status = 0, hit_flags = 0;
+    if (hit != nullptr) {
+        row = hit->param_no;
+        prim_damage = hit->damage;
+        owner = hit->owner;
+        status = hit->status;
+        if (hit->param != nullptr) {
+            hit_flags = static_cast<unsigned short>(hit->param->hit_flags);
+            for (int i = 0; i < 16 && hit->param->name[i] != '\0'; ++i) {
+                const unsigned char c = static_cast<unsigned char>(hit->param->name[i]);
+                char buf[8];
+                std::snprintf(buf, sizeof(buf), (c >= 0x20 && c < 0x7F) ? "%c" : "\\x%02X", c);
+                name += buf;
+            }
+        }
+    }
+    const char *mob = "-";
+    int         monster_id = -1;
+    if (owner != 0 && ActiveMonster != nullptr) {
+        for (int i = 0; i < PortMonsterActiveLimit() && i < MONSTER_ACTIVE_MAX; ++i) {
+            const CActiveMonster *m = ActiveMonster->active[i];
+            if (m != nullptr && m->chara_type == owner) {
+                mob = ReaMobClassName(ReaRespawnMobClassOf(m));
+                monster_id = m->monster_id;
+                break;
+            }
+        }
+    }
+    CT_LOG_INFO(Dungeon,
+                "rea: player hit row {} '{}' status 0x{:X} hit_flags 0x{:X} prim_damage {} raw {:.1f} final {:.1f} "
+                "guarded {} hp {} -> {} owner {} monster {} class {}",
+                row, name, status, hit_flags, prim_damage, raw, damage, guarded, hp_before, hp_after, owner, monster_id, mob);
+    return damage;
 }

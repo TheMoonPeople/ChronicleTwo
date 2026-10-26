@@ -20,6 +20,9 @@
 #include "dng_event.hpp"
 #include "dng_hud.hpp"
 #include "dng_main.hpp"
+#ifdef PORT
+bool ReaR3Zoom();
+#endif
 #include "dng_object.hpp"
 #include "dng_status.hpp"
 #include "editexception.hpp"
@@ -2305,7 +2308,11 @@ int DngMainKey() {
     }
 
     if (GamePad__2.Down(PAD_R3)) {
-        unit = DNG_CHANGE_UNIT_RIDE;
+#ifdef PORT
+        // REA 0.0.0.35a (game.rea_r3_zoom): R1+R3 cycles the camera distance; R3 alone stays the character switch.
+        if (!(GamePad__2.On(PAD_R1) && ReaR3Zoom()))
+#endif
+            unit = DNG_CHANGE_UNIT_RIDE;
     }
 
     if (MainChara__2->CheckRunEvent() && unit >= 0 && !dead) {

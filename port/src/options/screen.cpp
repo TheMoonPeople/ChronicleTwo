@@ -17,6 +17,7 @@
 #include "menusys.hpp"
 #include "options/rows.hpp"
 #include "options/screen.hpp"
+#include "rea_unstuck.hpp"
 #include "platform/display.hpp"
 #include "platform/input.hpp"
 #include "platform/input_script.hpp"
@@ -30,6 +31,8 @@ namespace options {
 
 State g_screen;
 bool  g_entry_focus = false;
+bool  g_unstuck_focus = false;
+bool  g_unstuck_fire = false;
 
 namespace {
 
@@ -224,6 +227,8 @@ void Track(bool on) {
     g_wait_source.clear();
     g_screen = {};
     g_entry_focus = false;
+    g_unstuck_focus = false;
+    g_unstuck_fire = false;
     g_pointing = false;
     const auto &sample = MenuMouseTake();
     g_pointer_x = sample.x;
@@ -311,7 +316,36 @@ bool Run() {
         }
         // 0.0.0.29: PC SETTINGS is a row above retail's first option. Up from the first row moves the
         // retail cursor onto it; Down hands it back; confirm opens the page; cancel still leaves Options.
-        if (g_entry_focus) {
+        if (g_unstuck_focus) {
+            if (pressed & cancel) {
+                g_unstuck_focus = false;
+                if (PortMenuOption) PortMenuOption->cursor_jump = true;
+                return false;
+            }
+            if (pressed & confirm) {
+                g_unstuck_fire = true;
+                MenuSePlay(SYSTEM_SE_CURSOR);
+                return true;
+            }
+            if (pressed & PAD_RIGHT) {
+                g_unstuck_focus = false;
+                g_entry_focus = true;
+                MenuSePlay(SYSTEM_SE_CURSOR);
+            } else if (pressed & PAD_DOWN) {
+                g_unstuck_focus = false;
+                if (PortMenuOption) PortMenuOption->cursor_jump = true;
+                MenuSePlay(SYSTEM_SE_CURSOR);
+            }
+            if (!(pressed_mouse & kMouseLeft)) {
+                return true;
+            }
+        } else if (g_entry_focus) {
+            if (pressed & PAD_LEFT) {
+                g_entry_focus = false;
+                g_unstuck_focus = true;
+                MenuSePlay(SYSTEM_SE_CURSOR);
+                return true;
+            }
             if (pressed & cancel) {
                 g_entry_focus = false;
                 if (PortMenuOption) PortMenuOption->cursor_jump = true;
@@ -389,7 +423,24 @@ bool Run() {
     const auto point = PointerPosition();
     const Hit  hit = HitTest(g_screen, point.x, point.y);
     NavigatePointer(g_screen, point, mouse.dx != 0 || mouse.dy != 0, mouse.wheel);
+    if (!g_screen.open && (mouse.dx != 0 || mouse.dy != 0)) {
+        // 0.0.0.35a: hover and pad focus share one state, so the mouse shows the same retail waku.
+        const bool on_entry = hit.kind == HitKind::Entry;
+        if (on_entry && !g_entry_focus) {
+            g_entry_focus = true;
+            MenuSePlay(SYSTEM_SE_CURSOR);
+        } else if (!on_entry && g_entry_focus) {
+            g_entry_focus = false;
+            if (PortMenuOption) PortMenuOption->cursor_jump = true;
+        }
+    }
     if (pressed_mouse & kMouseLeft) {
+        if (!g_screen.open && point.x >= kUnstuckX && point.x < kUnstuckX + kUnstuckW && point.y >= kUnstuckY &&
+            point.y < kUnstuckY + kUnstuckH) {
+            g_unstuck_fire = true;
+            MenuSePlay(SYSTEM_SE_CURSOR);
+            return true;
+        }
         if (hit.kind == HitKind::Entry) {
             g_entry_focus = false;
         }
@@ -634,6 +685,20 @@ PORT_OVERRIDE int MenuOptionKey() {
     const bool ready = PortMenuOption->mode == MENU_ASK_MODE_NONE && GetMenuMainFrameEndFlag() != 0;
     options::Track(ready);
     if (ready && options::Run()) {
+        if (options::g_unstuck_fire) {
+            // 0.0.0.35a UNSTUCK: move Max, then close the whole menu (MenuMainKey's caller ends it on 2).
+            options::g_unstuck_fire = false;
+            ReaUnstuck(MenuCommonInfo && MenuCommonInfo->open_type == MENU_OPEN_MAIN_DUNGEON);
+            options::Track(false);
+            MenuArg.end_code = MENU_END_NONE;
+            return 2;
+        }
+        if (options::g_unstuck_focus && !options::g_screen.open && MenuCommonInfo) {
+            int position[2] = {options::kUnstuckX - 2, options::kUnstuckY - 3};
+            int velocity[2] = {-48, 0};
+            MenuCommonInfo->SetWakuWH(0, options::kUnstuckW + 4, 31);
+            MenuCommonInfo->MenuPosStep(position, velocity);
+        }
         if (options::g_entry_focus && !options::g_screen.open && MenuCommonInfo) {
             // 0.0.0.29: the retail cursor frame (the blue dashed waku) sits on PC SETTINGS, as retail
             // places it on an option button (button position - (2, 3)).
@@ -689,5 +754,12 @@ PORT_OVERRIDE void MenuOptionDraw() {
     }
     if (PortMenuOption->mode == MENU_ASK_MODE_NONE) {
         options::Draw();
+    }
+    // 0.0.0.35a: the PC SETTINGS plate is drawn over retail's forms, so the retail animated waku that
+    // MenuOptionKey moved onto it is drawn again on top (it replaces the old thin dashed imitation).
+    if (PortMenuOption->mode == MENU_ASK_MODE_NONE && !options::g_screen.open && (options::g_entry_focus || options::g_unstuck_focus) &&
+        MenuCommonInfo && MenuCommonInfo->waku_form && MenuCommonInfo->waku_form->draw_flag) {
+        int state = -1;
+        MenuCommonInfo->waku_form->MenuFormDraw(state);
     }
 }

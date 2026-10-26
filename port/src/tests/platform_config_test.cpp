@@ -517,7 +517,7 @@ TEST_F(PlatformConfig, LegacyTimingSurvivesUnrelatedSettingsWithoutControllingRu
 // 0.0.0.28: a file from an earlier build (no rea_config_version) gets Rick's defaults once; a 28 file keeps its choices.
 TEST(PlatformConfigMigration, OldFileGetsReaDefaultsOnceThenChoicesStick) {
     const Config old = ConfigParse(R"({"game":{"more_monsters":false,"monster_cap":24,"fog_scale":1,"map_far_scale":1,"monster_clip_scale":1,"transformation_stats":false,"transformation_exp":false,"rea_drops_60s":false}})");
-    EXPECT_EQ(old.rea_config_version, 28);
+    EXPECT_EQ(old.rea_config_version, 35);
     EXPECT_TRUE(old.more_monsters);
     EXPECT_EQ(old.monster_cap, 104.0f);
     EXPECT_EQ(old.monster_clip_scale, 4.0f);
@@ -532,3 +532,13 @@ TEST(PlatformConfigMigration, OldFileGetsReaDefaultsOnceThenChoicesStick) {
     EXPECT_EQ(ConfigParse(ConfigSerialize(kept)), kept);
 }
 
+
+// 0.0.0.35a: the FPS overlay is off by default; a file from before 35 gets it off once, a 35 file keeps "on".
+TEST(PlatformConfigMigration, ShowFpsOffByDefaultAndMigratedOnce) {
+    EXPECT_FALSE(Config{}.show_fps);
+    EXPECT_FALSE(ConfigParse(R"({"game":{"rea_config_version":28},"video":{"show_fps":true}})").show_fps);
+    EXPECT_FALSE(ConfigParse(R"({"video":{"show_fps":true}})").show_fps);
+    const Config kept = ConfigParse(R"({"game":{"rea_config_version":35},"video":{"show_fps":true}})");
+    EXPECT_TRUE(kept.show_fps);
+    EXPECT_EQ(kept.rea_config_version, 35);
+}

@@ -305,7 +305,8 @@ PORT_OVERRIDE void SetDamageParam(CColPrim *prim, int slot_no) {
         int attack[2];
         info->GetNowWhp(slot_no, attack);
         if (attack[0] <= 0) {
-            damage = 0;
+            // 0.0.0.35a Limit Break: 0 here is the retail flat 1; with the pick, a share of the unbroken damage.
+            damage = ReaRoguelikeLevel(ReaChoice::LimitBreak) > 0 ? ReaLimitBreakDamage(damage) : 0;
         }
         prim->damage = damage;
         for (int e = 0; e < 8; ++e) {

@@ -348,10 +348,15 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
         return ReadBool(value, config.rea_camera_collide_all);
     }
     if (name == "game.rea_camera_hits_pipes") {
-        return ReadBool(value, config.rea_camera_hits_pipes);
+        // 0.0.0.35a: merged into game.rea_camera_collide_all; old files still load, the value is ignored.
+        bool merged = true;
+        return ReadBool(value, merged);
     }
     if (name == "game.rea_monster_friendly_fire") {
         return ReadBool(value, config.rea_monster_friendly_fire);
+    }
+    if (name == "game.rea_jump") {
+        return ReadBool(value, config.rea_jump);
     }
     if (name == "game.rea_r3_zoom") {
         return ReadBool(value, config.rea_r3_zoom);
@@ -706,9 +711,9 @@ Config ConfigParse(std::string_view text) {
         config.rea_minimap_small = d.rea_minimap_small;
         config.rea_map_rotation = d.rea_map_rotation;
         config.rea_camera_collide_all = d.rea_camera_collide_all;
-        config.rea_camera_hits_pipes = d.rea_camera_hits_pipes;
         config.rea_monster_friendly_fire = d.rea_monster_friendly_fire;
         config.rea_r3_zoom = d.rea_r3_zoom;
+        config.rea_jump = d.rea_jump;
         config.rea_camera_pitch_85 = d.rea_camera_pitch_85;
         config.rea_red_loadbar = d.rea_red_loadbar;
         config.rea_purple_orbs = d.rea_purple_orbs;
@@ -726,6 +731,16 @@ Config ConfigParse(std::string_view text) {
         config.key_bindings.clear();
         config.rea_config_version = 28;
         g_rea_migrated = true;
+    }
+    if (config.rea_config_version < 35 && !g_rea_no_migrate) {
+        // 0.0.0.35a: the FPS overlay default became off. Earlier files saved the old "on" default whether or not the
+        // player chose it, which cannot be told apart, so it is switched off once; the option can turn it back on.
+        // The file is only rewritten when that changes something; the next save records version 35 either way.
+        if (config.show_fps) {
+            config.show_fps = false;
+            g_rea_migrated = true;
+        }
+        config.rea_config_version = 35;
     }
     return config;
 }
@@ -776,9 +791,9 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["rea_config_version"] = config.rea_config_version;
     root["game"]["rea_l3_snap"] = config.rea_l3_snap;
     root["game"]["rea_camera_collide_all"] = config.rea_camera_collide_all;
-    root["game"]["rea_camera_hits_pipes"] = config.rea_camera_hits_pipes;
     root["game"]["rea_monster_friendly_fire"] = config.rea_monster_friendly_fire;
     root["game"]["rea_r3_zoom"] = config.rea_r3_zoom;
+    root["game"]["rea_jump"] = config.rea_jump;
     root["game"]["rea_camera_pitch_85"] = config.rea_camera_pitch_85;
     root["game"]["rea_red_loadbar"] = config.rea_red_loadbar;
     root["game"]["rea_purple_orbs"] = config.rea_purple_orbs;
@@ -934,7 +949,7 @@ bool ConfigLoad() {
     g_persisted = g_config;
     if (g_rea_migrated) {
         // Merge only the migrated fields into the file, leaving every unrelated byte as it was.
-        CT_LOG_WARN(Config, "config: applied the 0.0.0.28 REA defaults once");
+        CT_LOG_WARN(Config, "config: applied the one-time REA default migration (0.0.0.28 defaults / 0.0.0.35a FPS overlay off)");
         g_rea_no_migrate = true;
         g_persisted = ConfigParse(text);
         g_rea_no_migrate = false;

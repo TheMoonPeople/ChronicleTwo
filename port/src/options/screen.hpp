@@ -12,7 +12,8 @@ constexpr int kRowY = 120;
 constexpr int kRowStep = 24;
 constexpr int kLeft = 82;
 constexpr int kRight = 434;
-constexpr int kValueX = 288;
+// 0.0.0.35a: 288 -> 256 so two- and three-choice buttons fit their full labels.
+constexpr int kValueX = 256;
 constexpr int kPages = 6;
 // The keyboard's and the controller's bindings, two sets apart.
 constexpr int kBindingsPage = kPages - 2;
@@ -111,6 +112,10 @@ int  FocusedChoice(const State &state);
 gfx::LogicalRect ScrollTrack();
 // 0.0.0.29: the PC SETTINGS entry holds the retail cursor (Up from the first retail row).
 extern bool g_entry_focus;
+// 0.0.0.35a: the UNSTUCK button left of PC SETTINGS (Rick, Oct 25): focus, and a press waiting for MenuOptionKey.
+constexpr int kUnstuckX = 170, kUnstuckY = 51, kUnstuckW = 110, kUnstuckH = 25;
+extern bool g_unstuck_focus;
+extern bool g_unstuck_fire;
 
 // Raw held-button repeat is independent of the retail menu's repeat bookkeeping.
 class Repeat {

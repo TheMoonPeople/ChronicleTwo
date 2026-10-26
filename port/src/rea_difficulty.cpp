@@ -1,4 +1,4 @@
-﻿#include "rea_difficulty.hpp"
+#include "rea_difficulty.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -54,7 +54,8 @@ float ReaNoOneshot(float damage, int now_hp) {
 bool ReaGuardBlocksAll() { return ReaMod(&Config::rea_guard_all_block); }
 
 float ReaPlayerHitDamage(float damage, int now_hp, int guarded) {
-    if (guarded != 0 && ReaGuardBlocksAll()) {
+    // 0.0.0.35a (Rick, Oct 24: guarding = no damage at all): a guarded hit always deals 0, mods on or off.
+    if (guarded != 0) {
         return 0.0f;
     }
     return ReaMod(&Config::rea_no_oneshot) ? ReaNoOneshot(damage, now_hp) : damage;
@@ -93,6 +94,33 @@ bool ReaR3Zoom() {
     }
     g_rea_r3_level = ReaR3ZoomNext(g_rea_r3_level);
     return true;
+}
+
+namespace {
+bool  g_rea_jump_boost = false;
+float g_rea_jump_vx = 0.0f;
+float g_rea_jump_vz = 0.0f;
+} // namespace
+
+bool ReaJump() { return ReaMod(&Config::rea_jump); }
+
+void ReaJumpLaunch(float *vel, float yaw, bool backflip) {
+    vel[1] = 6.0f;
+    if (backflip) {
+        vel[0] = -5.0f * std::sin(yaw);
+        vel[2] = -5.0f * std::cos(yaw);
+    }
+    vel[0] *= 1.4f;
+    vel[2] *= 1.4f;
+    g_rea_jump_vx = vel[0];
+    g_rea_jump_vz = vel[2];
+    g_rea_jump_boost = true;
+}
+
+bool ReaJumpLandKeep() {
+    const bool keep = g_rea_jump_boost && g_rea_jump_vx * g_rea_jump_vx + g_rea_jump_vz * g_rea_jump_vz > 1.0f;
+    g_rea_jump_boost = false;
+    return keep;
 }
 
 int ReaR3ZoomLevel() { return ReaMod(&Config::rea_r3_zoom) ? g_rea_r3_level : 1; }

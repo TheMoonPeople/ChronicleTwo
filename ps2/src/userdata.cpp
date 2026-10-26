@@ -5627,6 +5627,8 @@ int SetRandamCircleStatus(int trap, float &amount_out) {
     return applied;
 }
 
+bool ReaPoisonClears(float hp_now); // port/src/rea_poison.cpp
+
 int CBattleCharaInfo::StatusParamStep(int *poison_damage) {
     int result;
     int attr;
@@ -5679,6 +5681,12 @@ int CBattleCharaInfo::StatusParamStep(int *poison_damage) {
                 if (poison_damage != NULL) {
                     *poison_damage = (int) damage;
                 }
+            }
+
+            // REA 0.0.0.35a: poison never kills (retail floors it at 1 HP) and clears below 5 HP.
+            if (ReaPoisonClears(hp->now)) {
+                SetAttr(CHARA_STATUS_POISON, CHARA_STATUS_ATTR_MODE_CLEAR);
+                poison_count = 0;
             }
         }
     }

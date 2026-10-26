@@ -118,10 +118,13 @@ TEST(CameraOverhead, CollectsNothingWithoutRecordedModels) {
 }
 
 TEST(CameraOverhead, SettingDefaultsOn) {
-    EXPECT_TRUE(Config{}.rea_camera_hits_pipes);
+    EXPECT_TRUE(Config{}.rea_camera_collide_all);
     Config config;
-    config.rea_camera_hits_pipes = false;
+    config.rea_camera_collide_all = false;
     EXPECT_EQ(ConfigParse(ConfigSerialize(config)), config);
+    // 0.0.0.35a: the old separate key still loads and no longer changes anything.
+    EXPECT_EQ(ConfigParse(R"({"game":{"rea_camera_hits_pipes":false}})"), Config{});
+    EXPECT_EQ(ConfigSerialize(Config{}).find("rea_camera_hits_pipes"), std::string::npos);
 }
 
 } // namespace

@@ -720,6 +720,12 @@ void DrawHalo(float x0, float y0, float w, float h, float alpha) {
 
 } // namespace
 
+bool PortFieldPlayable() {
+    return PortLoopNo == LOOP_DUNGEON && DngStatus.mode == DNG_STATUS_FIELD && !DngStatus.eye_view && !SubGameRunning() &&
+           MainChara__2 != nullptr && BattleAreaScene != nullptr && !(BattleAreaScene->pause_flag & DNG_PAUSE_PLAYER_CONTROL) &&
+           MainChara__2->CheckRunEvent() && !Dead() && !NowTakePhoto();
+}
+
 // The request a tap leaves is acted on here, where the dungeon opens its menus, before anything else reads the pad.
 PORT_OVERRIDE int DngMainKey() {
     if (request_slot >= 0) {

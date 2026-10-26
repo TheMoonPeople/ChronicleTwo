@@ -663,18 +663,20 @@ void ReaBackFloorTick() {
 }
 
 namespace {
-void DrawPlate(const std::string &text, int y, int r, int g, int b) {
+// 0.0.0.35a: corner = true is the slim status plate (Rick 7:46 PM): top-right against the top edge, clear of the
+// HP numbers, tighter padding and a 50% more opaque black (0x60 -> 0x90). A DC1-style floor plate is R-HUD1.
+void DrawPlate(const std::string &text, int y, int r, int g, int b, bool corner = false) {
     std::string copy = text;
     CMenuFont   font;
     int         w = 0;
     int         h = 0;
     font.SetStr(copy.data());
     font.CalcDrawWH(font.str, &w, &h);
-    const int pad_x = 12;
-    const int pad_y = 5;
-    const int x = (mgScreenWidth - w) >> 1;
+    const int pad_x = corner ? 6 : 12;
+    const int pad_y = corner ? 2 : 5;
+    const int x = corner ? mgScreenWidth - w - pad_x - 10 : (mgScreenWidth - w) >> 1;
     DrawMenuFillBox(static_cast<float>(x - pad_x), static_cast<float>(y - pad_y), static_cast<float>(w + 2 * pad_x),
-                    static_cast<float>(h + 2 * pad_y), 0x60, 0xC, 0xC, 0xC);
+                    static_cast<float>(h + 2 * pad_y), corner ? 0x90 : 0x60, 0xC, 0xC, 0xC);
     mgTexManager.ReloadTexture(MenuArg.mes_tex_block, static_cast<sceVif1Packet *>(nullptr));
     font.SetColor(r, g, b, 0x80);
     font.SetPos(x, y);
@@ -689,7 +691,7 @@ void ReaBackFloorDrawHud() {
     const int depth = ReaBackFloorDepth();
     if (const std::string text = ReaBackFloorStatusText(depth, g_stamina, g_key); !text.empty()) {
         // Retail look: the menus' dark fill box under the menu font in the gold the floor lists use.
-        DrawPlate(text, 22, 0x80, 0x68, 0x28);
+        DrawPlate(text, 4, 0x80, 0x68, 0x28, true);
     }
     if (g_key_banner > 0) {
         DrawPlate("Got a Back Floor Key", 52, 0x80, 0x40, 0x70);

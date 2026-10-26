@@ -10,6 +10,9 @@ class CGameDataUsed;
 // After the pad is read each frame: opens and closes the panel and takes the face buttons from the game while it is open.
 void PortQuickLoadoutPad();
 
+// 0.0.0.35a: the player is walking a dungeon floor: no menu, event/cutscene, sub game, photo, death or game over.
+bool PortFieldPlayable();
+
 // Draws, at most one a frame, the 3D picture of a slot's item that the panel does not have yet. Outside any UI anchor.
 void PortQuickLoadoutPrepare();
 

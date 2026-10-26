@@ -67,6 +67,24 @@ TEST(ReaDifficulty, R3ZoomCycles) {
     }
 }
 
+TEST(ReaDifficulty, JumpMatchesPs2Mod) {
+    float v[4] = {2.0f, -1.0f, 1.0f, 1.0f};
+    ReaJumpLaunch(v, 0.0f, false);
+    EXPECT_FLOAT_EQ(v[1], 6.0f);
+    EXPECT_FLOAT_EQ(v[0], 2.8f);
+    EXPECT_FLOAT_EQ(v[2], 1.4f);
+    EXPECT_TRUE(ReaJumpLandKeep());
+    EXPECT_FALSE(ReaJumpLandKeep());
+    float b[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    ReaJumpLaunch(b, 0.0f, true);
+    EXPECT_NEAR(b[0], 0.0f, 1e-5f);
+    EXPECT_FLOAT_EQ(b[2], -7.0f);
+    EXPECT_TRUE(ReaJumpLandKeep());
+    float s[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    ReaJumpLaunch(s, 1.0f, false);
+    EXPECT_FALSE(ReaJumpLandKeep());
+}
+
 TEST(ReaDifficulty, RetailWhenForced) {
     EXPECT_EQ(ReaMobStat(100), 100);
     EXPECT_EQ(ReaStunMultiplier(2), 2);
@@ -74,4 +92,16 @@ TEST(ReaDifficulty, RetailWhenForced) {
     EXPECT_EQ(ReaPullItemColor().r, 0x80);
     EXPECT_FALSE(ReaR3Zoom());
     EXPECT_EQ(ReaR3ZoomLevel(), 1);
+}
+
+// 0.0.0.35a: guarding means no damage at all, with the REA mods on or off; unguarded hits keep the no-one-shot rule.
+TEST(ReaDifficulty, GuardedHitsNeverReduceHp) {
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(50, 100, 1), 0);
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(500, 100, 1), 0);
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(200, 100, 0), 200);  // retail: an unguarded lethal hit is not clamped
+    ReaModTestScope scope;
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(50, 100, 1), 0);
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(1, 2, 1), 0);
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(200, 100, 0), 99);   // no_oneshot leaves 1 HP
+    EXPECT_FLOAT_EQ(ReaPlayerHitDamage(10, 100, 0), 10);
 }

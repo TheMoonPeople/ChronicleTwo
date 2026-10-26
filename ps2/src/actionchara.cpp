@@ -7,6 +7,12 @@
 #include <cstring>
 
 #include "actionchara.hpp"
+#ifdef PORT
+bool ReaJump();
+void ReaJumpLaunch(float *vel, float yaw, bool backflip);
+bool ReaJumpLandKeep();
+float ReaJumpClimbVy(const float *pos, float yaw);
+#endif
 #include "actscript.hpp"
 #include "automap.hpp"
 #include "cameracontrol.hpp"
@@ -1781,6 +1787,32 @@ int CActionChara::HumanMoveIF() {
         }
     }
 
+#ifdef PORT
+    // REA 0.0.0.35a (game.rea_jump): PS2 ISO mod 0.0.0.25 jump, grounded only (cave 0x247300 at HumanMoveIF 0x16D500).
+    if (move_check.landed != 0 && ReaJump() && GamePad__2.Down(PAD_SQUARE) != 0) {
+        const bool backflip = GamePad__2.On(PAD_R1) != 0;
+        if (backflip) {
+            SetMotion("\x82\xE6\x82\xAF\x82\xCC\x82\xDD(\x83o\x83N\x92\x88\x81j", 2, 1);
+            SetMotion("\x83o\x83N\x93]", 2, 1);
+        } else {
+            SetMotion("\x97\x8E\x89\xBA\x92\x86", 0, 1);
+        }
+        ReaJumpLaunch(move_velocity, rotation[1], backflip);
+        // REA 0.0.0.35a: facing a ledge 30..95 up (the sewer water channel's walkway), jump high enough to climb it.
+        if (!backflip) {
+            float at[4];
+            GetPosition(at);
+            const float climb = ReaJumpClimbVy(at, rotation[1]);
+            if (climb > move_velocity[1]) {
+                move_velocity[1] = climb;
+                if (move_velocity[0] * move_velocity[0] + move_velocity[2] * move_velocity[2] < 4.0f) {
+                    move_velocity[0] = 2.5f * std::sin(rotation[1]);
+                    move_velocity[2] = 2.5f * std::cos(rotation[1]);
+                }
+            }
+        }
+    } else
+#endif
     if (DebugInfo.chara_move >= 2) {
         if (GamePad__2.Down(PAD_SQUARE) != 0) {
             move_velocity[1] = 8.0f;
@@ -3426,7 +3458,12 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
 
     if (hold_type == ACTION_HOLD_NONE &&
         (battle->chr_no == USER_CHARA_MAX || battle->chr_no == USER_CHARA_MONICA) &&
-        move_check.landed != 0 && old_velocity[1] <= -3.5f) {
+        move_check.landed != 0 && old_velocity[1] <= -3.5f
+#ifdef PORT
+        // REA 0.0.0.35a (game.rea_jump): land cave 0x1BB980, a moving jump landing keeps running.
+        && !(this == MainChara__2 && ReaJumpLandKeep())
+#endif
+        ) {
         SetMotion("\x92\x85\x92\x6E", 6, 1);
         prog_no = ACTION_PROG_LAND;
     }

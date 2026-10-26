@@ -30,6 +30,8 @@ enum class ConfigRenderThread {
 };
 
 struct Config : HostSettings {
+    // REA 0.0.0.35a: the FPS / TICK / DRAWS overlay (video.show_fps) is off by default on every PC build.
+    Config() { show_fps = false; }
     bool               interpolation = true;
     ConfigRenderThread render_thread = ConfigRenderThread::Async;
     bool               debug_mode = false;
@@ -47,8 +49,8 @@ struct Config : HostSettings {
     bool floor_info_monsters = false;
     // game.rea_mod: master switch for every game.rea_* change; off restores retail behaviour for all of them
     bool rea_mod = true;
-    // game.rea_config_version: 0.0.0.28 one-time migration marker; a file below 28 gets every REA default re-applied once.
-    int rea_config_version = 28;
+    // game.rea_config_version: 0.0.0.28 one-time migration marker; a file below 28 gets every REA default re-applied once; below 35 gets video.show_fps off once (0.0.0.35a).
+    int rea_config_version = 35;
     // game.rea_drops_60s: dropped ABS, coins and items stay 60 seconds (3600 ticks) before despawning instead of 3-5 seconds
     bool rea_drops_60s = true;
     // game.rea_minimap_opacity: REA mod: minimap backdrop alpha 0x18 and tile alpha 0x20 (retail 0x60/0x80).
@@ -98,14 +100,15 @@ struct Config : HostSettings {
     // game.rea_l3_snap: REA mod (PC port) 0.0.0.26: the stock L3 quick change under the rotation: 0 hold L3, 1 same press, 2 L1+L3.
     int rea_l3_snap = 0;
     // game.rea_camera_collide_all: REA mod (PC port) 0.0.0.27: the camera stops at every wall, doodad and placed part at every zoom (1x too).
+    // 0.0.0.35a: also the sewer's overhead pipes and arches (was game.rea_camera_hits_pipes, which is still read and ignored).
     bool rea_camera_collide_all = true;
-    // game.rea_camera_hits_pipes: REA mod (PC port) 0.0.0.35: in the sewer the camera stops at the overhead pipes and arches
-    // the maps only draw (camera only; the player still walks under them).
-    bool rea_camera_hits_pipes = true;
     // game.rea_monster_friendly_fire: REA mod (PC port) 0.0.0.27a: monster attacks hurt other monsters (retail), but a monster hit by another monster never changes its target.
     bool rea_monster_friendly_fire = true;
-    // game.rea_r3_zoom: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.17: R3 in a dungeon cycles 1x / 2x / 3x of the map's camera distance instead of the quick Ridepod change.
+    // game.rea_r3_zoom: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.17: R1+R3 in a dungeon cycles 1x / 2x / 3x of the map's camera distance (0.0.0.35a); R3 alone stays the character switch.
     bool rea_r3_zoom = true;
+    // game.rea_jump: REA mod PS2 ISO 0.0.0.8+ (0.0.0.25 feel): Square jumps in a dungeon (vy 6.0, launch speed x1.4),
+    // R1+Square backflips (5.0 backwards x1.4); a moving landing skips the landing lock. 0.0.0.35a; never ported before.)
+    bool rea_jump = true;
     // game.rea_camera_pitch_85: REA mod (PC port) 0.0.0.23b, PS2 ISO mod 0.0.0.22: direct camera pitch reaches +/-85 degrees and never recentres.
     bool rea_camera_pitch_85 = true;
     // game.rea_red_loadbar: REA mod (PC port) 0.0.0.23b, PS2 ISO mod: loading bar fill 255,32,32 and track 50,5,5 instead of blue.
@@ -117,7 +120,7 @@ struct Config : HostSettings {
     // game.rea_backfloor_pit: REA mod (PC port) 0.0.0.33: falling off a floor is a second way into its back floor
     // (it needs the same key as the pink "?" spot, or a floor whose back floor is already opened).
     bool rea_backfloor_pit = true;
-    // game.rea_roguelike: REA mod (PC port) 0.0.0.32: the one switch for the roguelike system: the level-up pick menu, its F7 and L1+R1+Select triggers and every pick's effect (Throw Speed, Attack Range, Attack Power, Stealth). Off: none of it.
+    // game.rea_roguelike: REA mod (PC port) 0.0.0.32: the one switch for the roguelike system: the level-up pick menu, the Character menu evolution list (Triangle / Y) and every pick's effect (Throw Speed, Attack Range, Attack Power, Stealth, Stack Size, Limit Break, Engineering). Off: none of it.
     bool rea_roguelike = true;
     // game.rea_aggro_scale: REA mod (PC port) 0.0.0.32: monsters' sight/aggro distance multiplier (1.0 retail, 2.5 default). Applied to the distance monster scripts read through GET_TARGET_DIST.
     float rea_aggro_scale = 2.5f;

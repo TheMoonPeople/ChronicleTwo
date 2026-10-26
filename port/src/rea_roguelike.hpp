@@ -1,10 +1,10 @@
 #pragma once
 
 // REA 0.0.0.24 TEST: roguelike level-up choice menu (rea_roguelike.cpp). Opens on a weapon or badge level-up
-// (CBattleCharaInfo::AddAbs) and on demand with F7 or L1+R1+Select. Up/Down (D-pad or arrow keys) move, Cross or
-// Enter picks, 1/2 pick directly, Circle or Escape closes without a pick. Each pick is logged and confirmed on screen.
+// (CBattleCharaInfo::AddAbs); saved points are spent from the Character menu's evolution list (Triangle / Y).
+// Up/Down (D-pad or arrow keys) move, Cross or Enter picks, number keys pick directly. Each pick is logged and confirmed.
 
-enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Stealth = 3, StackSize = 4, Count };
+enum class ReaChoice { ThrowSpeed = 0, AttackRange = 1, AttackPower = 2, Stealth = 3, StackSize = 4, LimitBreak = 5, Engineering = 6, Count };
 
 // A level-up happened; the menu opens on the next frame.
 void ReaRoguelikeOnLevelUp(const char *source);
@@ -13,14 +13,29 @@ void ReaRoguelikePad();
 // Inside the frame, after the game's 2D: the menu and the confirmation line.
 void ReaRoguelikeDraw();
 bool ReaRoguelikeMenuOpen();
-// Stack level of a choice (0 = never taken).
-int ReaRoguelikeLevel(ReaChoice choice);
+
+// 0.0.0.35a: the Character menu's evolution list (Triangle). Banked = saved "Decide later" points; SpendBanked
+// queues one for the pick screen, which opens back on the floor.
+int         ReaRoguelikeBanked();
+bool        ReaRoguelikeSpendBanked();
+int         ReaRoguelikeLevel(ReaChoice choice);
+int         ReaRoguelikeMaxLevel(ReaChoice choice);
+const char *ReaRoguelikeName(ReaChoice choice);
+std::string ReaRoguelikeEffect(ReaChoice choice);
+// 0.0.0.35a Limit Break: a broken weapon deals max(1, unbroken x 1% x level) instead of a flat 1 (50 levels).
+int ReaLimitBreakDamage(int unbroken_damage);
+int ReaLimitBreakDamageFor(int unbroken_damage, int level);
+// 0.0.0.35a Engineering: when a wear hit would break the weapon, level% (cap 50) to repair it to full instead.
+// Wraps CBattleCharaInfo::AddWhp in calcWeaponParam/calcWeaponParam2 (maintex seams); returns the gauge rate.
+class CBattleCharaInfo;
+float ReaEngineeringWear(CBattleCharaInfo *battle, int slot, float amount, float old_whp);
+bool  ReaEngineeringRollFor(int level, int roll_0_99);
 // Throw delay factor (1.0 retail, 0.15 at 17 levels) and projectile life factor (1.0 retail, 2.0 at 20 levels).
 float ReaRoguelikeThrowDelayScale();
 float ReaRoguelikeRangeScale();
 // 0.0.0.25 third choice: player damage to monsters (1.0 retail, 2.0 at 20 levels).
 float ReaRoguelikeDamageScale();
-// 0.0.0.32, game.rea_roguelike (one switch; off = every scale 1.0, no menu, no F7 / L1+R1+Select).
+// 0.0.0.32, game.rea_roguelike (one switch; off = every scale 1.0, no menu, no evolution list).
 // Attack Range also stretches the retail shot falloff (CMonsterMan::CheckDamage: full damage to range/2, linear to 0
 // at range, 0 beyond; Max's gun range 300, Monica's magic 500): x(1 + 0.10 per level), none at all at Lv 20.
 constexpr float kReaNoFalloffScale = 1.0e6f;
@@ -35,7 +50,7 @@ float ReaAggroRemap(float distance, float scale);
 // Pure helper for tests: picks a choice, returns the confirmation text ("" if already at max).
 const char *ReaRoguelikePick(ReaChoice choice);
 void ReaRoguelikeResetForTest();
-// 0.0.0.28 "Decide later": the level-up menu's last row banks the point; F7 / L1+R1+Select reopens the menu to spend it.
+// 0.0.0.28 "Decide later": the level-up menu's last row banks the point; the Character menu's evolution list spends it.
 int  ReaRoguelikeBanked();
 void ReaRoguelikeDecideLaterForTest();
 bool ReaRoguelikeSpendBankedForTest(ReaChoice choice);

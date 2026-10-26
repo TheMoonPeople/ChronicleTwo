@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <format>
 #include <string>
@@ -55,6 +57,83 @@ void Text(std::string text, int x, int y, int width, bool gold = false, int size
     DrawScaledText(font, text, x, y, size);
 }
 
+// REA 0.0.0.35a: the largest size from `size` down to `min_size` at which `text` fits `width`, or 0 when it
+// does not fit even at `min_size` (Text then still shortens it with "...").
+int TextWidth(const std::string &text, int size) {
+    CFont font;
+    font.SetDrawSize(size, size + 4);
+    font.SetClearance(size, size + 5);
+    int w = 0;
+    int h = 0;
+    std::string copy = text;
+    font.CalcDrawWH(copy.data(), &w, &h);
+    return w;
+}
+
+int FitSize(const std::string &text, int width, int size, int min_size) {
+    for (int s = size; s >= min_size; --s) {
+        if (TextWidth(text, s) <= width) {
+            return s;
+        }
+    }
+    return 0;
+}
+
+constexpr int kLabelSize = 15, kLabelMin = 11, kChoiceSize = 14, kChoiceMin = 10;
+
+int LabelWidth() { return kValueX - kLeft - 18; }
+
+// Whether any of a row's option buttons cannot show its whole label even at the smallest size.
+bool ChoicesTruncate(const Row &row) {
+    const int count = ChoiceCount(row);
+    for (int i = 0; i < count; ++i) {
+        int bx = 0;
+        int bw = 0;
+        ChoiceBox(i, count, bx, bw);
+        if (FitSize(row.choices[i], bw - 4, kChoiceSize, kChoiceMin) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// REA_OPTIONS_AUDIT=<file>: once, list every label and option button that has to shrink or still truncates.
+void Audit() {
+    static bool done = false;
+    const char *path = std::getenv("REA_OPTIONS_AUDIT");
+    if (done || path == nullptr || *path == 0) {
+        return;
+    }
+    done = true;
+    FILE *out = std::fopen(path, "w");
+    if (out == nullptr) {
+        return;
+    }
+    int truncated = 0;
+    for (const auto &page : Pages()) {
+        for (const auto &row : page.rows) {
+            const int ls = FitSize(row.label, LabelWidth(), kLabelSize, kLabelMin);
+            if (ls != kLabelSize) {
+                std::fprintf(out, "%s | label \"%s\" | %s\n", page.name, row.label.c_str(), ls ? std::format("size {}", ls).c_str() : "TRUNCATED");
+                truncated += ls == 0;
+            }
+            const int count = ChoiceCount(row);
+            for (int i = 0; i < count; ++i) {
+                int bx = 0;
+                int bw = 0;
+                ChoiceBox(i, count, bx, bw);
+                const int cs = FitSize(row.choices[i], bw - 4, kChoiceSize, kChoiceMin);
+                if (cs != kChoiceSize) {
+                    std::fprintf(out, "%s | %s | choice \"%s\" (%d px) | %s\n", page.name, row.label.c_str(), row.choices[i].c_str(), bw - 4, cs ? std::format("size {}", cs).c_str() : "TRUNCATED");
+                    truncated += cs == 0;
+                }
+            }
+        }
+    }
+    std::fprintf(out, "truncated: %d\n", truncated);
+    std::fclose(out);
+}
+
 void Fill(int x, int y, int w, int h, int r, int g, int b) { DrawScaledFill(x, y, w, h, 128, r, g, b); }
 
 void Plate(int x, int y, int width, int height, bool selected) {
@@ -87,14 +166,11 @@ void ChoiceButton(const std::string &label, int x, int y, int w, int h, bool cur
         Fill(x, y, w, h, 40, 36, 30);
         Fill(x + 1, y + 1, w - 2, h - 2, 24, 22, 19);
     }
-    CFont font;
-    font.SetDrawSize(14, 18);
-    font.SetClearance(14, 19);
-    int tw = 0;
-    int th = 0;
-    std::string text = label;
-    font.CalcDrawWH(text.data(), &tw, &th);
-    Text(label, x + std::max(2, (w - tw) / 2), y + 1, w - 4, current, 14);
+    // 0.0.0.35a: shrink to fit before Text would shorten the label with "...".
+    const int fit = FitSize(label, w - 4, kChoiceSize, kChoiceMin);
+    const int size = fit ? fit : kChoiceMin;
+    const int tw = TextWidth(label, size);
+    Text(label, x + std::max(2, (w - tw) / 2), y + 1 + (kChoiceSize - size) / 2, w - 4, current, size);
 }
 
 // The page's ground over retail's Options contents.
@@ -155,6 +231,7 @@ void Help(const std::string &help) {
 } // namespace
 
 void Draw() {
+    Audit();
     // Retail owns the textured background, gold frame, title and transitions. Cover only its
     // contents while on the PC page; no form or message state is rewritten.
     ResetMenuScissor();
@@ -169,11 +246,16 @@ void Draw() {
         g_view = page;
     }
     if (!g_screen.open) {
-        Plate(284, 51, 160, 25, hit.kind == HitKind::Entry || g_entry_focus);
-        if (hit.kind == HitKind::Entry) {
-            Dashed(282, 49, 164, 29);
-        }
+        Plate(284, 51, 160, 25, g_entry_focus);
         Text(ButtonName("select", config) + ": PC SETTINGS", 291, 54, 147, true, 13);
+        // 0.0.0.35a: UNSTUCK (Left from PC SETTINGS), with its tooltip while focused or hovered.
+        const bool on_unstuck = g_unstuck_focus || (Pointing() && point.x >= kUnstuckX && point.x < kUnstuckX + kUnstuckW &&
+                                                    point.y >= kUnstuckY && point.y < kUnstuckY + kUnstuckH);
+        Plate(kUnstuckX, kUnstuckY, kUnstuckW, kUnstuckH, on_unstuck);
+        Text("UNSTUCK", kUnstuckX + 7, kUnstuckY + 3, kUnstuckW - 14, true, 13);
+        if (on_unstuck) {
+            Text("Stuck? Moves Max to the nearest room centre.", 44, 80, 400, false, 11);
+        }
     } else {
         Backdrop();
         // 0.0.0.29: the scrollbar is retail's own slider sprites, laid out in MenuOptionDraw.
@@ -196,7 +278,9 @@ void Draw() {
                 Fill(kLeft - 6, y, kRight - kLeft + 6, 23, 42, 33, 23);
                 Text(">", kLeft - 5, y + 1, 12, true, 14);
             }
-            Text(item.label, kLeft + 8, y + 1, kValueX - kLeft - 18, false, 15);
+            const int label_fit = FitSize(item.label, LabelWidth(), kLabelSize, kLabelMin);
+            const int label_size = label_fit ? label_fit : kLabelMin;
+            Text(item.label, kLeft + 8, y + 1 + (kLabelSize - label_size) / 2, LabelWidth(), false, label_size);
             const int buttons = g_screen.binding == row ? 0 : ChoiceCount(item);
             if (buttons > 0) {
                 const int current = item.choice(config);
@@ -207,7 +291,7 @@ void Draw() {
                     ChoiceBox(i, buttons, bx, bw);
                     ChoiceButton(item.choices[i], bx, y + 1, bw, 21, i == current);
                     const bool hovered = hit.kind == HitKind::Choice && hit.index == row && hit.direction == i;
-                    if (i == focus || hovered) {
+                    if (i == focus || (hovered && focus < 0)) {
                         Dashed(bx - 1, y, bw + 2, 23);
                     }
                 }
@@ -243,7 +327,26 @@ void Draw() {
         } else if (g_screen.binding >= 0) {
             Help("Press a key or mouse button. Escape cancels.\nEscape is reserved and cannot be bound.");
         } else {
-            Help(page.rows[g_screen.row[g_screen.page]].help);
+            // 0.0.0.35a: a row whose label or option buttons still cannot show their whole text names them in full here.
+            const auto &row = page.rows[g_screen.row[g_screen.page]];
+            std::string help = row.help;
+            if (FitSize(row.label, LabelWidth(), kLabelSize, kLabelMin) == 0) {
+                help += "\n" + row.label + ".";
+            }
+            if (ChoicesTruncate(row)) {
+                const int focus = FocusedChoice(g_screen);
+                const int current = row.choice(config);
+                const int shown = focus >= 0 ? focus : current;
+                std::string list;
+                for (size_t i = 0; i < row.choices.size(); ++i) {
+                    list += (i ? " / " : "") + row.choices[i];
+                }
+                if (shown >= 0 && shown < static_cast<int>(row.choices.size())) {
+                    help += "\nHighlighted: " + row.choices[shown] + ".";
+                }
+                help += " Choices: " + list + ".";
+            }
+            Help(help);
         }
         const auto *const confirm = LanguageCode > 0 ? "cross" : "circle";
         const auto *const cancel = LanguageCode > 0 ? "circle" : "cross";

@@ -11,9 +11,14 @@
 #include "log/log.hpp"
 #include "mainloop.hpp"
 #include "mglib_port.hpp"
+#include "platform/config.hpp"
+#include "quick_loadout.hpp"
 #include "platform/overlay.hpp"
 #include "rea_mod.hpp"
 #include "rea_roguelike.hpp"
+#include "dng_effect.hpp"
+#include "menumain.hpp"
+#include "userdata.hpp"
 
 namespace {
 
@@ -29,6 +34,8 @@ constexpr ChoiceInfo kChoices[static_cast<int>(ReaChoice::Count)] = {
     {"Attack Power", 20, 5}, // +5% damage to monsters per level, capped at +100%
     {"Stealth",      10, 5}, // 0.0.0.32: -5% monster aggro range per level, capped at -50%
     {"Stack Size",   24, 10}, // 0.0.0.34: +25 stack cap, then +10 per level, ceiling 250
+    {"Limit Break",  50, 1},  // 0.0.0.35a: broken weapons deal +1% of their unbroken damage per level (min 1)
+    {"Engineering",  50, 1},  // 0.0.0.35a: +1% chance per level to auto-repair a weapon as it breaks
 };
 constexpr int kChoiceCount = static_cast<int>(ReaChoice::Count);
 constexpr int kToastFrames = 300;
@@ -40,6 +47,7 @@ int  pending = 0;
 int  cursor = 0;
 int  toast_until = -1;
 char toast[128] = {};
+bool toast_plain = false; // 0.0.0.35a: a notice (Engineering repair), not a pick: no "PICKED: " prefix
 std::string open_reason;
 int  pad_previous = 0;
 int  swallowed = 0;
@@ -70,6 +78,10 @@ std::string EffectText(int choice, int level) {
         std::snprintf(text, sizeof text, "+%d item stack cap (max %d)", level <= 0 ? 0 : 25 + 10 * (level - 1), kReaStackCeiling);
     } else if (choice == static_cast<int>(ReaChoice::Stealth)) {
         std::snprintf(text, sizeof text, "-%d%% monster aggro range", pct);
+    } else if (choice == static_cast<int>(ReaChoice::LimitBreak)) {
+        std::snprintf(text, sizeof text, "+%d%% damage while broken", pct);
+    } else if (choice == static_cast<int>(ReaChoice::Engineering)) {
+        std::snprintf(text, sizeof text, "+%d%% auto-repair chance", pct);
     } else {
         std::snprintf(text, sizeof text, "+%d%% damage", pct);
     }
@@ -91,7 +103,8 @@ void Close(const char *why) {
 void DecideLater() {
     banked++;
     toast_until = mgPortFrameCount() + kToastFrames;
-    std::snprintf(toast, sizeof toast, "Decided later: %d unspent point%s (F7 or L1+R1+Select)", banked, banked == 1 ? "" : "s");
+    toast_plain = true;
+    std::snprintf(toast, sizeof toast, "Decided later: %d unspent point%s (spend from the Character menu, Triangle)", banked, banked == 1 ? "" : "s");
     CT_LOG_INFO(Dungeon, "rea roguelike: decide later, {} banked", banked);
     Close("decide later");
 }
@@ -128,6 +141,7 @@ const char *ReaRoguelikePick(ReaChoice choice) {
         return "";
     }
     levels[c]++;
+    toast_plain = false;
     std::snprintf(toast, sizeof toast, "%s Lv %d: %s%s", kChoices[c].name, levels[c], EffectText(c, levels[c]).c_str(),
                   levels[c] >= kChoices[c].max_level ? " (MAX)" : "");
     CT_LOG_INFO(Dungeon, "rea roguelike: PICK {} -> Lv {} ({})", kChoices[c].name, levels[c], toast);
@@ -142,7 +156,6 @@ void ReaRoguelikeResetForTest() {
     toast_until = -1;
 }
 
-int ReaRoguelikeBanked() { return banked; }
 
 void ReaRoguelikeDecideLaterForTest() { DecideLater(); }
 
@@ -157,7 +170,6 @@ bool ReaRoguelikeSpendBankedForTest(ReaChoice choice) {
     return banked == before - 1;
 }
 
-int ReaRoguelikeLevel(ReaChoice choice) { return levels[static_cast<int>(choice)]; }
 
 float ReaRoguelikeThrowDelayScale() {
     if (!Enabled()) {
@@ -252,6 +264,38 @@ void ReaRoguelikeImport(const ReaRoguelikeState &state) {
 
 bool ReaRoguelikeMenuOpen() { return menu_open; }
 
+int ReaRoguelikeBanked() { return Enabled() ? banked : 0; }
+
+bool ReaRoguelikeSpendBanked() {
+    if (!Enabled() || banked <= 0) {
+        return false;
+    }
+    banked--;
+    pending++; // the pick screen opens once the player is back on the floor
+    CT_LOG_INFO(Dungeon, "rea roguelike: saved point queued from the Character menu, {} left", banked);
+    return true;
+}
+
+int ReaRoguelikeLevel(ReaChoice choice) {
+    const int c = static_cast<int>(choice);
+    return c >= 0 && c < kChoiceCount ? levels[c] : 0;
+}
+
+int ReaRoguelikeMaxLevel(ReaChoice choice) {
+    const int c = static_cast<int>(choice);
+    return c >= 0 && c < kChoiceCount ? kChoices[c].max_level : 0;
+}
+
+const char *ReaRoguelikeName(ReaChoice choice) {
+    const int c = static_cast<int>(choice);
+    return c >= 0 && c < kChoiceCount ? kChoices[c].name : "";
+}
+
+std::string ReaRoguelikeEffect(ReaChoice choice) {
+    const int c = static_cast<int>(choice);
+    return c >= 0 && c < kChoiceCount ? EffectText(c, levels[c]) : std::string();
+}
+
 void ReaRoguelikeOnLevelUp(const char *source) {
     if (!Enabled()) {
         return;
@@ -261,6 +305,57 @@ void ReaRoguelikeOnLevelUp(const char *source) {
 }
 
 bool paused_menu = false;
+
+// 0.0.0.35a: the Character menu's evolution list. Triangle (Y) in the Character menu opens it; Cross spends a saved
+// "Decide later" point (ReaRoguelikeSpendBanked: the pick screen opens back on the floor); Triangle or Circle closes.
+namespace {
+bool evo_open = false;
+bool InCharacterMenu() { return MenuCommonInfo != nullptr && MenuCommonInfo->now_mode == MENU_MODE_CHARA_CHANGE; }
+
+// True while the list owns the pad.
+bool EvolutionListPad(int pressed, const bool *keys) {
+    if (!InCharacterMenu()) {
+        evo_open = false;
+        return false;
+    }
+    if (!evo_open) {
+        if (pressed & PAD_TRIANGLE) {
+            evo_open = true;
+            CT_LOG_INFO(Dungeon, "rea roguelike: evolution list opened ({} saved)", banked);
+            return true;
+        }
+        return false;
+    }
+    if ((pressed & (PAD_TRIANGLE | PAD_CIRCLE)) || KeyPressed(keys, SDL_SCANCODE_ESCAPE)) {
+        evo_open = false;
+        CT_LOG_INFO(Dungeon, "rea roguelike: evolution list closed");
+    } else if (((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN)) && banked > 0) {
+        ReaRoguelikeSpendBanked();
+        toast_plain = true;
+        toast_until = mgPortFrameCount() + kToastFrames;
+        std::snprintf(toast, sizeof toast, "Saved point spent: choose an upgrade back in the dungeon (%d left)", banked);
+    }
+    return true;
+}
+
+void EvolutionListDraw(const gfx::LogicalMapping &mapping, int pixel) {
+    if (!evo_open) {
+        DrawLine("TRIANGLE/Y: EVOLUTIONS", mapping, pixel, 40.0f, 420.0f);
+        return;
+    }
+    DrawLine("Evolutions", mapping, pixel, 40.0f, 130.0f);
+    for (int i = 0; i < kChoiceCount; i++) {
+        char line[128];
+        std::snprintf(line, sizeof line, "%s Lv %d/%d: %s", kChoices[i].name, levels[i], kChoices[i].max_level,
+                      levels[i] <= 0 ? "-" : EffectText(i, levels[i]).c_str());
+        DrawLine(line, mapping, pixel, 40.0f, 160.0f + 26.0f * static_cast<float>(i));
+    }
+    const float y = 160.0f + 26.0f * static_cast<float>(kChoiceCount) + 10.0f;
+    DrawLine(banked > 0 ? "CROSS/ENTER: SPEND A SAVED POINT (" + std::to_string(banked) + " saved)" : std::string("No saved points"),
+             mapping, pixel, 40.0f, y);
+    DrawLine("TRIANGLE/CIRCLE: CLOSE", mapping, pixel, 40.0f, y + 26.0f);
+}
+} // namespace
 
 bool ReaRoguelikeWantsPause() {
     if (!Enabled() || menu_open || pending <= 0) {
@@ -305,12 +400,13 @@ void ReaRoguelikePad() {
     const int   pressed = raw & ~pad_previous;
     pad_previous = raw;
 
-    const bool chord = (raw & PAD_L1) && (raw & PAD_R1) && (pressed & PAD_SELECT);
-    if (!menu_open) {
-        if (KeyPressed(keys, SDL_SCANCODE_F7) || chord) {
-            Open(banked > 0 ? "unspent point" : (chord ? "debug L1+R1+Select" : "debug F7"));
-            swallowed |= raw;
-        } else if (pending > 0) {
+    // 0.0.0.35a: no hotkey; never over death, game over, cutscenes or menus. A queued
+    // level-up (or a saved point spent from the Character menu's evolution list) waits until play resumes.
+    const bool playable = PortFieldPlayable();
+    if (!menu_open && EvolutionListPad(pressed, keys)) {
+        swallowed |= raw;
+    } else if (!menu_open) {
+        if (playable && pending > 0) {
             pending--;
             Open("level-up");
         }
@@ -333,8 +429,6 @@ void ReaRoguelikePad() {
         } else if ((pressed & PAD_CROSS) || KeyPressed(keys, SDL_SCANCODE_RETURN) ||
                    KeyPressed(keys, SDL_SCANCODE_KP_ENTER)) {
             TryPick(cursor);
-        } else if ((open_reason.rfind("debug", 0) == 0 || open_reason == "unspent point") && KeyPressed(keys, SDL_SCANCODE_F7)) {
-            Close("debug closed"); // a level-up choice cannot be dismissed; only the F7 debug menu closes
         }
         swallowed |= raw;
     }
@@ -351,20 +445,22 @@ void ReaRoguelikeDraw() {
         return;
     }
     const bool toast_on = toast_until >= 0 && mgPortFrameCount() < toast_until;
-    if (!menu_open && !toast_on) {
+    const bool evo_on = !menu_open && InCharacterMenu();
+    if (!menu_open && !toast_on && !evo_on) {
         return;
     }
     const gfx::LogicalMapping mapping = gfx::GetUiMapping(gfx::kMainTarget);
     const int pixel = std::max(1, OverlayPixelSize(gfx::GetLogicalMapping(gfx::kMainTarget)));
     if (menu_open) {
-        DrawLine("LEVEL UP - CHOOSE AN UPGRADE (" + open_reason + ")", mapping, pixel, 40.0f, 150.0f);
+        DrawLine("Level Up!", mapping, pixel, 40.0f, 130.0f);
+        DrawLine("Choose an upgrade.", mapping, pixel, 40.0f, 150.0f);
         for (int i = 0; i < kChoiceCount; i++) {
             const int  next = std::min(levels[i] + 1, kChoices[i].max_level);
             const bool maxed = levels[i] >= kChoices[i].max_level;
             char line[128];
             std::snprintf(line, sizeof line, "%s %d. %s Lv %d/%d: %s", i == cursor ? "-" : " ", i + 1, kChoices[i].name,
                           levels[i], kChoices[i].max_level,
-                          maxed ? "MAX" : ("next " + EffectText(i, next)).c_str());
+                          maxed ? "MAX" : (levels[i] <= 0 ? EffectText(i, 1) : EffectText(i, levels[i]) + " -> " + EffectText(i, next)).c_str());
             DrawLine(line, mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(i));
         }
         DrawLine(std::string(cursor == kChoiceCount ? "-" : " ") + " " + std::to_string(kChoiceCount + 1) + ". Decide later" +
@@ -372,7 +468,44 @@ void ReaRoguelikeDraw() {
                  mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(kChoiceCount));
         DrawLine("UP/DOWN MOVE  CROSS/ENTER PICK", mapping, pixel, 40.0f, 190.0f + 30.0f * static_cast<float>(kRowCount) + 10.0f);
     }
-    if (toast_on) {
-        DrawLine(std::string("PICKED: ") + toast, mapping, pixel, 40.0f, 120.0f);
+    if (evo_on) {
+        EvolutionListDraw(mapping, pixel);
     }
+    if (toast_on) {
+        DrawLine(std::string(toast_plain ? "" : "PICKED: ") + toast, mapping, pixel, 40.0f, 120.0f);
+    }
+}
+
+int ReaLimitBreakDamageFor(int unbroken_damage, int level) {
+    level = std::clamp(level, 0, 50);
+    return std::max(1, static_cast<int>(static_cast<long long>(unbroken_damage) * level / 100));
+}
+
+int ReaLimitBreakDamage(int unbroken_damage) {
+    return ReaLimitBreakDamageFor(unbroken_damage, Enabled() ? levels[static_cast<int>(ReaChoice::LimitBreak)] : 0);
+}
+
+bool ReaEngineeringRollFor(int level, int roll_0_99) { return roll_0_99 < std::clamp(level, 0, 50); }
+
+float ReaEngineeringWear(CBattleCharaInfo *battle, int slot, float amount, float old_whp) {
+    const float rate = battle->AddWhp(slot, amount);
+    const int   level = Enabled() ? levels[static_cast<int>(ReaChoice::Engineering)] : 0;
+    if (rate > 0.0f || old_whp <= 0.0f || level <= 0) {
+        return rate;
+    }
+    const int roll = iRand(100);
+    if (!ReaEngineeringRollFor(level, roll)) {
+        CT_LOG_INFO(Dungeon, "rea engineering: weapon slot {} broke (roll {} vs {}%)", slot, roll, level);
+        return rate;
+    }
+    COMMON_GAGE *gage = battle->GetNowAccessWHp(slot);
+    if (gage == nullptr) {
+        return rate;
+    }
+    gage->now = gage->max;
+    toast_plain = true;
+    toast_until = mgPortFrameCount() + kToastFrames;
+    std::snprintf(toast, sizeof toast, "Engineering: weapon auto-repaired!");
+    CT_LOG_INFO(Dungeon, "rea engineering: weapon slot {} auto-repaired (roll {} vs {}%)", slot, roll, level);
+    return gage->max != 0.0f ? gage->GetRate() : 0.0f;
 }

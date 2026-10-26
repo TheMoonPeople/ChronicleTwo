@@ -210,10 +210,16 @@ REA_DIFFICULTY_SEAMS = {
         ("        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0) {\n            guard_flag = false;",
          "        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0 && !ReaGuardBlocksAll()) {\n            guard_flag = false;"),
         ("        battle->AddHp_Point(-damage, 0.0f);",
-         "        damage = ReaPlayerHitDamage(damage, battle->GetNowHp_i(), guarded); battle->AddHp_Point(-damage, 0.0f);"),
+         "        damage = ReaPlayerHitApply(battle, hit, damage, guarded);"),
         ("damage_time = hit->param->stun_time * 2;", "damage_time = hit->param->stun_time * ReaStunMultiplier(2);"),
         ("damage_time = hit->param->stun_time * 7;", "damage_time = hit->param->stun_time * ReaStunMultiplier(7);"),
         ("damage_time = hit->param->stun_time * 3;", "damage_time = hit->param->stun_time * ReaStunMultiplier(3);"),
+    ],
+    "maintex.cpp": [
+        ("        if (battle->AddWhp(0, -wear) <= 0.0f && old_whp > 0.0f) {",
+         "        if (ReaEngineeringWear(battle, 0, -wear, old_whp) <= 0.0f && old_whp > 0.0f) {"),
+        ("        if (battle->AddWhp(1, -wear) <= 0.0f && old_whp > 0.0f) {",
+         "        if (ReaEngineeringWear(battle, 1, -wear, old_whp) <= 0.0f && old_whp > 0.0f) {"),
     ],
     "runscript_opcodes.cpp": [
         ("    nowMonster->clip_dist = 20.0f * GetStackFloat(stack);",

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "rea_roguelike.hpp"
 
@@ -27,6 +27,11 @@ float ReaNoOneshot(float damage, int now_hp);
 bool ReaGuardBlocksAll();
 // The player's hit damage after both rules above.
 float ReaPlayerHitDamage(float damage, int now_hp, int guarded);
+// 0.0.0.35a: applies the hit (ReaPlayerHitDamage + AddHp_Point) and logs it to the session log: attack row,
+// status/hit flags, raw and final damage, guarded, HP before/after and the attacker's mob class.
+class CBattleCharaInfo;
+class CColPrim;
+float ReaPlayerHitApply(CBattleCharaInfo *battle, const CColPrim *hit, float damage, int guarded);
 // 0.0.0.20 (game.rea_long_stun): post-hit invincibility multipliers 2 -> 4, 7 -> 15, 3 -> 7.
 int ReaStunMultiplier(int retail);
 
@@ -50,6 +55,13 @@ bool ReaFriendlyFireKeepsTarget(int owner);
 bool ReaR3Zoom();
 int  ReaR3ZoomLevel();
 int  ReaR3ZoomNext(int level);
+
+// 0.0.0.35a (game.rea_jump): the PS2 ISO mod jump (0.0.0.25 caves 0x247300/0x247240/0x1A7F48/0x1BB980).
+// ReaJumpLaunch sets vel[1]=6, a backflip replaces x/z with 5 backwards from yaw, then x/z *= 1.4 and
+// is remembered; ReaJumpLandKeep() (call once on landing) clears it and is true when |xz|^2 > 1.
+bool ReaJump();
+void ReaJumpLaunch(float *vel, float yaw, bool backflip);
+bool ReaJumpLandKeep();
 
 // 0.0.0.22 (game.rea_purple_orbs): CPullItem::Draw (ABS orbs) vertex colour 80/80/80 -> C0/40/FF.
 struct ReaRgb {
