@@ -87,6 +87,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "game.rea_jump",
         "game.rea_camera_pitch_85",
         "game.rea_red_loadbar",
+        "game.rea_shop_sort",
         "game.rea_purple_orbs",
         "game.rea_backfloors",
         "game.rea_roguelike",

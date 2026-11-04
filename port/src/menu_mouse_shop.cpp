@@ -12,7 +12,9 @@
 #include "menucommon.hpp"
 #include "menumain.hpp"
 #include "menushop.hpp"
+#include "rea_mod.hpp"
 #include "menusys.hpp"
+#include "snd_mngr.hpp"
 
 namespace {
 CShopMenu          *shop_menu = nullptr;
@@ -211,9 +213,34 @@ void MenuMouseShopUpdate(CShopMenu &menu, CMenuKeyFunc &keys, int goods) {
 }
 } // namespace
 
+
+// REA 0.0.0.36 / PS2 0.0.0.22c: Select in the shop bag pane sorts the inventory.
+static void ReaShopSortIfSelect(CShopMenu &menu) {
+    if (!ReaMod(&Config::rea_shop_sort)) {
+        return;
+    }
+    if (menu.key_arg_no != SHOP_MENU_MODE_BAG) {
+        return;
+    }
+    if (!MenuCommonInfo || MenuCommonInfo->have_item.item_no > 0) {
+        return;
+    }
+    if (!GamePad__2.Down(PAD_SELECT)) {
+        return;
+    }
+    MenuSeiton(MenuUserParam.used_data, MENU_BAG_PLACE_MAX);
+    if (shop_stock) {
+        shop_stock->CheckSyojiHin();
+    }
+    CheckEnableHaveItemNum();
+    menu.UpdataScrlBar();
+    MenuSePlay(SYSTEM_SE_DECIDE);
+}
+
 void MenuMouseShopTick(CMenuKeyFunc &keys) {
     if (&keys == MenuCommonInfo && keys.now_mode == MENU_MODE_SHOP && shop_menu && shop_stock && shop_forms == MenuPosData) {
         MenuMouseShopUpdate(*shop_menu, keys, shop_stock->item_num);
+        ReaShopSortIfSelect(*shop_menu);
     }
 }
 
