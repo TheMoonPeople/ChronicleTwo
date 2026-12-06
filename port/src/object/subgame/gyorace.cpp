@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <string_view>
 
 #include "actionchara.hpp"
 #include "cameracontrol.hpp"
@@ -217,6 +218,13 @@ static int cam_no;
  *
  */
 static float win_alpha;
+
+/**
+ *
+ * Next slot in the race splash-effect ring.
+ *
+ */
+static int effect_cnt;
 
 /**
  *
@@ -669,10 +677,68 @@ int sgInitGyoRace(SubGameInfo *info) {
     return 1;
 }
 
+namespace {
+/**
+ *
+ * Places a fish on the oval course at its race progress, eight units to a lap.
+ *
+ */
+void GetTrackPosition(const grRACE_PROGRESS &progress, float (&position)[4]) {
+    float distance = progress.pos;
+
+    if (!(distance < 8.0f)) {
+        distance -= 8.0f * static_cast<float>(static_cast<u_int>(distance) >> 3);
+    }
+
+    float matrix[4][4];
+    position[1] = 0.0f;
+
+    if (distance >= 0.0 && distance < 1.0) {
+        position[0] = 190.0f + 15.0f * progress.lane_pos;
+        position[2] = -345.0f * distance;
+    }
+
+    if (distance >= 3.0 && distance < 4.0) {
+        position[0] = -190.0f - 15.0f * progress.lane_pos;
+        position[2] = -345.0f * (1.0f - (distance - 3.0f));
+    }
+
+    if (distance >= 4.0 && distance < 5.0) {
+        position[0] = -190.0f - 15.0f * progress.lane_pos;
+        position[2] = 345.0f * (distance - 4.0f);
+    }
+
+    if (distance >= 7.0 && distance < 8.0) {
+        position[0] = 190.0f + 15.0f * progress.lane_pos;
+        position[2] = 345.0f * (1.0f - (distance - 7.0f));
+    }
+
+    if (!(distance < 1.0f) && distance < 3.0f) {
+        position[0] = 190.0f + 15.0f * progress.lane_pos;
+        position[2] = 0.0f;
+        sceVu0UnitMatrix(matrix);
+        sceVu0RotMatrixY(matrix, matrix, HALF_PI * (distance - 1.0f));
+        sceVu0ApplyMatrix(position, matrix, position);
+        position[2] -= 345.0f;
+    }
+
+    if (!(distance < 5.0f) && distance < 7.0f) {
+        position[0] = -190.0f - 15.0f * progress.lane_pos;
+        position[2] = 0.0f;
+        sceVu0UnitMatrix(matrix);
+        sceVu0RotMatrixY(matrix, matrix, HALF_PI * (distance - 5.0f));
+        sceVu0ApplyMatrix(position, matrix, position);
+        position[2] += 345.0f;
+    }
+
+    position[1] = -15.0f;
+}
+} // namespace
+
 int sgLoopGyoRace(SubGameInfo *info) {
     CScene *scene = info->scene;
 
-    switch ((unsigned int) race_mode) {
+    switch (race_mode) {
         case GYORACE_MODE_READY:
             scene->active_camera = camera_id;
             camera0.SetPos(225.0f, 38.0f, 168.0f);
@@ -681,8 +747,8 @@ int sgLoopGyoRace(SubGameInfo *info) {
             camera0.SetNextRef(222.0f, 0.0f, 0.0f);
             camera0.SetSpeed(0.0f, 0.0f);
 
-            for (int fish = 0; fish < GR_FISH_MAX; fish++) {
-                CCharacter2 *character = scene->GetCharacter(fish_inf[fish].chara_no);
+            for (const GYORACE_FISH_INF &fish : fish_inf) {
+                CCharacter2 *character = scene->GetCharacter(fish.chara_no);
                 character->SetMotion("\x92\xCA\x8F\xED", 0);
                 character->SetStep(0.3f);
             }
@@ -693,18 +759,11 @@ int sgLoopGyoRace(SubGameInfo *info) {
                 race_proc_cnt = 15;
                 race_mode = GYORACE_MODE_GATE_OPEN;
                 sndSePlay(gyore_snd_id, 0, 0);
-                sndSePlayV(gyore_snd_id, 3, 0, 3);
-                sndSePlayV(gyore_snd_id, 4, 0, 4);
-                sndSePlayV(gyore_snd_id, 5, 0, 5);
-                sndSePlayV(gyore_snd_id, 6, 0, 6);
-                sndSePlayV(gyore_snd_id, 7, 0, 7);
-                sndSePlayV(gyore_snd_id, 8, 0, 8);
-                sndSePlayV(gyore_snd_id, 9, 0, 9);
-                sndSePlayV(gyore_snd_id, 10, 0, 10);
-                sndSePlayV(gyore_snd_id, 11, 0, 11);
-                sndSePlayV(gyore_snd_id, 12, 0, 12);
-                sndSePlayV(gyore_snd_id, 13, 0, 13);
-                sndSePlayV(gyore_snd_id, 14, 0, 14);
+                // Each fish's surface and underwater swimming voices.
+                for (int voice = 3; voice <= 14; ++voice) {
+                    sndSePlayV(gyore_snd_id, voice, 0, voice);
+                }
+
                 sndSePlayV(gyore_snd_id, 2, 0, 0);
             }
 
@@ -749,24 +808,21 @@ int sgLoopGyoRace(SubGameInfo *info) {
         }
         case GYORACE_MODE_RACE:
         case GYORACE_MODE_FINISH: {
-            int fish;
-
             for (int i = 0; i < GR_FISH_MAX; i++) {
-                scene->GetCharacter(fish_inf[i].chara_no);
                 grGetFishProgress(&RaceInfo, i, race_cnt, &old_prog[i]);
             }
 
             race_cnt += 0.1f;
 
-            for (fish = 0; fish < GR_FISH_MAX; fish++) {
-                grRACE_PROGRESS progress;
+            for (int fish = 0; fish < GR_FISH_MAX; fish++) {
+                grRACE_PROGRESS progress{};
                 grGetFishProgress(&RaceInfo, fish, race_cnt, &progress);
                 int rank = 1;
 
                 if (progress.state != GR_RACE_STATE_GOAL) {
                     for (int other = 0; other < GR_FISH_MAX; other++) {
                         if (other != fish) {
-                            grRACE_PROGRESS other_progress;
+                            grRACE_PROGRESS other_progress{};
                             grGetFishProgress(&RaceInfo, other, race_cnt, &other_progress);
 
                             if (other_progress.state != GR_RACE_STATE_GOAL) {
@@ -790,10 +846,10 @@ int sgLoopGyoRace(SubGameInfo *info) {
                 hero_no = fish_rank[0];
             }
 
-            for (fish = 0; fish < GR_FISH_MAX; fish++) {
+            for (int fish = 0; fish < GR_FISH_MAX; fish++) {
                 GYORACE_FISH_INF *state = &fish_inf[fish];
                 CCharacter2      *character = scene->GetCharacter(fish_inf[fish].chara_no);
-                grRACE_PROGRESS   progress;
+                grRACE_PROGRESS   progress{};
                 grGetFishProgress(&RaceInfo, fish, race_cnt, &progress);
 
                 if (progress.state == GR_RACE_STATE_GOAL) {
@@ -801,24 +857,21 @@ int sgLoopGyoRace(SubGameInfo *info) {
                 }
 
                 if (!(progress.pos < 8.0f)) {
-                    unsigned int  lap = (unsigned int) (progress.pos / 8.0f);
-                    unsigned int *lap_no = &state->lap;
+                    const auto lap = static_cast<u_int>(progress.pos / 8.0f);
 
-                    if (*lap_no < lap) {
-                        *lap_no = lap;
+                    if (state->lap < lap) {
+                        state->lap = lap;
 
-                        if ((int) *lap_no > 1) {
-                            *lap_no = 1;
+                        if (state->lap > 1) {
+                            state->lap = 1;
                         } else {
                             state->second_lap = 1;
-                            GetSaveData();
                             state->lap_start = race_cnt;
                         }
                     }
                 }
 
-                GetSaveData();
-                int hero = hero_no;
+                const int hero = hero_no;
 
                 if (fish == hero) {
                     float *total;
@@ -827,69 +880,23 @@ int sgLoopGyoRace(SubGameInfo *info) {
                         total = &state->time;
                         *total = 20.0f * race_cnt;
                         state->lap_time[fish_inf[hero].lap] = *total - 20.0f * state->lap_start;
-                    } else if (progress.state == GR_RACE_STATE_GOAL) {
+                    } else {
                         state->time = 20.0f * RaceInfo.goal_time[fish];
                         total = &state->time;
                         float time = state->lap_time[0];
-                        int   count = time / 3600.0f;
+                        // Retail truncates the first lap time to whole hours, minutes and hundredths.
+                        int   count = static_cast<int>(time / 3600.0f);
                         float minutes = 3600.0f * count;
                         time -= minutes;
-                        count = time / 60.0f;
+                        count = static_cast<int>(time / 60.0f);
                         float seconds = 60.0f * count;
-                        count = (100.0f * (time - seconds)) / 60.0f;
+                        count = static_cast<int>((100.0f * (time - seconds)) / 60.0f);
                         state->lap_time[1] = *total - ((60.0f * count) / 100.0f + (minutes + seconds));
                     }
                 }
 
-                float distance = progress.pos;
-
-                if (!(distance < 8.0f)) {
-                    distance -= 8.0f * (float) ((unsigned int) distance >> 3);
-                }
-
                 float position[4];
-                float matrix[4][4];
-                position[1] = 0.0f;
-
-                if (distance >= 0.0 && distance < 1.0) {
-                    position[0] = 190.0f + 15.0f * progress.lane_pos;
-                    position[2] = -345.0f * distance;
-                }
-
-                if (distance >= 3.0 && distance < 4.0) {
-                    position[0] = -190.0f - 15.0f * progress.lane_pos;
-                    position[2] = -345.0f * (1.0f - (distance - 3.0f));
-                }
-
-                if (distance >= 4.0 && distance < 5.0) {
-                    position[0] = -190.0f - 15.0f * progress.lane_pos;
-                    position[2] = 345.0f * (distance - 4.0f);
-                }
-
-                if (distance >= 7.0 && distance < 8.0) {
-                    position[0] = 190.0f + 15.0f * progress.lane_pos;
-                    position[2] = 345.0f * (1.0f - (distance - 7.0f));
-                }
-
-                if (!(distance < 1.0f) && distance < 3.0f) {
-                    position[0] = 190.0f + 15.0f * progress.lane_pos;
-                    position[2] = 0.0f;
-                    sceVu0UnitMatrix(matrix);
-                    sceVu0RotMatrixY(matrix, matrix, HALF_PI * (distance - 1.0f));
-                    sceVu0ApplyMatrix(position, matrix, position);
-                    position[2] -= 345.0f;
-                }
-
-                if (!(distance < 5.0f) && distance < 7.0f) {
-                    position[0] = -190.0f - 15.0f * progress.lane_pos;
-                    position[2] = 0.0f;
-                    sceVu0UnitMatrix(matrix);
-                    sceVu0RotMatrixY(matrix, matrix, HALF_PI * (distance - 5.0f));
-                    sceVu0ApplyMatrix(position, matrix, position);
-                    position[2] += 345.0f;
-                }
-
-                position[1] = -15.0f;
+                GetTrackPosition(progress, position);
                 float delta[4];
                 float forward[4];
                 float rotation[4];
@@ -911,7 +918,7 @@ int sgLoopGyoRace(SubGameInfo *info) {
                     image->sprite_size = 1.2f + 0.1f * (10.0f * mgRnd());
                     character->SetMotion("\x83\x6F\x83\x67\x83\x8B\x81\x69\x8C\xB3\x8B\x43\x81\x6A", 0);
                 } else {
-                    image->SethitEffect(position, direction.f, 10.0f, 30.0f, 0.4f, -0.1f, 20, (int) mgDistVector(position, previous));
+                    image->SethitEffect(position, direction.f, 10.0f, 30.0f, 0.4f, -0.1f, 20, static_cast<int>(mgDistVector(position, previous)));
                     image->sprite_size = 0.6f + 0.1f * (10.0f * mgRnd());
                     character->SetMotion("\x92\xCA\x8F\xED", 0);
                 }
@@ -966,57 +973,10 @@ int sgLoopGyoRace(SubGameInfo *info) {
 
             for (int fish = 0; fish < GR_FISH_MAX; fish++) {
                 CCharacter2    *character = scene->GetCharacter(fish_inf[fish].chara_no);
-                grRACE_PROGRESS progress;
+                grRACE_PROGRESS progress{};
                 grGetFishProgress(&RaceInfo, fish, RaceInfo.goal_time[fish_rank[0]], &progress);
-                float distance = progress.pos;
-
-                if (!(distance < 8.0f)) {
-                    distance -= 8.0f * (float) ((unsigned int) distance >> 3);
-                }
-
                 float position[4];
-                float matrix[4][4];
-                position[1] = 0.0f;
-
-                if (distance >= 0.0 && distance < 1.0) {
-                    position[0] = 190.0f + 15.0f * progress.lane_pos;
-                    position[2] = -345.0f * distance;
-                }
-
-                if (distance >= 3.0 && distance < 4.0) {
-                    position[0] = -190.0f - 15.0f * progress.lane_pos;
-                    position[2] = -345.0f * (1.0f - (distance - 3.0f));
-                }
-
-                if (distance >= 4.0 && distance < 5.0) {
-                    position[0] = -190.0f - 15.0f * progress.lane_pos;
-                    position[2] = 345.0f * (distance - 4.0f);
-                }
-
-                if (distance >= 7.0 && distance < 8.0) {
-                    position[0] = 190.0f + 15.0f * progress.lane_pos;
-                    position[2] = 345.0f * (1.0f - (distance - 7.0f));
-                }
-
-                if (!(distance < 1.0f) && distance < 3.0f) {
-                    position[0] = 190.0f + 15.0f * progress.lane_pos;
-                    position[2] = 0.0f;
-                    sceVu0UnitMatrix(matrix);
-                    sceVu0RotMatrixY(matrix, matrix, HALF_PI * (distance - 1.0f));
-                    sceVu0ApplyMatrix(position, matrix, position);
-                    position[2] -= 345.0f;
-                }
-
-                if (!(distance < 5.0f) && distance < 7.0f) {
-                    position[0] = -190.0f - 15.0f * progress.lane_pos;
-                    position[2] = 0.0f;
-                    sceVu0UnitMatrix(matrix);
-                    sceVu0RotMatrixY(matrix, matrix, HALF_PI * (distance - 5.0f));
-                    sceVu0ApplyMatrix(position, matrix, position);
-                    position[2] += 345.0f;
-                }
-
-                position[1] = -15.0f;
+                GetTrackPosition(progress, position);
                 character->SetPosition(position);
                 RaceVector rotation = {
                     {0.0f, PI, 0.0f, 1.0f}
@@ -1072,7 +1032,7 @@ int sgLoopGyoRace(SubGameInfo *info) {
             scene->active_camera = scene->before_camera;
 
             CSceneEventData data;
-            std::memset(&data, 0, sizeof(data));
+
             if (OmakeFlag != 0) {
                 scene->RunEvent(352, &data);
             } else {
@@ -1083,8 +1043,8 @@ int sgLoopGyoRace(SubGameInfo *info) {
         }
     }
 
-    for (int fish = 0; fish < GR_FISH_MAX; fish++) {
-        scene->GetCharacter(fish_inf[fish].chara_no)->Step();
+    for (const GYORACE_FISH_INF &fish : fish_inf) {
+        scene->GetCharacter(fish.chara_no)->Step();
     }
 
     RaceVector ambient = {
@@ -1113,8 +1073,8 @@ int sgLoopGyoRace(SubGameInfo *info) {
         float        position[4];
         float        camera_pos[4];
         float        camera_ref[4];
-        float        volume;
-        float        pan;
+        float        volume = 0.0f;
+        float        pan = 0.0f;
         camera0.GetPos(camera_pos);
         camera0.GetRef(camera_ref);
         sceVu0SubVector(camera_ref, camera_ref, camera_pos);

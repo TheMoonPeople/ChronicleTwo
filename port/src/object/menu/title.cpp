@@ -3040,14 +3040,23 @@ int CheckHDDInstall() {
     return 0;
 }
 
-static std::array<MenuMouseRect, 5> TitleLanguageRows() {
+namespace {
+/**
+ *
+ * Screen rectangles of the five language rows, which the picker draws and the mouse selects.
+ *
+ */
+std::array<MenuMouseRect, 5> TitleLanguageRows() {
     std::array<MenuMouseRect, 5> rows{};
-    const float x = static_cast<float>(mgScreenWidth / 2 - 105);
-    for (int i = 0; i < 5; ++i) {
-        rows[i] = {.x = x, .y = static_cast<float>(70 + 60 * i), .w = 210, .h = 54};
+    const auto                   x = static_cast<float>((mgScreenWidth / 2) - 105);
+    float                        y = 70.0f;
+    for (auto &row : rows) {
+        row = {.x = x, .y = y, .w = 210.0f, .h = 54.0f};
+        y += 60.0f;
     }
     return rows;
 }
+} // namespace
 
 void TitleLangSelInit(mgCMemory *memory) {
     int file_size = {};
