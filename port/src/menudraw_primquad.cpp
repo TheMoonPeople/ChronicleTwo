@@ -122,9 +122,10 @@ void DrawBackdrop(mgCDrawPrim &prim, mgRect<float> rect, mgRect<int> uv, float a
 void PrimQuad(mgCTexture *texture, float x, float y, mgRect<int> uv,
               int alpha, int red, int green, int blue) {
     // The title and language menus use their own atlas rather than MenuCursorDraw.
-    const bool         cursor = GetNowLoopNo() == LOOP_TITLE && uv.right == 40 && uv.bottom == 24 &&
-                                ((uv.left == 0 && uv.top == 40 && texture == mgTexManager.GetTexture(const_cast<char *>("moji"), -1)) ||
-                                 (uv.left == 216 && uv.top == 360));
+    const bool         cursor = uv.right == 40 && uv.bottom == 24 &&
+                                ((uv.left == 0 && uv.top == 40 && GetNowLoopNo() == LOOP_TITLE &&
+                                  texture == mgTexManager.GetTexture("moji", -1)) ||
+                                 (uv.left == 216 && uv.top == 360 && texture == mgTexManager.GetTexture("lang_select", -1)));
     gfx::Interp2DScope tag(cursor ? gfx::Interp2D{.key = MenuMouseNextHandKey(), .generation = static_cast<uint64_t>(mgPortFrameCount())} : gfx::CurrentInterp2D());
     if (cursor) {
         MenuMouseNoteHand(mgPortBinding(texture),

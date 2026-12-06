@@ -1,6 +1,7 @@
 #include "common.h"
 #include "mw_runtime.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -20,6 +21,7 @@
 #include "mapselect.hpp"
 #include "memcard.hpp"
 #include "memory/tracked_copy.hpp"
+#include "menu_mouse.hpp"
 #include "menuaqua.hpp"
 #include "menucls1.hpp"
 #include "menucommon.hpp"
@@ -3038,6 +3040,15 @@ int CheckHDDInstall() {
     return 0;
 }
 
+static std::array<MenuMouseRect, 5> TitleLanguageRows() {
+    std::array<MenuMouseRect, 5> rows{};
+    const float x = static_cast<float>(mgScreenWidth / 2 - 105);
+    for (int i = 0; i < 5; ++i) {
+        rows[i] = {.x = x, .y = static_cast<float>(70 + 60 * i), .w = 210, .h = 54};
+    }
+    return rows;
+}
+
 void TitleLangSelInit(mgCMemory *memory) {
     int file_size = {};
     u8 *buffer = {};
@@ -3086,6 +3097,7 @@ int TitleLangSelKey() {
                 title_lang_select = 0;
             }
 
+            title_lang_select = MenuMouseRows(TitleLanguageRows(), title_lang_select, 0);
             if (GamePad__2.Down(PAD_CROSS) != 0) {
                 title_lang_phase += 1;
             }
@@ -3122,24 +3134,17 @@ int GetSelectLanguageNo() {
 void TitleLangSelDraw() {
     if (lang_tex != nullptr) {
         mgTexManager.ReloadTexture(lang_tex->block, (sceVif1Packet *) nullptr);
-        int         x = mgScreenWidth / 2 - 0x69;
-        float       cursor_goal_x = static_cast<float>(x - 0x26);
-        int         y = 0x46;
-        int         i = 0;
+        const auto  rows = TitleLanguageRows();
+        const float cursor_goal_x = rows.front().x - 38.0f;
+        const float cursor_goal_y = rows[title_lang_select].y + 12.0f;
         int         tex_y = 0;
-        float       cursor_goal_y = 0.0f;
         mgRect<int> row_rect;
         mgRect<int> cursor_rect;
 
-        for (; i < 5; i++) {
-            if (i == title_lang_select) {
-                cursor_goal_y = 12.0f + static_cast<float>(y);
-            }
-
-            row_rect.Set(0, tex_y, 0xD2, 0x36);
-            PrimQuad(lang_tex, static_cast<float>(x), static_cast<float>(y), row_rect, 0x80, 0x80, 0x80, 0x80);
-            y += 0x3C;
-            tex_y += 0x36;
+        for (const auto &row : rows) {
+            row_rect.Set(0, tex_y, static_cast<int>(row.w), static_cast<int>(row.h));
+            PrimQuad(lang_tex, row.x, row.y, row_rect, 0x80, 0x80, 0x80, 0x80);
+            tex_y += static_cast<int>(row.h);
         }
 
         CalcMenu1(cursor_goal_x, &title_lang_curxy[0], 4.0f, 0.0f, 0);
