@@ -246,6 +246,12 @@ gfx::FrameLayout Layout(const Config &config) {
 #endif
 }
 
+#ifdef SDL_PLATFORM_IOS
+// A frame-rate ceiling the touch overlay sets while the phone is hot or in Low Power Mode; 0 is none. It is not
+// saved: video.max_fps stays the player's own and returns when the ceiling lifts.
+double g_ios_fps_ceiling = 0.0;
+#endif
+
 PresentSettings PresentSettingsFor(const Config &config, const Options &options) {
     PresentSettings settings{
         .interpolation = config.interpolation,
@@ -263,6 +269,11 @@ PresentSettings PresentSettingsFor(const Config &config, const Options &options)
         settings.show_fps = false;
     }
     settings = dc2::presentation::SwitchPresentationSettings(settings);
+#endif
+#ifdef SDL_PLATFORM_IOS
+    if (g_ios_fps_ceiling > 0.0) {
+        settings.max_fps = settings.max_fps > 0.0 ? std::min(settings.max_fps, g_ios_fps_ceiling) : g_ios_fps_ceiling;
+    }
 #endif
     return settings;
 }
@@ -339,6 +350,16 @@ void PumpHost() {
         }
     }
 }
+
+#ifdef SDL_PLATFORM_IOS
+void SetFrameRateCeiling(float fps) {
+    const double next = std::isfinite(fps) && fps > 0.0f ? static_cast<double>(fps) : 0.0;
+    if (next != g_ios_fps_ceiling) {
+        g_ios_fps_ceiling = next;
+        PresentSetSettings(PresentSettingsFor(ConfigGet(), g_options));
+    }
+}
+#endif
 
 void ApplyConfigChange(const HostSettings &before, const HostSettings &after) {
     CT_PROFILE_REFRESH();
@@ -575,6 +596,12 @@ int Run(int argc, const char **argv) {
 }
 
 } // namespace
+
+#ifdef SDL_PLATFORM_IOS
+extern "C" void IosSetFrameRateCeiling(float fps) noexcept { SetFrameRateCeiling(fps); }
+
+extern "C" void IosSetUpscaler(bool fsr, float sharpness) noexcept { gfx::SetUpscaler(fsr, sharpness); }
+#endif
 
 #ifdef SDL_PLATFORM_IOS
 // UIKit owns the process: SDL_RunApp starts the application delegate, which calls back into Run once it is up.

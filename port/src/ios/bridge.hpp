@@ -131,6 +131,40 @@ void IosSetTouchOverlay(IosTouchState state) CT_IOS_NOEXCEPT;
 bool IosTouchOverlayVisible(void) CT_IOS_NOEXCEPT;
 
 /**
+ * Turns the camera as mouse motion does, in radians: yaw above zero turns right, pitch above zero looks up.
+ */
+void IosAddTouchLook(float yaw, float pitch) CT_IOS_NOEXCEPT;
+
+/**
+ * The view settings the overlay's quick panel adjusts: field of view in degrees (0 the game's own), 3D render
+ * scale (0 automatic) and camera distance (1 the area's own).
+ */
+typedef enum IosViewSetting {
+    IosViewFieldOfView = 0,
+    IosViewRenderScale = 1,
+    IosViewCameraDistance = 2,
+    IosViewFrameCap = 3, // video.max_fps, 0 = uncapped
+} IosViewSetting;
+
+float IosGetViewSetting(IosViewSetting setting) CT_IOS_NOEXCEPT;
+
+/**
+ * Applies a view setting at once and saves config.json. Returns whether it changed.
+ */
+bool IosSetViewSetting(IosViewSetting setting, float value) CT_IOS_NOEXCEPT;
+
+/**
+ * Caps the frame rate below video.max_fps without saving it (the overlay's heat and Low Power Mode step); 0 lifts it.
+ */
+void IosSetFrameRateCeiling(float fps) CT_IOS_NOEXCEPT;
+
+/**
+ * Upscales a 3D resolution below the screen's with AMD FSR 1 when fsr is set, sharpening at 0..1 (0: none);
+ * otherwise smoothly. Not saved: the overlay keeps the choice and sends it at startup.
+ */
+void IosSetUpscaler(bool fsr, float sharpness) CT_IOS_NOEXCEPT;
+
+/**
  * Returns the libpad bit for one on-screen gamepad button.
  */
 uint16_t IosButtonBit(int index) CT_IOS_NOEXCEPT;
