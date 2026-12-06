@@ -135,13 +135,14 @@ jobs:
           build="$GITHUB_WORKSPACE/port/build/macos-arm64-release"
           directory="$build/Testing/Temporary/metal-diagnostics"
           mkdir -p "$directory"
-          filter='^(MglibAspect\.(MenuFormsKeepMessageCursorAndTailWhole|MenuFormsParkPastHalfScaleUi|MenuFormsParkPastOneAndAHalfScaleUi|MenuFormsParkVerticallyOnTallWindow)|TargetPresentation\.WorldLifeGaugeInterpolatesPositionAndHealthAndReuseCuts)$'
+          filter='^(MglibAspect\.(MenuFormsKeepMessageCursorAndTailWhole|MenuFormsParkPastHalfScaleUi|MenuFormsParkPastOneAndAHalfScaleUi|MenuFormsParkVerticallyOnTallWindow)|TargetPresentation\.WorldLifeGaugeInterpolatesPositionAndHealthAndReuseCuts|GfxMisc\.TexaNonblackSpecializationPreservesFilteredAlphaAndBlackUpdates|GfxGpuMeshDc2\.(Prog0Mode1FogMatchesGenericRendererForCrossingsAndFreshThresholds|Prog0SharedRgbPreservesPixelsAndGuardedFallback))$'
+          export MVK_CONFIG_FAST_MATH_ENABLED=2
           for mode in command-pooling prefill metal-heaps precise-math; do
             case "$mode" in
               command-pooling) settings=(MVK_CONFIG_USE_COMMAND_POOLING=0) ;;
               prefill) settings=(MVK_CONFIG_PREFILL_METAL_COMMAND_BUFFERS=1) ;;
               metal-heaps) settings=(MVK_CONFIG_USE_MTLHEAP=0) ;;
-              precise-math) settings=(MVK_CONFIG_FAST_MATH_ENABLED=0) ;;
+              precise-math) settings=(MVK_CONFIG_USE_MTLHEAP=0 MVK_CONFIG_FAST_MATH_ENABLED=0) ;;
             esac
             log="$directory/$mode.log"
             if env "${settings[@]}" DC2_CAPTURE_DIR="$directory/$mode-pixels" \
