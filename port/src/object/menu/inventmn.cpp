@@ -1793,7 +1793,8 @@ int CheckInventItem(int item_id) {
     CInventDataManage manage{};
     int               file_size = {};
     char              align_buffer[0x7800];
-    char              teigi_buffer[0x4000];
+    // stSetBuffer requires 16-byte alignment; a char array on the stack has none (sp + 0x18 in the iOS build).
+    u_long128         teigi_buffer[0x400];
     char             *buffer = {};
     INVENT_DATA_INFO *recipe = {};
     short            *recipe_neta = {};
@@ -1802,7 +1803,7 @@ int CheckInventItem(int item_id) {
     manage.Clear();
     buffer = reinterpret_cast<char *>(MenuCalcBufAlignment(reinterpret_cast<u_long128 *>(align_buffer)));
     LoadFile2("menu/inv6.lst", std::span(reinterpret_cast<u8 *>(buffer), sizeof align_buffer - static_cast<std::size_t>(buffer - align_buffer)), &file_size, 0);
-    InventTeigiStack.stSetBuffer(reinterpret_cast<u_long128 *>(teigi_buffer), 0x400);
+    InventTeigiStack.stSetBuffer(teigi_buffer, 0x400);
     manage.LoadAnalyzeInventFile(buffer, file_size);
     InventUserDataPtr = GetInventUserDataPtr();
     recipe = manage.GetInventDataInfoByItemID(item_id);
@@ -1863,7 +1864,8 @@ int CheckItemTable(int item_id, int *neta_ids) {
     CInventDataManage manage{};
     int               file_size = {};
     char              align_buffer[0x7800];
-    char              teigi_buffer[0x4000];
+    // stSetBuffer requires 16-byte alignment; a char array on the stack has none (sp + 0x18 in the iOS build).
+    u_long128         teigi_buffer[0x400];
     char             *buffer = {};
     INVENT_DATA_INFO *recipe = {};
 
@@ -1871,7 +1873,7 @@ int CheckItemTable(int item_id, int *neta_ids) {
     buffer = reinterpret_cast<char *>(MenuCalcBufAlignment(reinterpret_cast<u_long128 *>(align_buffer)));
 
     if (LoadFile2("menu/inv6.lst", std::span(reinterpret_cast<u8 *>(buffer), sizeof align_buffer - static_cast<std::size_t>(buffer - align_buffer)), &file_size, 0) != 0) {
-        InventTeigiStack.stSetBuffer(reinterpret_cast<u_long128 *>(teigi_buffer), 0x400);
+        InventTeigiStack.stSetBuffer(teigi_buffer, 0x400);
         manage.LoadAnalyzeInventFile(buffer, file_size);
         recipe = manage.GetInventDataInfoByItemID(item_id);
 
