@@ -588,7 +588,8 @@ void CCameraControl::MoveCamera(CPadControl *pad, float *player_rot, CCPoly *pol
     }
     if (zoom_owns) {
         zoom.Read(*this, fresh ? look.zoom : 0,
-                  (fresh && look.zoom_reset) || control.rot_back, ConfigGet().mouse_zoom);
+                  (fresh && look.zoom_reset) || control.rot_back, ConfigGet().mouse_zoom,
+                  ConfigGet().camera_distance);
     }
     CameraCtrlParam *param = GetActiveParam();
     const float      rest_min_height = param->rest_min_height;

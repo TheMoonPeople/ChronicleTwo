@@ -42,9 +42,10 @@ struct CameraZoom {
      */
     float HeightScale(CCameraControl &camera) const;
     /**
-     * Applies wheel input or resets the player-selected distance.
+     * Applies wheel input or resets the player-selected distance. Without wheel zoom, a distance_scale other
+     * than 1 (input.camera_distance) holds the distance at that multiple of the area's own.
      */
-    void Read(CCameraControl &camera, float wheel, bool reset, bool enabled);
+    void Read(CCameraControl &camera, float wheel, bool reset, bool enabled, float distance_scale = 1.0f);
     /**
      * Moves the follow camera at the selected distance with collision correction and recovery.
      */

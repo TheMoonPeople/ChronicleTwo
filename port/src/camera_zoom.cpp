@@ -402,7 +402,23 @@ float CameraZoom::HeightScale(CCameraControl &camera) const {
     return active ? std::clamp(requested / std::max(1.0f, camera.GetActiveParam()->min_dist), 0.05f, 1.0f) : 1.0f;
 }
 
-void CameraZoom::Read(CCameraControl &camera, float wheel, bool reset, bool enabled) {
+void CameraZoom::Read(CCameraControl &camera, float wheel, bool reset, bool enabled, float distance_scale) {
+    if (!enabled && std::isfinite(distance_scale) && distance_scale > 0 && distance_scale != 1.0f) {
+        // A fixed multiple of the area's distance: follows a change of area or setting at once, but leaves
+        // a collision pull-in alone until the wanted distance itself changes.
+        const float wanted = std::clamp(camera.GetActiveParam()->min_dist * distance_scale, min_distance, max_distance);
+        if (!active || std::fabs(requested - wanted) > 0.01f) {
+            if (!active) {
+                *this = {};
+            }
+            requested = wanted;
+            allowed = wanted;
+            hold = clear = strikes = calm = 0;
+            pulled = false;
+            active = true;
+        }
+        return;
+    }
     if (!enabled || reset) {
         *this = {};
         requested = camera.GetActiveParam()->min_dist;

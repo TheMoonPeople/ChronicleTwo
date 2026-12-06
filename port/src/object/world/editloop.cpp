@@ -1442,7 +1442,7 @@ int EditLoop() {
         projection = 1000.0f;
     }
 
-    mgSetRenderInfo(projection, 3.0f, 30000.0f);
+    mgSetFieldRenderInfo(projection, 3.0f, 30000.0f);
     S51Thunder(MainScene);
     menu_mode = LoopMode;
     open_menu = 0;

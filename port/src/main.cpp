@@ -1,6 +1,7 @@
 #include <SDL3/SDL_platform.h>
 
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -245,6 +246,12 @@ gfx::FrameLayout Layout(const Config &config) {
 #endif
 }
 
+#ifdef SDL_PLATFORM_IOS
+// A frame-rate ceiling the touch overlay sets while the phone is hot or in Low Power Mode; 0 is none. It is not
+// saved: video.max_fps stays the player's own and returns when the ceiling lifts.
+double g_ios_fps_ceiling = 0.0;
+#endif
+
 PresentSettings PresentSettingsFor(const Config &config, const Options &options) {
     PresentSettings settings{
         .interpolation = config.interpolation,
@@ -263,11 +270,18 @@ PresentSettings PresentSettingsFor(const Config &config, const Options &options)
     }
     settings = dc2::presentation::SwitchPresentationSettings(settings);
 #endif
+#ifdef SDL_PLATFORM_IOS
+    if (g_ios_fps_ceiling > 0.0) {
+        settings.max_fps = settings.max_fps > 0.0 ? std::min(settings.max_fps, g_ios_fps_ceiling) : g_ios_fps_ceiling;
+    }
+#endif
     return settings;
 }
 
 /** Whether the application owns an initialized window. */
 bool host_window_initialized{};
+/** The render scale the renderer chose at start-up (the display's height over 480, or DC2_RENDER_SCALE), which `video.render_scale` 0 returns to. */
+float auto_render_scale{};
 /** Whether the application owns initialized input devices. */
 bool host_input_initialized{};
 /** Whether the application owns an initialized renderer. */
@@ -320,8 +334,32 @@ void PumpHost() {
         SwitchUpdateDisplay(kLogicalHeight);
 #endif
         mgPortSetFrameLayout(Layout(ConfigGet()));
+        // video.render_scale applies at once: SetRenderScale recreates the targets between ticks.
+        if (auto_render_scale > 0.0f) {
+            const float wanted = ConfigGet().render_scale > 0.0f ? ConfigGet().render_scale : auto_render_scale;
+            if (wanted != gfx::RenderScale()) {
+                gfx::SetRenderScale(wanted);
+            }
+            // The main scene follows too: render_scale alone sizes only the game's offscreen targets, and the
+            // 3D and HUD are drawn at the output's size unless capped (480 lines per step, upscaled to the screen).
+            const float    chosen = ConfigGet().render_scale;
+            const uint32_t limit = chosen > 0.0f ? static_cast<uint32_t>(std::lround(480.0f * chosen)) : 0u;
+            if (limit != gfx::MainHeightLimit()) {
+                gfx::SetMainHeightLimit(limit);
+            }
+        }
     }
 }
+
+#ifdef SDL_PLATFORM_IOS
+void SetFrameRateCeiling(float fps) {
+    const double next = std::isfinite(fps) && fps > 0.0f ? static_cast<double>(fps) : 0.0;
+    if (next != g_ios_fps_ceiling) {
+        g_ios_fps_ceiling = next;
+        PresentSetSettings(PresentSettingsFor(ConfigGet(), g_options));
+    }
+}
+#endif
 
 void ApplyConfigChange(const HostSettings &before, const HostSettings &after) {
     CT_PROFILE_REFRESH();
@@ -511,6 +549,7 @@ int Run(int argc, const char **argv) {
         gfx::SetFrameTimingEnabled(std::string_view(timing) == "1");
     }
     gfx::RendererInit(WindowHandle(), renderer);
+    auto_render_scale = gfx::RenderScale();
 #ifdef __SWITCH__
     SwitchConfigureThreads();
 #endif
@@ -557,6 +596,12 @@ int Run(int argc, const char **argv) {
 }
 
 } // namespace
+
+#ifdef SDL_PLATFORM_IOS
+extern "C" void IosSetFrameRateCeiling(float fps) noexcept { SetFrameRateCeiling(fps); }
+
+extern "C" void IosSetUpscaler(bool fsr, float sharpness) noexcept { gfx::SetUpscaler(fsr, sharpness); }
+#endif
 
 #ifdef SDL_PLATFORM_IOS
 // UIKit owns the process: SDL_RunApp starts the application delegate, which calls back into Run once it is up.
