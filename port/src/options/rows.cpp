@@ -83,6 +83,38 @@ Row VSync() {
     return row;
 }
 
+// Steps a value through a list of presets, keeping a hand-edited value until the row is changed.
+template <auto Member>
+void StepPreset(Config &c, int direction, std::span<const float> values) {
+    const float current = c.*Member;
+    if (direction > 0) {
+        const auto next = std::ranges::find_if(values, [&](float v) { return v > current + 0.0001f; });
+        c.*Member = next != values.end() ? *next : values.front();
+    } else {
+        const auto previous = std::ranges::find_if(std::views::reverse(values), [&](float v) { return v < current - 0.0001f; });
+        c.*Member = previous != std::views::reverse(values).end() ? *previous : values.back();
+    }
+}
+
+// 0 keeps the game's own projection; the presets follow it.
+constexpr std::array<float, 21> kFovPresets{0, 40, 44, 48, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120};
+
+Row FieldOfView() {
+    Row row{.key = "video.fov", .label = "Field of view", .help = "Horizontal view of the walking and dungeon cameras at 4:3.\nOriginal is 52 degrees. Menus and cutscenes keep theirs."};
+    row.value = [](const Config &c) { return c.fov == 0.0f ? std::string("Original") : std::format("{:.0f}°", c.fov); };
+    row.step = [](Config &c, int direction) { StepPreset<&Config::fov>(c, direction, kFovPresets); };
+    return row;
+}
+
+constexpr std::array<float, 10> kRenderScalePresets{0, 0.75f, 1, 1.25f, 1.5f, 1.75f, 2, 2.5f, 3, 4};
+
+Row RenderScale() {
+    Row row{.key = "video.render_scale", .label = "3D resolution", .help = "Lines the 3D scene is drawn at. Lower is cooler and\nlasts longer on battery. Auto follows the display."};
+    row.value = [](const Config &c) { return c.render_scale == 0.0f ? std::string("Auto") : std::format("{:.0f}p", 480.0f * c.render_scale); };
+    row.step = [](Config &c, int direction) { StepPreset<&Config::render_scale>(c, direction, kRenderScalePresets); };
+    return row;
+}
+
 Row Resolution() {
     Row row{.key = "video.width", .label = "Resolution", .help = "Window size. Fullscreen uses the desktop.\nCommand-line --window overrides this setting."};
     row.value = [](const Config &c) {
@@ -335,6 +367,8 @@ std::vector<Page> MakePages() {
                                                                                             "resolution, each spaced by its own width.",
                                                             {"Original", "Sharp"}),
                                 Choice<&Config::show_fps>("video.show_fps", "Show FPS", "Shows the display and tick rates in a window.", {"Off", "On"}),
+                                FieldOfView(),
+                                RenderScale(),
                             }  },
         {.name = "Audio",    .rows = {
                               Number<&Config::master_volume>("audio.master_volume", "Master volume", "Adjusts all sound, including music and movies.", {0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1}, 100, "%"),
@@ -358,6 +392,7 @@ std::vector<Page> MakePages() {
                                  Choice<&Config::keyboard_walk>("input.keyboard_walk", "Keyboard movement", "Run: keys run and the Walk key walks.\nWalk: keys walk and the Walk key runs.", {"Run", "Walk"}),
                                  Choice<&Config::mouse_zoom>("input.mouse_zoom", "Mouse wheel zoom", "Wheel changes camera distance while walking.\nMenus use the wheel for selection instead.", {"Off", "On"}),
                                  Choice<&Config::mouse_fixed_look>("input.mouse_fixed_look", "Fixed camera mouse look", "Gently look around fixed-camera rooms.\nThe view returns when the mouse rests.", {"Off", "On"}),
+                                 Number<&Config::camera_distance>("input.camera_distance", "Camera distance", "How far the walking camera follows. 100% is the\narea's own distance; walls still pull it in.", {.5, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2}, 100, "%"),
                              }},
         {.name = "Game",     .rows = {
                              Choice<&Config::autosave>("game.autosave", "Autosave", "Saves on arriving in a town or on a dungeon floor.\nThe load screen lists it first.", {"Off", "On"}),

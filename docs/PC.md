@@ -722,6 +722,8 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `video.fullscreen` | bool | false | | fullscreen |
 | `video.aspect` | string | auto | auto, 4:3 | `auto` fills the window; `4:3` letterboxes |
 | `video.ui_scale` | number | 1 | 0.25 to 4 | 2D UI scale |
+| `video.fov` | number | 0 | 0, or 30 to 120 | horizontal field of view of the walking and dungeon cameras at 4:3, in degrees; 0 keeps the game's own (52, or what the area sets). Menus, cutscenes and item pictures keep theirs; applies live |
+| `video.render_scale` | number | 0 | 0, or 0.5 to 4 | pixels per PS2 line of the render targets, and the main scene's height cap at 480 lines per step; 0 derives both from the display, as `DC2_RENDER_SCALE` does; applies live |
 | `video.show_fps` | bool | true | | FPS counter (windowed runs; `--show-fps` forces it headless) |
 | `video.fps_detail` | string | all | fps, ticks, all | FPS counter text |
 | `audio.master_volume` | number | 1 | 0 to 1 | final mixer gain, independent of the game's fades and core volumes; applies live |
@@ -740,6 +742,7 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `input.mouse_invert_y` | bool | false | | invert the mouse's Y axis |
 | `input.mouse_capture` | bool | true | | capture the mouse |
 | `input.mouse_zoom` | bool | false | | mouse wheel zoom |
+| `input.camera_distance` | number | 1 | 0.4 to 2.5 | walking camera distance as a multiple of the area's own, while wheel zoom is off; walls still pull it in |
 | `input.keyboard_walk` | bool | false | | keyboard movement walks and the `walk` binding (Left Shift) runs; off, it runs and `walk` walks |
 | `input.mouse_fixed_look` | bool | true | | gentle mouse look in fixed-camera town rooms |
 | `input.menu_pointer_speed` | number | 1.5 | 0.25 to 4 | captured menu hand travel per mouse count; 1 is one window pixel |
@@ -1976,7 +1979,9 @@ Visual faces (`port/src/render/mg_visual.cpp`) keep their triangles on the CPU. 
 - The dungeon floor map (`CDngFreeMap::DrawRoot` and `DrawRoomOne`, `port/src/object/dun/dngmenu.cpp`) culls its rooms and passages at `mgPortVisibleUiExtent`, the visible extent in the UI units its 2D is drawn in, so floors in a wide window's flanks, or uncovered by `video.ui_scale` below 1, are drawn. Retail strokes each passage with three 1-pixel GS lines a pixel apart; each is filled as the pixel-wide band the GS covers, so a passage stays one solid stroke above 512x480 (`MglibAspect.FloorMap*`).
 - A layout change (`video.aspect`, `video.ui_scale`) is applied from the pump outside a recording, through `mgPortSetFrameLayout`. Letterboxing never draws or clears the bars, so a switch from `auto` to `4:3` first lets two ticks clear the main target outside the frame (one per main image, each also rendering the display image so presentation and display screenshots lose the art too) and then switches; otherwise the bars keep the last Fill frame's art (`MglibPresent.LetterboxSwitchClearsWhatFillDrewBesideTheFrame`).
 - `--window WxH` sets the window size (headless: the offscreen image's).
-- Config keys: `video.interpolation` (`true`), `video.max_fps` (`0`), `video.vsync` (`true`), `video.aspect` (`auto` or `4:3`), `video.ui_scale` (`1`), `video.show_fps`, `video.fps_detail`.
+- `video.fov` scales the projection distance the walking and dungeon cameras ask for. `LoopDungeonMain` and `EditLoop` set it through `mgSetFieldRenderInfo` (`port/src/render/mglib.cpp`), which keeps the game's value; `mgBeginFrame` reapplies a changed setting while the projection is still the one it set, so a menu, an event or photo mode that sets its own keeps it.
+- `video.render_scale` applies from the pump through `gfx::SetRenderScale`, and caps the main scene's raster at 480 lines per step through `gfx::SetMainHeightLimit`, so a lower value draws fewer pixels; Kazarov upscales the capped raster to the window.
+- Config keys: `video.interpolation` (`true`), `video.max_fps` (`0`), `video.vsync` (`true`), `video.aspect` (`auto` or `4:3`), `video.ui_scale` (`1`), `video.fov` (`0`), `video.render_scale` (`0`), `video.show_fps`, `video.fps_detail`.
 
 ## Character motion
 

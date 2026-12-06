@@ -1,6 +1,7 @@
 #include <SDL3/SDL_platform.h>
 
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -268,6 +269,8 @@ PresentSettings PresentSettingsFor(const Config &config, const Options &options)
 
 /** Whether the application owns an initialized window. */
 bool host_window_initialized{};
+/** The render scale the renderer chose at start-up (the display's height over 480, or DC2_RENDER_SCALE), which `video.render_scale` 0 returns to. */
+float auto_render_scale{};
 /** Whether the application owns initialized input devices. */
 bool host_input_initialized{};
 /** Whether the application owns an initialized renderer. */
@@ -320,6 +323,20 @@ void PumpHost() {
         SwitchUpdateDisplay(kLogicalHeight);
 #endif
         mgPortSetFrameLayout(Layout(ConfigGet()));
+        // video.render_scale applies at once: SetRenderScale recreates the targets between ticks.
+        if (auto_render_scale > 0.0f) {
+            const float wanted = ConfigGet().render_scale > 0.0f ? ConfigGet().render_scale : auto_render_scale;
+            if (wanted != gfx::RenderScale()) {
+                gfx::SetRenderScale(wanted);
+            }
+            // The main scene follows too: render_scale alone sizes only the game's offscreen targets, and the
+            // 3D and HUD are drawn at the output's size unless capped (480 lines per step, upscaled to the screen).
+            const float    chosen = ConfigGet().render_scale;
+            const uint32_t limit = chosen > 0.0f ? static_cast<uint32_t>(std::lround(480.0f * chosen)) : 0u;
+            if (limit != gfx::MainHeightLimit()) {
+                gfx::SetMainHeightLimit(limit);
+            }
+        }
     }
 }
 
@@ -511,6 +528,7 @@ int Run(int argc, const char **argv) {
         gfx::SetFrameTimingEnabled(std::string_view(timing) == "1");
     }
     gfx::RendererInit(WindowHandle(), renderer);
+    auto_render_scale = gfx::RenderScale();
 #ifdef __SWITCH__
     SwitchConfigureThreads();
 #endif
