@@ -236,6 +236,21 @@ gtest_discover_tests(darkchronicle_tests
     TEST_FILTER ${CT_GPU_SLOW_FILTER}-${CT_CPU_FILTER}
     PROPERTIES TIMEOUT ${CT_GPU_SLOW_TIMEOUT} LABELS gpu RESOURCE_LOCK renderer FIXTURES_REQUIRED gpu_pipeline_cache)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    # Keep precise shader math scoped to the byte-for-byte comparisons that need it.
+    set(metal_test_settings "${CMAKE_CURRENT_BINARY_DIR}/metal_test_settings.cmake")
+    file(WRITE "${metal_test_settings}" [=[
+if(NOT DEFINED ENV{MVK_CONFIG_FAST_MATH_ENABLED})
+    set_tests_properties(
+        GfxMisc.TexaNonblackSpecializationPreservesFilteredAlphaAndBlackUpdates
+        GfxGpuMeshDc2.Prog0Mode1FogMatchesGenericRendererForCrossingsAndFreshThresholds
+        GfxGpuMeshDc2.Prog0SharedRgbPreservesPixelsAndGuardedFallback
+        PROPERTIES ENVIRONMENT "MVK_CONFIG_FAST_MATH_ENABLED=0")
+endif()
+]=])
+    set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES "${metal_test_settings}")
+endif()
+
 add_dependencies(darkchronicle_tests darkchronicle)
 # ctest reports a process that dies by abort() as failed even when PASS_REGULAR_EXPRESSION matches its
 # output, so the executable runs under a script that checks the run and the file it writes, and the regex

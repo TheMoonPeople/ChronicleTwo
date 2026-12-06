@@ -98,7 +98,8 @@ foreach(case IN LISTS ct_crash_cases)
     add_test(NAME Crash.${mode}
         COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:darkchronicle> -DROOT=${CMAKE_BINARY_DIR}/crash-test/${mode}
             -DMODE=${mode} -DSTATUS=${status} "-DEXCEPTION=${exception}" -DFRAME=${frame} -P ${crash_script})
-    set_tests_properties(Crash.${mode} PROPERTIES PASS_REGULAR_EXPRESSION "CRASH_TEST_OK" TIMEOUT 90
+    # Concurrent symbolisation can exhaust the crash writer's watchdog on CI.
+    set_tests_properties(Crash.${mode} PROPERTIES PASS_REGULAR_EXPRESSION "CRASH_TEST_OK" TIMEOUT 90 RUN_SERIAL TRUE
         ENVIRONMENT "DC2_CRASH_TEST=;DC2_LOG_FILE=1")
 endforeach()
 
