@@ -18,6 +18,7 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <print>
 #include <set>
@@ -45,6 +46,7 @@
 #include "mglib.hpp"
 #include "photo_hd.hpp"
 #include "platform/clock.hpp"
+#include "platform/config.hpp"
 #include "platform/frame_timing.hpp"
 #include "platform/paths.hpp"
 #include "present.hpp"
@@ -443,6 +445,46 @@ void mgSetProjection(float fov) {
 
 float mgGetProjection() {
     return mgRenderInfo.projection;
+}
+
+namespace {
+
+// The gameplay camera's projection as the game asked for it, and as last applied with video.fov.
+float field_base_projection = 0.0f;
+float field_applied_projection = 0.0f;
+
+// Retail's 52 degree horizontal view over the 4:3 screen sets the projection distance; video.fov
+// scales that distance, so an area that sets its own projection widens or narrows from there.
+float FieldOfViewScale() {
+    const float degrees = ConfigGet().fov;
+    if (!(degrees > 0.0f)) {
+        return 1.0f;
+    }
+    constexpr float kRadiansPerDegree = std::numbers::pi_v<float> / 180.0f;
+    const float     retail = std::tan(26.0f * kRadiansPerDegree);
+    const float     wanted = std::tan(std::clamp(degrees, 30.0f, 120.0f) * 0.5f * kRadiansPerDegree);
+    return retail / wanted;
+}
+
+} // namespace
+
+void mgSetFieldRenderInfo(float projection, float clip_near, float clip_far) {
+    field_base_projection = projection;
+    field_applied_projection = projection * FieldOfViewScale();
+    mgSetRenderInfo(field_applied_projection, clip_near, clip_far);
+}
+
+void mgRefreshFieldProjection() {
+    // Only while the projection is still the one applied for the gameplay camera: a menu, an event or
+    // photo mode that set its own keeps it, and the refresh resumes once it restores ours.
+    if (!(field_base_projection > 0.0f) || mgRenderInfo.projection != field_applied_projection) {
+        return;
+    }
+    const float wanted = field_base_projection * FieldOfViewScale();
+    if (wanted != field_applied_projection) {
+        field_applied_projection = wanted;
+        mgSetProjection(wanted);
+    }
 }
 
 void mgSetBackGround(float *color) {
@@ -2168,6 +2210,9 @@ void mgBeginFrame(mgCDrawManager *manager) {
     dest_alpha_valid = false;
     dest_alpha_write = false;
     dc2::timing::BeginFrame();
+    if (GetNowLoopNo() == LOOP_EDIT) {
+        mgRefreshFieldProjection();
+    }
     static const CScene    *last_scene = nullptr;
     static const mgCCamera *last_camera = nullptr;
     static int              last_event = 0;

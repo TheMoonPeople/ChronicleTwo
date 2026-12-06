@@ -808,6 +808,17 @@ void mgSetProjection(float fov);
 float mgGetProjection();
 
 /**
+ * Sets the walking or dungeon camera's projection with video.fov applied, remembering the game's own value.
+ */
+void mgSetFieldRenderInfo(float projection, float clip_near, float clip_far);
+
+/**
+ * Applies a changed video.fov to the gameplay camera while its projection is still the one set by
+ * mgSetFieldRenderInfo.
+ */
+void mgRefreshFieldProjection();
+
+/**
  *
  * Sets the colour the frame is cleared to, from four floats in memory.
  *

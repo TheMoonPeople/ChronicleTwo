@@ -270,6 +270,37 @@ TEST_F(PlatformConfig, DebugModeRoundTripsThroughSerialize) {
     ASSERT_TRUE(parsed == config);
 }
 
+TEST_F(PlatformConfig, FieldOfViewRenderScaleAndCameraDistanceTakeTheirRangesAndRoundTrip) {
+    ASSERT_EQ(Config{}.fov, 0.0f);
+    ASSERT_EQ(Config{}.render_scale, 0.0f);
+    ASSERT_EQ(Config{}.camera_distance, 1.0f);
+    EXPECT_EQ(ConfigParse(R"({"video": {"fov": 0}})").fov, 0.0f);
+    EXPECT_EQ(ConfigParse(R"({"video": {"fov": 30}})").fov, 30.0f);
+    EXPECT_EQ(ConfigParse(R"({"video": {"fov": 120}})").fov, 120.0f);
+    EXPECT_EQ(ConfigParse(R"({"video": {"render_scale": 0.5}})").render_scale, 0.5f);
+    EXPECT_EQ(ConfigParse(R"({"video": {"render_scale": 4}})").render_scale, 4.0f);
+    EXPECT_EQ(ConfigParse(R"({"input": {"camera_distance": 0.4}})").camera_distance, 0.4f);
+    EXPECT_EQ(ConfigParse(R"({"input": {"camera_distance": 2.5}})").camera_distance, 2.5f);
+    for (const char *bad : {R"({"video": {"fov": 29}})", R"({"video": {"fov": 121}})", R"({"video": {"fov": "60"}})"}) {
+        EXPECT_EQ(ConfigParse(bad).fov, 0.0f) << bad;
+    }
+    for (const char *bad : {R"({"video": {"render_scale": 0.25}})", R"({"video": {"render_scale": 5}})", R"({"video": {"render_scale": true}})"}) {
+        EXPECT_EQ(ConfigParse(bad).render_scale, 0.0f) << bad;
+    }
+    for (const char *bad : {R"({"input": {"camera_distance": 0}})", R"({"input": {"camera_distance": 3}})", R"({"input": {"camera_distance": "2"}})"}) {
+        EXPECT_EQ(ConfigParse(bad).camera_distance, 1.0f) << bad;
+    }
+    Config config;
+    config.fov = 72.0f;
+    config.render_scale = 1.5f;
+    config.camera_distance = 1.75f;
+    const Config parsed = ConfigParse(ConfigSerialize(config));
+    EXPECT_EQ(parsed.fov, 72.0f);
+    EXPECT_EQ(parsed.render_scale, 1.5f);
+    EXPECT_EQ(parsed.camera_distance, 1.75f);
+    ASSERT_TRUE(parsed == config);
+}
+
 TEST_F(PlatformConfig, WrongTypesKeepTheDefaults) {
     ASSERT_TRUE(ConfigParse(R"({
         "game": {"tick_rate": "50"},

@@ -992,7 +992,7 @@ int LoopDungeonMain() {
         float projection = light.projection + PhotoAddProjection();
         projection = dc2::debug::DungeonStressProjection(projection);
 
-        mgSetRenderInfo(projection, 5.0f, 50000.0f);
+        mgSetFieldRenderInfo(projection, 5.0f, 50000.0f);
     }
 
     switch (mode = DngStatus.mode) {
