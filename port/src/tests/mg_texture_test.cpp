@@ -450,12 +450,6 @@ Quads Pack(const std::vector<uint8_t> &bytes) {
     return quads;
 }
 
-void PutLe(std::vector<uint8_t> &buf, size_t offset, uint64_t value, size_t bytes) {
-    for (size_t i = 0; i < bytes; i++) {
-        buf[offset + i] = static_cast<uint8_t>(value >> (8 * i));
-    }
-}
-
 std::vector<uint8_t> Ct32Pixels(uint32_t width, uint32_t height) {
     std::vector<uint8_t> out(static_cast<size_t>(width) * height * 4);
     for (uint32_t y = 0; y < height; y++) {
@@ -479,68 +473,10 @@ struct TimPicture {
     uint64_t                          tex1 = 0;
 };
 
-std::vector<uint8_t> BuildPicture(const TimPicture &picture) {
-    const bool   mipmapped = picture.levels.size() > 1;
-    const size_t header = mipmapped ? 0x60 : 0x30;
-    size_t       image_bytes = 0;
-    for (const std::vector<uint8_t> &level : picture.levels) {
-        image_bytes += level.size();
-    }
-
-    std::vector<uint8_t> out(header + image_bytes + picture.clut.size(), 0);
-    PutLe(out, 0x00, out.size(), 4);
-    PutLe(out, 0x04, picture.clut.size(), 4);
-    PutLe(out, 0x08, image_bytes, 4);
-    PutLe(out, 0x0C, header, 2);
-    out[0x11] = static_cast<uint8_t>(picture.levels.size());
-    out[0x12] = 3;
-    out[0x13] = picture.image_type;
-    PutLe(out, 0x14, picture.width, 2);
-    PutLe(out, 0x16, picture.height, 2);
-    PutLe(out, 0x20, picture.tex1, 8);
-
-    size_t at = header;
-    for (size_t i = 0; i < picture.levels.size(); i++) {
-        if (mipmapped) {
-            PutLe(out, 0x40 + 4 * i, picture.levels[i].size(), 4);
-        }
-        std::copy(picture.levels[i].begin(), picture.levels[i].end(), out.begin() + static_cast<std::ptrdiff_t>(at));
-        at += picture.levels[i].size();
-    }
-    std::ranges::copy(picture.clut, out.begin() + static_cast<std::ptrdiff_t>(at));
-    return out;
-}
-
-std::vector<uint8_t> Tim2File(const TimPicture &picture) {
-    const std::vector<uint8_t> body = BuildPicture(picture);
-    std::vector<uint8_t>       file(0x10, 0);
-    std::memcpy(file.data(), "TIM2", 4);
-    file[4] = 4;
-    PutLe(file, 6, 1, 2);
-    file.insert(file.end(), body.begin(), body.end());
-    return file;
-}
-
 struct NamedFile {
     std::string          name;
     std::vector<uint8_t> tim2;
 };
-
-std::vector<uint8_t> Im2Archive(const std::vector<NamedFile> &files) {
-    std::vector<uint8_t> out(0x10 + 0x30 * files.size(), 0);
-    std::memcpy(out.data(), "IM2", 4);
-    PutLe(out, 4, files.size(), 4);
-    for (size_t i = 0; i < files.size(); i++) {
-        const size_t entry = 0x10 + 0x30 * i;
-        std::memcpy(&out[entry], files[i].name.data(), files[i].name.size());
-        while (out.size() % 16 != 0) {
-            out.push_back(0);
-        }
-        PutLe(out, entry + 0x20, out.size(), 4);
-        out.insert(out.end(), files[i].tim2.begin(), files[i].tim2.end());
-    }
-    return out;
-}
 
 // The manager over a quadword buffer; Initialize releases its textures while the renderer is still up.
 class Harness {

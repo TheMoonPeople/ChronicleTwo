@@ -38,20 +38,6 @@ static char CurrentDir__2[256] = "";
  */
 static int DefaultFileDev = FILE_DEV_CDROM;
 
-/**
- *
- * Callback receiving failed hard-disk file operation results.
- *
- */
-static int (*error_cb)(int);
-
-/**
- *
- * Pack-file buffer cleared when initializing the disc file index.
- *
- */
-static u_int *packfile_buff;
-
 int GetMainFileDev() {
     return DefaultFileDev;
 }
@@ -71,7 +57,6 @@ int ChangeDefaultFile() {
 }
 
 void SetIoErrCallBack(int (*callback)(int)) {
-    error_cb = callback;
 }
 
 void SetCurrentDir(char *dir);
@@ -1175,7 +1160,7 @@ int LoadFileCacheBG(char *path) {
         return 0;
     }
     const std::string key = CacheKey(path);
-    if (CacheSlot *cached = CacheFind(key)) {
+    if (CacheFind(key) != nullptr) {
         return 1;
     }
     if (std::ranges::none_of(cache_slots, [](const auto &slot) { return slot.address == nullptr; })) {

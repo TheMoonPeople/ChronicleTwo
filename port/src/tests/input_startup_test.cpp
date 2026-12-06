@@ -99,7 +99,7 @@ TEST(InputStartup, RepeatedInitializationReleasesExactlyItsOwnControllerSubsyste
 }
 
 TEST(InputStartup, ShutdownRetiresScriptedControllerSnapshotsBeforeTheNextSession) {
-    const InputPadState scripted{.buttons = kInputCross, .left_x = 255, .right_y = 0, .connected = true};
+    const InputPadState scripted{.connected = true, .buttons = kInputCross, .left_x = 255, .right_y = 0};
     for (int pad = 0; pad < kInputPadCount; ++pad) {
         InputSetOverride(pad, &scripted);
         ASSERT_EQ(InputGetPad(pad).buttons, kInputCross);

@@ -82,12 +82,32 @@ endif()
 # Retail textures are converted offline; the native executable only loads PNG assets.
 set(KZ_PORT_BUILD_TIM2 OFF CACHE BOOL "Build legacy TIM2 decoding into the native runtime" FORCE)
 
-# All Clang diagnostics, except those about compatibility with C++ standards older than the one the port uses.
+# All Clang diagnostics, except those about compatibility with C++ standards older than the one the port uses, and
+# those that do not fit code that keeps retail's layouts, names, signatures and arithmetic.
 set(CT_WARNINGS -Weverything
     -Wno-c++98-compat -Wno-c++98-compat-pedantic
     -Wno-pre-c++14-compat -Wno-pre-c++14-compat-pedantic -Wno-pre-c++17-compat -Wno-pre-c++17-compat-pedantic
     -Wno-pre-c++20-compat -Wno-pre-c++20-compat-pedantic -Wno-pre-c++23-compat -Wno-pre-c++23-compat-pedantic
-    -Wno-pre-c++26-compat -Wno-pre-c++26-compat-pedantic)
+    -Wno-pre-c++26-compat -Wno-pre-c++26-compat-pedantic
+    # Retail structures keep their layout, anonymous members and non-virtual destructors.
+    -Wno-padded -Wno-padded-bitfield -Wno-ms-bitfield-padding -Wno-nested-anon-types -Wno-gnu-anonymous-struct
+    -Wno-non-virtual-dtor -Wno-delete-non-abstract-non-virtual-dtor -Wno-deprecated-copy-with-user-provided-copy
+    -Wno-deprecated-copy -Wno-deprecated-copy-with-dtor -Wno-overloaded-virtual -Wno-weak-vtables
+    # Retail names, char * string parameters, callback signatures and file-scope state.
+    -Wno-reserved-identifier -Wno-writable-strings -Wno-unused-parameter -Wno-missing-prototypes
+    -Wno-missing-variable-declarations -Wno-global-constructors -Wno-exit-time-destructors
+    # Retail arithmetic converts implicitly and compares floats exactly.
+    -Wno-sign-conversion -Wno-implicit-int-conversion -Wno-implicit-int-conversion-on-negation
+    -Wno-implicit-int-float-conversion -Wno-implicit-float-conversion -Wno-float-conversion -Wno-shorten-64-to-32
+    -Wno-double-promotion -Wno-float-equal
+    # Style that clang-format and clang-tidy cover, or that retail control flow does not follow.
+    -Wno-old-style-cast -Wno-cast-align -Wno-shadow-all -Wno-switch-default -Wno-switch-enum
+    -Wno-covered-switch-default -Wno-missing-field-initializers -Wno-missing-designated-field-initializers
+    -Wno-gnu-zero-variadic-macro-arguments -Wno-format-nonliteral -Wno-undefined-func-template -Wno-nrvo
+    # Hardening and annotation suggestions: the safe-buffers programming model, lifetime and negative capabilities.
+    -Wno-unsafe-buffer-usage -Wno-unsafe-buffer-usage-in-libc-call -Wno-unsafe-buffer-usage-in-container
+    -Wno-unsafe-buffer-usage-in-format-attr-call -Wno-unsafe-buffer-usage-in-unique-ptr-array-access
+    -Wno-lifetime-safety -Wno-lifetime-safety-suggestions -Wno-thread-safety-negative)
 
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     set(CT_WARNINGS -Wall -Wextra)

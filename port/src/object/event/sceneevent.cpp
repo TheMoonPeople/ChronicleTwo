@@ -134,7 +134,11 @@ int CScene::GetCameraPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
 }
 
 void CScene::RunEvent(int requested_event_no, CSceneEventData *data) {
-    if (event_run == 0 || (dc2::log::PrintGame("start event running!!\n"), event_no != 100)) {
+    if (event_run != 0) {
+        dc2::log::PrintGame("start event running!!\n");
+    }
+
+    if (event_run == 0 || event_no != 100) {
         event_no = requested_event_no;
 
         if (data != nullptr) {

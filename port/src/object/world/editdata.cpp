@@ -20,13 +20,6 @@
 #include "savedata.hpp"
 #include "scriptinterpreter.hpp"
 
-/**
- *
- * Runs a Georama analysis script using a caller's string allocation stack.
- *
- */
-static void LoadEditAnalyzeData(char *script, int size, mgCMemory *stack);
-
 static const int kEditConditionCount = 0x40;
 static const int kEditPartsCount = 300;
 static const int kEditGroupCount = 32;
@@ -41,37 +34,6 @@ static const int kAnalyzeEntryCount = 16;
  *
  */
 EditAnalyzeSrc AnalyzeSrc[kAnalyzeSrcCount];
-
-/**
- *
- * Analysis source receiving the current GEO_ANALYZE block.
- *
- */
-static EditAnalyzeSrc *eaAnaSrc;
-
-/**
- *
- * Request receiving the current ANALYZE block.
- *
- */
-static EditAnalyzeDataSrc *eaAnaData;
-
-/**
- *
- * String allocation stack for the current analysis script.
- *
- */
-static mgCMemory *eaStack;
-
-static int eaGEO_ANALYZE(dc2::script::TagArguments stack, int argc);
-static int eaCONDITION(dc2::script::TagArguments stack, int argc);
-static int eaANALYZE(dc2::script::TagArguments stack, int argc);
-static int eaCON_NO(dc2::script::TagArguments stack, int argc);
-static int eaON_PARTS(dc2::script::TagArguments stack, int argc);
-static int eaOFF_PARTS(dc2::script::TagArguments stack, int argc);
-static int eaPERCENT(dc2::script::TagArguments stack, int argc);
-static int eaEND_ANALYZE(dc2::script::TagArguments stack, int argc);
-static int eaEND_GEO_ANALYZE(dc2::script::TagArguments stack, int argc);
 
 void EditAnalyzeDataSrc::Init() {
     message = nullptr;
@@ -146,10 +108,6 @@ void CEditData::InitPlaceData() {
     for (i = 0; i < kEditPlaceFlagCount; i++) {
         grid[i] = 0;
     }
-}
-
-static inline int EditHouseIndex(CEditHouse *base, CEditHouse *target) {
-    return target - base;
 }
 
 /**
@@ -550,193 +508,6 @@ int CEditData::dbgGetContintionFlag(int area, int flag_no, std::string *name) {
 }
 
 void LoadEditAnalyzeData(int area_no, u_long128 *dest);
-
-/**
- *
- * Georama analysis tags and their record handlers.
- *
- */
-static SPI_TAG_PARAM tag[] = {
-    {"GEO_ANALYZE",     eaGEO_ANALYZE    },
-    {"CONDITION",       eaCONDITION      },
-    {"ANALYZE",         eaANALYZE        },
-    {"CON_NO",          eaCON_NO         },
-    {"ON_PARTS",        eaON_PARTS       },
-    {"OFF_PARTS",       eaOFF_PARTS      },
-    {"PERCENT",         eaPERCENT        },
-    {"END_ANALYZE",     eaEND_ANALYZE    },
-    {"END_GEO_ANALYZE", eaEND_GEO_ANALYZE},
-    {nullptr,           nullptr          },
-};
-
-static void LoadEditAnalyzeData(char *script, int size, mgCMemory *stack) {
-    eaStack = stack;
-    eaAnaSrc = nullptr;
-    CScriptInterpreter interpreter;
-    interpreter.SetTag(tag);
-    interpreter.SetScript(script, size);
-    interpreter.Run();
-}
-
-/**
- *
- * Starts an edit analysis source from a script.
- *
- */
-int eaGEO_ANALYZE(dc2::script::TagArguments stack, int) {
-    eaAnaSrc = nullptr;
-    int id = dc2::script::TagInteger(stack);
-
-    if (id < 0 || id >= kAnalyzeSrcCount) {
-        return 0;
-    }
-
-    eaAnaSrc = &AnalyzeSrc[id];
-    eaAnaSrc->Init();
-    eaAnaData = nullptr;
-    return 1;
-}
-
-/**
- *
- * Defines a named condition for the current edit analysis source.
- *
- */
-int eaCONDITION(dc2::script::TagArguments stack, int argc) {
-    int con_no = {};
-
-    if (eaAnaSrc == nullptr) {
-        return 0;
-    }
-
-    con_no = dc2::script::TagInteger(stack++);
-
-    if (con_no < 0 || con_no >= kEditConditionCount) {
-        return 0;
-    }
-
-    eaAnaSrc->condition[con_no] = mgCopyString(dc2::script::TagCString(stack++), eaStack);
-
-    if (argc >= 3) {
-        eaAnaSrc->geo_floor[con_no] = dc2::script::TagInteger(stack);
-    }
-
-    return 1;
-}
-
-/**
- *
- * Starts a message entry in the current edit analysis source.
- *
- */
-int eaANALYZE(dc2::script::TagArguments stack, int argc) {
-    int entry_no = {};
-
-    if (eaAnaSrc == nullptr) {
-        return 0;
-    }
-
-    entry_no = dc2::script::TagInteger(stack++);
-
-    if (entry_no < 0 || entry_no >= kAnalyzeEntryCount) {
-        return 0;
-    }
-
-    eaAnaData = &eaAnaSrc->data[entry_no];
-    eaAnaData->unk_10 = dc2::script::TagInteger(stack++);
-    eaAnaData->message = mgCopyString(dc2::script::TagCString(stack++), eaStack);
-    eaAnaData->con_no[0] = -1;
-
-    if (argc >= 4) {
-        eaAnaData->geo_floor = dc2::script::TagInteger(stack);
-    }
-
-    return 1;
-}
-
-/**
- *
- * Assigns condition numbers to the current edit analysis entry.
- *
- */
-int eaCON_NO(dc2::script::TagArguments stack, int count) {
-    if (eaAnaData == nullptr) {
-        return 0;
-    }
-
-    if (count >= 8) {
-        return 0;
-    }
-
-    for (int i = 0; i < count; i++) {
-        eaAnaData->con_no[i] = dc2::script::TagInteger(stack++);
-    }
-
-    eaAnaData->con_no[count] = -1;
-    return 1;
-}
-
-/**
- *
- * Sets the required present part name for an edit analysis entry.
- *
- */
-int eaON_PARTS(dc2::script::TagArguments stack, int) {
-    if (eaAnaData == nullptr) {
-        return 0;
-    }
-
-    eaAnaData->on_parts = mgCopyString(dc2::script::TagCString(stack), eaStack);
-    return 1;
-}
-
-/**
- *
- * Sets the required absent part name for an edit analysis entry.
- *
- */
-int eaOFF_PARTS(dc2::script::TagArguments stack, int) {
-    if (eaAnaData == nullptr) {
-        return 0;
-    }
-
-    eaAnaData->off_parts = mgCopyString(dc2::script::TagCString(stack), eaStack);
-    return 1;
-}
-
-/**
- *
- * Sets the percentage requirement of an edit analysis entry.
- *
- */
-int eaPERCENT(dc2::script::TagArguments stack, int) {
-    if (eaAnaData == nullptr) {
-        return 0;
-    }
-
-    eaAnaData->percent = dc2::script::TagInteger(stack);
-    return 1;
-}
-
-/**
- *
- * Ends the current edit analysis entry.
- *
- */
-int eaEND_ANALYZE(dc2::script::TagArguments, int) {
-    eaAnaData = nullptr;
-    return 1;
-}
-
-/**
- *
- * Ends the current edit analysis source.
- *
- */
-int eaEND_GEO_ANALYZE(dc2::script::TagArguments, int) {
-    eaAnaSrc = nullptr;
-    return 1;
-}
 
 int GetMaxPolyn(int map_no);
 

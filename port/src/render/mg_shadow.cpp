@@ -26,39 +26,6 @@
 #include "render/shadow_mesh.hpp"
 #include "vu1/sdw_geom.hpp"
 
-/**
- *
- * Writes the packet that loads the shadow projection matrix into VU1 memory, followed by the GS
- * packets the shadow microprogram sends, and returns its length in quadwords.
- *
- */
-static int SetShadowData(u_int *packet, float (*matrix)[4]) {
-    // DMA CNT of eight quadwords, then VIF UNPACK of the matrix and the two GIF packets.
-    packet[0] = 0x10000008;
-    packet[1] = 0;
-    packet[2] = 0;
-    packet[3] = 0x6C080028;
-    u_long128 *dst = (u_long128 *) (packet + 4);
-    std::memcpy(dst, matrix, sizeof(sceVu0FMATRIX));
-    packet[0x14] = 0x8001;
-    packet[0x15] = 0x102E8000;
-    packet[0x16] = 0xE;
-    packet[0x17] = 0;
-    packet[0x18] = 0x68;
-    packet[0x19] = 0x80;
-    packet[0x1A] = 0x42;
-    packet[0x1B] = 0;
-    packet[0x1C] = 0x8001;
-    packet[0x1D] = 0x102E8000;
-    packet[0x1E] = 0xE;
-    packet[0x1F] = 0;
-    packet[0x20] = 0x62;
-    packet[0x21] = 0x80;
-    packet[0x22] = 0x42;
-    packet[0x23] = 0;
-    return 9;
-}
-
 struct ShadowGifRegs {
     u_long reg_s0 : 4;
     u_long reg_s1 : 4;

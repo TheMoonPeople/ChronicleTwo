@@ -372,19 +372,6 @@ void memoryInit() {
     BuffReadData = MainBuffer->stAlloc64(260000);
 }
 
-/**
- *
- * Rounds a byte count up to a number of 16-byte allocation blocks.
- *
- */
-static inline unsigned int DngAlign16Size(unsigned int size) {
-    if (size & 15) {
-        return (size >> 4) + 1;
-    }
-
-    return size >> 4;
-}
-
 void InitDungeonMain(INIT_LOOP_ARG arg) {
     SetCurrentDir(nullptr);
     memoryInit();
@@ -605,7 +592,6 @@ void InitDungeonMain(INIT_LOOP_ARG arg) {
     NowLoadingBarStep();
     if (!PortLoadDungeonArticleModels()) {
         std::exit(1);
-        return;
     }
 
     ActionScriptEnv.item_chara = ItemBaseData;

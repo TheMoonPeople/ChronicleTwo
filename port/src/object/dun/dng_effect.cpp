@@ -1224,7 +1224,7 @@ int CPalletAnime::CreatPallet(float *out, float *base) {
 void CPalletAnime::Step() {
     s16 repeat_left = {};
 
-    if ((duration > 0) && (elapsed += 1, ((elapsed < duration) == 0))) {
+    if (duration > 0 && ++elapsed >= duration) {
         repeat_left = repeats;
 
         if (repeat_left == -1) {

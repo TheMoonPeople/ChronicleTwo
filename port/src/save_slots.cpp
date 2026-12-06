@@ -1,6 +1,5 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
 #define RECT WindowsRect
 #include <windows.h>
 #undef RECT

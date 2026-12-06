@@ -38,20 +38,6 @@
 
 /**
  *
- * Enables loading sound banks.
- *
- */
-static int EnableSndMngr = 1;
-
-/**
- *
- * Semaphore that serializes sound driver calls.
- *
- */
-static int snd_sema_id = -1;
-
-/**
- *
  * Master volume scale for each sound core.
  *
  */
@@ -87,13 +73,6 @@ static int ReverbDepthe[2];
 
 /**
  *
- * Indicates that the sound driver has been initialized.
- *
- */
-static int init_snd;
-
-/**
- *
  * Target master volume of each core fade.
  *
  */
@@ -126,13 +105,6 @@ sndPortInfo PortInfo[SND_PORT_NUM];
  *
  */
 static sndCSeSeq SeSequencer[32];
-
-/**
- *
- * Playback volume scale for each game sound port.
- *
- */
-static float PortVolf[SND_PORT_NUM];
 
 /**
  *

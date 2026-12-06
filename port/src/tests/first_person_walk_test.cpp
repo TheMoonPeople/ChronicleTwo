@@ -270,7 +270,6 @@ TEST(FirstPersonWalk, TownGatesSpecialOwnersAndKeepsPadLook) {
     RestoreFirstPersonState restore;
     auto                   &scene = *GetMainScene();
     auto                    chara_owner = std::make_shared<CCharacter2>();
-    auto                   &chara = *chara_owner;
     CCameraControl          camera;
     camera.ControlOff();
     camera.FollowOff();

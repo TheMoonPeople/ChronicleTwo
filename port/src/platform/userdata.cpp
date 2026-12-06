@@ -248,13 +248,6 @@ static CGameDataUsed *FishGamePreEquip;
 
 /**
  *
- * Caches the scene time used for battle parameters.
- *
- */
-static float BattleParamater_Time;
-
-/**
- *
  * Caches the time band used for battle parameters.
  *
  */
@@ -4558,7 +4551,6 @@ void CBattleCharaInfo::SetChrNo(int new_chara_no) {
     }
 
     poison_count = 0;
-    BattleParamater_Time = 0;
     BattleParamater_TimeBand = 0;
     RefreshParamater();
 }
@@ -4764,7 +4756,6 @@ void CBattleCharaInfo::RefreshParamater() {
 
     if (scene != nullptr) {
         float time = scene->time;
-        BattleParamater_Time = time;
         BattleParamater_TimeBand = GetTimeBand(time);
     }
 }

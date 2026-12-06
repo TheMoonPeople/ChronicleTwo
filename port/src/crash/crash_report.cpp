@@ -56,10 +56,7 @@ using crash_detail::Text;
 constexpr std::string_view SourceRoot() {
     constexpr std::string_view file = __FILE__;
     constexpr std::string_view tail = "port/src/crash/crash_report.cpp";
-    if (file.size() < tail.size()) {
-        return {};
-    }
-    return file.substr(0, file.size() - tail.size());
+    return file.substr(0, file.size() - std::min(file.size(), tail.size()));
 }
 
 /**

@@ -291,13 +291,6 @@ static signed char pict_seiton_case;
 
 /**
  *
- * Arena that stores the scoop name strings.
- *
- */
-static mgCMemory *scoop_str_stack;
-
-/**
- *
  * Arena that stores photo name definitions.
  *
  */
@@ -474,13 +467,6 @@ static short debug_invent_select;
  *
  */
 static u_long128 pic_name_text_buff_1660[0x248];
-
-/**
- *
- * Scratch string used while resolving a scoop name.
- *
- */
-static char temp_1728[0x21];
 
 /**
  *
@@ -2912,6 +2898,7 @@ int CMenuInvent::IsCreateObject(int mode, int keys) {
                         this->create_load_state = INVENT_CREATE_LOAD_SOUND_MSG;
                         break;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     this->ExeScript("\x94\xad\x96\xbe\x82\xe2\x82\xdf");
                     this->mode = MENU_ASK_MODE_NONE;
@@ -3643,6 +3630,7 @@ int CMenuInvent::IsMakeObject(int keys, int button) {
 
                         break;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     mode = MENU_ASK_MODE_NONE;
                     ExeScript("\x8d\xec\x90\xac\x83\x7b\x81\x5b\x83\x68OFF");
@@ -4380,6 +4368,7 @@ int CMenuInvent::IsAskExtend(int keys, int button) {
                             step = 1;
                             break;
                         }
+                        [[fallthrough]];
                     case MENU_PUSH_BUTTON_CANCEL:
                         IsAskEnd(SYSTEM_SE_CANCEL, command_form);
                         yesno_form->draw_flag = false;
@@ -4423,6 +4412,7 @@ int CMenuInvent::IsAskExtend(int keys, int button) {
                             yesno_form->draw_flag = false;
                             break;
                         }
+                        [[fallthrough]];
                     case MENU_PUSH_BUTTON_CANCEL:
                         IsAskEnd(SYSTEM_SE_CANCEL, command_form);
                         yesno_form->draw_flag = false;
@@ -4458,6 +4448,7 @@ int CMenuInvent::IsAskExtend(int keys, int button) {
                             step = 1;
                             break;
                         }
+                        [[fallthrough]];
                     case MENU_PUSH_BUTTON_CANCEL:
                         IsAskEnd(SYSTEM_SE_CANCEL, command_form);
                         yesno_form->draw_flag = false;
@@ -4497,6 +4488,7 @@ int CMenuInvent::IsAskExtend(int keys, int button) {
 
                                 break;
                             }
+                            [[fallthrough]];
                         case MENU_PUSH_BUTTON_CANCEL:
                             IsAskEnd(SYSTEM_SE_CANCEL, command_form);
                             yesno_form->draw_flag = false;
@@ -4546,6 +4538,7 @@ void CMenuInvent::PhotoNetaEnter(int index, int button) {
                         step = INVENT_NETA_ENTER_EFFECT;
                         break;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     cancel = true;
                     break;
@@ -4601,6 +4594,7 @@ void CMenuInvent::PhotoNetaEnter(int index, int button) {
                         step = INVENT_NETA_ENTER_DELETED;
                         break;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     cancel = true;
                     break;
@@ -4921,6 +4915,7 @@ void CMenuInvent::IsAccessAlbum() {
                             ExeScript("SAVE_BEGIN");
                             break;
                         }
+                        [[fallthrough]];
                     case MENU_PUSH_BUTTON_CANCEL:
                         step = INVENT_ALBUM_STEP_ASK_LEAVE;
                         ExeScript("IS_SAVE2");
@@ -5013,6 +5008,7 @@ void CMenuInvent::IsAccessAlbum() {
                             step = INVENT_ALBUM_STEP_MAKE_DIR_SEARCH;
                             break;
                         }
+                        [[fallthrough]];
                     case MENU_PUSH_BUTTON_CANCEL:
                         cancel = true;
                         break;
@@ -5965,7 +5961,6 @@ int MenuInventInit(mgCMemory *memory, int *tex_block, int arg) {
     if (memory == nullptr || !MenuInventStack.stShareStack(*memory)) {
         return 0;
     }
-    u8        *pack = memory->stGetBuffer();
     mgCMemory *stack = &MenuInventStack;
     debug_invent_successflag = false;
     InventAlbumPtr = nullptr;

@@ -79,18 +79,6 @@ struct SpriteGifTagBuf {
     u_int registers_hi; /**< Last eight GS register descriptors. */
 };
 
-/**
- *
- * GIF tag of the GS register writes that draw an mgCSprite, in A+D mode, whose loop count CreatePacket sets.
- *
- */
-static SpriteGifTagBuf sprite_giftag __attribute__((aligned(16))) = {
-    MG_GIFTAG_EOP,
-    1 << MG_GIFTAG_NREG_SHIFT,
-    SCE_GIF_PACKED_AD,
-    0,
-};
-
 void mgCSprite::Initialize() {
     unk_00 = 0;
     draw_env = nullptr;

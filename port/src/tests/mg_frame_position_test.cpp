@@ -34,35 +34,45 @@ TEST(MgFramePositionDeathTest, WorldPositionAcceptsEightByteAlignedOutput) {
 #include <sys/mman.h>
 #include <unistd.h>
 #endif
-TEST(MgFramePositionDeathTest, PositionSetterOnlyReadsThreeCoordinates) {
-    EXPECT_EXIT(([] {
+namespace {
+
+// Places three coordinates against a guard page, so reading a fourth faults.
+[[noreturn]] void SetPositionBesideGuardPage() {
 #ifdef _WIN32
-                    SYSTEM_INFO info;
-                    GetSystemInfo(&info);
-                    const auto size = info.dwPageSize;
-                    auto      *pages = static_cast<char *>(VirtualAlloc(nullptr, size * 2, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-                    if (!pages)
-                        std::exit(2);
-                    DWORD old;
-                    if (!VirtualProtect(pages + size, size, PAGE_NOACCESS, &old))
-                        std::exit(3);
+    SYSTEM_INFO info;
+    GetSystemInfo(&info);
+    const auto size = info.dwPageSize;
+    auto      *pages = static_cast<char *>(VirtualAlloc(nullptr, size * 2, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+    if (!pages) {
+        std::exit(2);
+    }
+    DWORD old;
+    if (!VirtualProtect(pages + size, size, PAGE_NOACCESS, &old)) {
+        std::exit(3);
+    }
 #else
-                    const auto size = static_cast<size_t>(sysconf(_SC_PAGESIZE));
-                    auto      *pages = static_cast<char *>(mmap(nullptr, size * 2, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
-                    if (pages == MAP_FAILED || mprotect(pages + size, size, PROT_NONE))
-                        std::exit(2);
+    const auto size = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    auto      *pages = static_cast<char *>(mmap(nullptr, size * 2, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+    if (pages == MAP_FAILED || mprotect(pages + size, size, PROT_NONE)) {
+        std::exit(2);
+    }
 #endif
-                    float *xyz = reinterpret_cast<float *>(pages + size) - 3;
-                    xyz[0] = 3;
-                    xyz[1] = 4;
-                    xyz[2] = 12;
-                    mgCFrame frame;
-                    frame.SetPosition(xyz);
-                    float output[4]{};
-                    frame.GetPosition(output);
-                    if (output[0] != 3 || output[1] != 4 || output[2] != 12 || output[3] != 1)
-                        std::exit(4);
-                    std::exit(0);
-                }()),
-                testing::ExitedWithCode(0), "");
+    float *xyz = reinterpret_cast<float *>(pages + size) - 3;
+    xyz[0] = 3;
+    xyz[1] = 4;
+    xyz[2] = 12;
+    mgCFrame frame;
+    frame.SetPosition(xyz);
+    float output[4]{};
+    frame.GetPosition(output);
+    if (output[0] != 3 || output[1] != 4 || output[2] != 12 || output[3] != 1) {
+        std::exit(4);
+    }
+    std::exit(0);
+}
+
+} // namespace
+
+TEST(MgFramePositionDeathTest, PositionSetterOnlyReadsThreeCoordinates) {
+    EXPECT_EXIT(SetPositionBesideGuardPage(), testing::ExitedWithCode(0), "");
 }

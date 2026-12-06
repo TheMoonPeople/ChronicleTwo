@@ -1461,7 +1461,7 @@ TEST_F(SaveSlotTest, ConcurrentDistinctFileWritesPreserveEveryPayloadAndUnrelate
     const auto sentinel = directory / "unrelated.tmp";
     WriteText(sentinel, "preserve unrelated file");
     std::vector<FilesResult>  results(writer_count * writes_per_thread, FilesResult::kFailed);
-    std::barrier              start{static_cast<std::ptrdiff_t>(writer_count)};
+    std::barrier<>            start{static_cast<std::ptrdiff_t>(writer_count)};
     std::vector<std::jthread> writers;
     writers.reserve(writer_count);
     for (std::size_t writer = 0; writer < writer_count; ++writer) {

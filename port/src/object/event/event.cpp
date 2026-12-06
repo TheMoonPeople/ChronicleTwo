@@ -314,7 +314,6 @@ int EventLoop() {
     int        request = {};
     int        index = {};
     mgCMemory *buffer = {};
-    char      *program = {};
     int        file_size = {};
 
     switch (EdEventInfo.skip_state) {
@@ -417,7 +416,6 @@ int EventLoop() {
                 break;
             }
             const auto destination = available.first(available.size() - sizeof(u_long128));
-            program = reinterpret_cast<char *>(destination.data());
 
             if (LoadFile2(file_path.data(), destination, &file_size, 0)) {
                 buffer->Alloc(((unsigned int) file_size & 0xF) ? ((unsigned int) file_size >> 4) + 1 : (unsigned int) file_size >> 4);

@@ -275,7 +275,6 @@ TEST(TownEyeCamera, PhotoEntryAndExitCutAroundRecurringUpdates) {
     CScene         scene;
     CMap           map;
     auto           chara_owner = std::make_shared<CCharacter2>();
-    auto          &chara = *chara_owner;
     CCameraControl camera;
     CPadControl    pad{};
     scene.AssignChara(0, dc2::scene::CharacterResource::FromOwned(chara_owner), "player");

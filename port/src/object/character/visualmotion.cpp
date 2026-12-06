@@ -347,9 +347,6 @@ u_long128 *SetData7(int count, int type, int **index, u_long128 *packet, u_long1
     return weight_out;
 }
 
-static u_long128 *(*set_data_func[8])(int, int, int **, u_long128 *, u_long128 *, u_long128 *, u_long128 *, u_long128 *, mgVertexWeight *) = {
-    SetData0, SetData1, SetData2, SetData3, SetData4, SetData5, SetData6, SetData7};
-
 int mgCVisualMotionMDT::CreateRenderInfoPacket(u_int         *packet, float (*matrix)[4],
                                                mgRENDER_INFO *render_info) {
     render_info->motion = 1;

@@ -287,13 +287,6 @@ static float use_item_enable_alpha_angle;
 
 /**
  *
- * Holds the current enabled-item opacity.
- *
- */
-static int use_item_enable_alpha;
-
-/**
- *
  * Holds horizontal offsets for the spectrum icon raster effect.
  *
  */
@@ -362,13 +355,6 @@ static float menu_cursor_rotation_angle;
  *
  */
 static menu_cursor_pos at_3428;
-
-/**
- *
- * Supplies the initial origin copied into a random menu line draw.
- *
- */
-static menu_line_origin at_3527;
 
 /**
  *
@@ -519,13 +505,6 @@ static mgCTexture *MenuVerticalLineTex;
 
 /**
  *
- * Sets the upper limit of the weapon build-up line effect.
- *
- */
-static float MenuVerticalLineUpLimmit;
-
-/**
- *
  * Holds the weapon build-up line effect particles.
  *
  */
@@ -600,13 +579,6 @@ static signed char l_levelup_generate_counter[32];
  *
  */
 static short fish_boiled_runflag;
-
-/**
- *
- * Tracks the boiled-fish icon effect duration.
- *
- */
-static short fish_boiled_count;
 
 /**
  *
@@ -1512,8 +1484,6 @@ void EnableUseItemAlphaStep() {
     if (use_item_enable_alpha_angle >= PI) {
         use_item_enable_alpha_angle -= TWO_PI;
     }
-
-    use_item_enable_alpha = static_cast<int>(48.0f + 32.0f * sinf(use_item_enable_alpha_angle));
 }
 
 void InitSpectolRasterTable(mgCMemory *memory) {
@@ -2857,7 +2827,7 @@ void CMenuPosDataForm::SetPartRGBA(char *name, int r, int g, int b, int a) {
 }
 
 void CMenuPosDataForm::GetPutPosXY(char *part_name, int &out_x, int &out_y) {
-    float pos[2] = {out_x, out_y};
+    float pos[2] = {static_cast<float>(out_x), static_cast<float>(out_y)};
     GetPutPosXY(part_name, pos[0], pos[1]);
     out_x = pos[0];
     out_y = pos[1];
@@ -3278,7 +3248,6 @@ void MenuItemBrdFrameDraw(int x, int y, int &tex_block, int a, int r, int g, int
         prim->Color(0, 0, 0, shadow_alpha = static_cast<int>(2.0f * a / 3.0f));
         PrimQuad(prim, mgRect<float>(put_x, put_y, 40.0f, 32.0f), *parts[frmtbl0_2922[part++]]);
         put_x += 40.0f;
-        int put_top = {};
 
         for (j = 0; j < 5; j++) {
             edge = static_cast<int>(put_x);
@@ -5235,12 +5204,12 @@ void Func_MenuItemIconSetEffectOne(MENUFORMPARTS_TYPE *part) {
         return;
     }
 
-    short first[10] = {GetRandI(20), 160, 16, 20, 0, 120};
+    short first[10] = {static_cast<short>(GetRandI(20)), 160, 16, 20, 0, 120};
     SetPartEffectInfoRandFunc(part->effect, first, 8);
     part->effect[0].type = MENU_PARTS_EFFECT_ICON_COUNTER;
     part->effect[0].active = true;
     part->effect[0].repeat = true;
-    short second[10] = {GetRandI(30), 160, 16, 20, 0, 120};
+    short second[10] = {static_cast<short>(GetRandI(30)), 160, 16, 20, 0, 120};
     SetPartEffectInfoRandFunc(&part->effect[1], second, 8);
     part->effect[1].type = MENU_PARTS_EFFECT_ICON_COUNTER;
     part->effect[1].active = true;
@@ -5348,10 +5317,12 @@ static void MenuFrameImageDraw(mgCDrawPrim *prim, mgCTexture *tex, mgRect<float>
         prim->Bilinear(1);
         prim->Begin(prim_type);
         prim->Texture(tex);
-        u8 top_left[4] = {gray, gray, gray, alpha};
-        u8 top_right[4] = {gray, gray, gray, alpha};
-        u8 bottom_left[4] = {gray, gray, gray, alpha};
-        u8 bottom_right[4] = {gray, gray, gray, alpha};
+        const auto shade = static_cast<u8>(gray);
+        const auto opacity = static_cast<u8>(alpha);
+        u8         top_left[4] = {shade, shade, shade, opacity};
+        u8         top_right[4] = {shade, shade, shade, opacity};
+        u8         bottom_left[4] = {shade, shade, shade, opacity};
+        u8         bottom_right[4] = {shade, shade, shade, opacity};
 
         if (dtype == MENUFORMPARTS_DTYPE_BG || dtype == MENUFORMPARTS_DTYPE_BETA) {
             prim->Color(gray, gray, gray, alpha);
@@ -6137,7 +6108,6 @@ void InitInitBuildUpInfoEffectPos() {
 
 void InitBuildUpInfoEffect(mgCMemory *memory, mgCTexture *texture, int num, float up_limit) {
     MenuVerticalLineTex = texture;
-    MenuVerticalLineUpLimmit = up_limit;
     MenuVerticalLine = nullptr;
     MenuVerticalLineNum = 0;
     MenuVerticalLineChara = nullptr;
@@ -6223,8 +6193,6 @@ void InitFishBoiledEffect(int *position, mgCTexture *texture) {
 
         fish_boiled_runflag = true;
     }
-
-    fish_boiled_count = 0;
 }
 
 int StepFishBoiledEffect() {

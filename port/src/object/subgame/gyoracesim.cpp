@@ -276,10 +276,8 @@ void LaneBattleStep(RACE_FISH_PARAM *fish, int count) {
     int              i = {};
     int              lane_count[GR_FISH_MAX];
     int              fish_ahead = {};
-    int              turn = {};
     int              side = {};
     RACE_FISH_PARAM *current = {};
-    int              k = {};
     int              lane = {};
     int              j = {};
     int              chance = {};

@@ -83,167 +83,6 @@ static int draw_performance_meter;
 
 /**
  *
- * Non-zero while the vertical-sync callback runs.
- *
- */
-static int call_back_active;
-
-/**
- *
- * Vertical-sync count since graphics initialization.
- *
- */
-static int vcount;
-
-/**
- *
- * Ready-queue priority rotated while waiting for vertical sync.
- *
- */
-static int rot_priority = -1;
-
-/**
- *
- * Word buffers used by the two VIF1 packet cursors.
- *
- */
-static u_int *packetbuf[2];
-
-/**
- *
- * Packet cursors alternated between frames.
- *
- */
-static sceVif1Packet vifpacket[2];
-
-/**
- *
- * Capacity of each VIF1 packet buffer.
- *
- */
-static int packet_size;
-
-/**
- *
- * Index of the packet and data buffers used by the current frame.
- *
- */
-static int mgDataID;
-
-/**
- *
- * Index of the display environment used by the current frame.
- *
- */
-static int mgDBuffID;
-
-/**
- *
- * Root-counter value sampled when frame drawing begins.
- *
- */
-static int h_count;
-
-/**
- *
- * Non-zero when lighting changes require the render state to be flushed.
- *
- */
-static int mgChangeLight;
-
-/**
- *
- * Development-console handle, or -1 while it is closed.
- *
- */
-static int font_cons = -1;
-
-/**
- *
- * Non-zero when the development console should be drawn at frame end.
- *
- */
-static int font_draw_flag;
-
-/**
- *
- * Non-zero when the frame exceeds its requested vertical-sync interval.
- *
- */
-static int over_vsync;
-
-/**
- *
- * Requests a frame capture at the next frame end.
- *
- */
-static int capture_on;
-
-/**
- *
- * Frame-capture cadence counter used at the fastest frame rate.
- *
- */
-static int cap_ture_cnt;
-
-/**
- *
- * Packed GS dither matrix presets.
- *
- */
-static sceGsDimx mgDIMX[1];
-
-/**
- *
- * TIMER0 count register sampled for frame timing.
- *
- */
-static const u_int timer0_count = 0x10000000;
-/**
- *
- * TIMER0 mode register controlling the frame timer clock and counter enable.
- *
- */
-static const u_int timer0_mode = 0x10000010;
-/**
- *
- * GS status register sampled for the displayed interlace field.
- *
- */
-static const u_int gs_csr = 0x12001000;
-/**
- *
- * GS PMODE register selecting and blending the display read circuits.
- *
- */
-static const u_int gs_pmode = 0x12000000;
-/**
- *
- * GS DISPFB1 register addressing the frame buffer of read circuit 1.
- *
- */
-static const u_int gs_dispfb1 = 0x12000070;
-/**
- *
- * GS DISPLAY1 register positioning the display area of read circuit 1.
- *
- */
-static const u_int gs_display1 = 0x12000080;
-/**
- *
- * GS DISPFB2 register addressing the frame buffer of read circuit 2.
- *
- */
-static const u_int gs_dispfb2 = 0x12000090;
-/**
- *
- * GS DISPLAY2 register positioning the display area of read circuit 2.
- *
- */
-static const u_int gs_display2 = 0x120000A0;
-
-/**
- *
  * DMA channel identifiers used by the graphics library.
  *
  */
@@ -251,15 +90,6 @@ enum mgDMA_CHANNEL {
     MG_DMA_CHANNEL_VIF1 = 1,     /**< VIF1 DMA channel for drawing and microprogram uploads. */
     MG_DMA_CHANNEL_GIF = 2,      /**< GIF DMA channel for GS transfers. */
     MG_DMA_CHANNEL_FROM_SPR = 8, /**< DMA channel transferring data from scratchpad memory. */
-};
-
-/**
- *
- * Dither presets converted to signed three-bit GS coefficients.
- *
- */
-static signed char dimx_281[1][16] = {
-    {10, 4, 6, 8, 12, 0, 2, 14, 7, 9, 11, 5, 3, 15, 13, 1}
 };
 
 void mgPerformanceMeter(int enable) {
@@ -281,43 +111,6 @@ int mgGetPerformanceMeterFlag() {
 void WaitVSync(int start, int frames);
 
 int mgGetVSyncCount();
-
-/**
- *
- * Returns the normalized screen mode and its dimensions and centered bounds.
- *
- * @mangled GetScreenSize__FiPiPiPiPiPiPi
- * @address 0x141990
- * @size 0xC0
- */
-static int GetScreenSize(int mode, int *width, int *height, int *left, int *top, int *right, int *bottom) {
-    switch (mode) {
-        case MG_SCREEN_MODE_640X448:
-            *width = 640;
-            *height = 448;
-            break;
-        case MG_SCREEN_MODE_512X480:
-            *width = 512;
-            *height = 480;
-            break;
-        case MG_SCREEN_MODE_512X416:
-            *width = 512;
-            *height = 416;
-            break;
-        case MG_SCREEN_MODE_512X448:
-        default:
-            mode = MG_SCREEN_MODE_512X448;
-            *width = 512;
-            *height = 448;
-            break;
-    }
-
-    *left = -(*width >> 1);
-    *top = -(*height >> 1);
-    *right = *width + *left;
-    *bottom = *height + *top;
-    return mode;
-}
 
 void mgInit(int screen_mode, int video_mode);
 
@@ -456,21 +249,17 @@ void mgSetBackGround(float red, float green, float blue, float alpha) {
 
 void mgInitLighting() {
     mgRenderInfo.InitLighting();
-    mgChangeLight = true;
 }
 
 void mgInitActiveLighting() {
     mgRenderInfo.InitActiveLighting();
-    mgChangeLight = true;
 }
 
 int mgActiveLighting(int slot, int copy_from_previous) {
-    mgChangeLight = true;
     return mgRenderInfo.ActiveLighting(slot, copy_from_previous);
 }
 
 void mgSetLight(float (*directions)[4], float (*colors)[4]) {
-    mgChangeLight = true;
     mgRenderInfo.SetLight(directions, colors);
 }
 
@@ -479,12 +268,10 @@ void mgGetLight(float (*directions)[4], float (*colors)[4]) {
 }
 
 void mgSetLight(int index, float *direction, float *color) {
-    mgChangeLight = true;
     mgRenderInfo.SetLight(index, direction, color);
 }
 
 void mgSetAmbient(float *color) {
-    mgChangeLight = true;
     mgRenderInfo.SetAmbient(color);
 }
 
@@ -493,12 +280,10 @@ void mgGetAmbient(float *ambient) {
 }
 
 void mgSetPlight(int index, float *position, float *color, float attenuation, float range) {
-    mgChangeLight = true;
     mgRenderInfo.SetPlight(index, position, color, attenuation, range);
 }
 
 void mgSetPlight(int index, mgPOINT_LIGHT *light) {
-    mgChangeLight = true;
     mgRenderInfo.SetPlight(index, light);
 }
 
@@ -509,7 +294,6 @@ void mgGetPlight(int index, mgPOINT_LIGHT *out) {
 void mgResetPlight() {
     int index = {};
 
-    mgChangeLight = true;
     index = 0;
 
     do {

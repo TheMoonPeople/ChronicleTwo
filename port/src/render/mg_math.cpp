@@ -47,7 +47,6 @@ float mgDistPlanePoint(float *normal, float *on_plane, float *point) {
 float mgDistLinePoint(float *point, float *start, float *end, float *nearest) {
     float to_start[4];
     float to_end[4];
-    float offset[4];
     float foot[4];
     float along[4];
     float line_length = {};

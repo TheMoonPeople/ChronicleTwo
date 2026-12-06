@@ -382,19 +382,6 @@ static int sound_entries_remaining = 0;
  */
 static std::array<mgCreateVisualType, 64> metadata_visual_types{};
 
-/**
- *
- * Rounds a byte count up to a number of 16-byte allocation blocks.
- *
- */
-static inline u32 DynAnimeAlign16Blocks(u32 n) {
-    if (n & 0xF) {
-        return (n >> 4) + 1;
-    }
-
-    return n >> 4;
-}
-
 static int _V2(dc2::script::TagArguments stack, int argc);
 static int _NAME(dc2::script::TagArguments stack, int argc);
 static int _BODY_SIZE(dc2::script::TagArguments stack, int argc);
@@ -611,7 +598,6 @@ int CCharacter2::DrawDirect() {
     float         view_pos[4];
     float         step_alpha = {};
     COutLineDraw *line = {};
-    CCharaLOD    *lod_entry = {};
     mgCFrame     *lod_frame = {};
     float         alpha = {};
     float         camera_dist = {};
@@ -972,8 +958,6 @@ void CCharacter2::SePlay() {
 
     if (sound_info.se_positional == CHARA_SE_POSITIONAL_HEAD) {
         GetEntryObjectPos(0, pos);
-        float far_dist = 1200.0f;
-        float near_dist = 160.0f;
         sndGetVolPan(&sound_info.se_volume, &sound_info.se_pan, pos, 160.0f, 1200.0f);
     }
 

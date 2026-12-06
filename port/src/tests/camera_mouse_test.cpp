@@ -144,7 +144,7 @@ public:
     void Turn(CCameraControl &camera, bool mouse) {
         scene.AssignCamera(0, &camera, const_cast<char *>("MainCam"));
         pad.analog[PAD_ANALOG_RIGHT_X_2].value = mouse ? 0.0f : 1.0f;
-        InputSetScriptedDevices({.mouse_dx = mouse ? 29 : 0});
+        InputSetScriptedDevices({.mouse_dx = mouse ? 29.0f : 0.0f});
         InputLatchPad(0);
         float rotation[4]{};
         camera.MoveCamera(&pad, rotation, nullptr, 0);

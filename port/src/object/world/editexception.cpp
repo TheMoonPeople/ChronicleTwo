@@ -24,41 +24,6 @@
 #include "sound.hpp"
 
 /**
- * Character reacting to the camera.
- */
-static int rea_chara_id;
-
-/**
- * Frames remaining in the current thunder flash.
- */
-static int thunder_count;
-
-/**
- * Thunder-start state cleared when S51 lightning is initialized.
- */
-static int start_thunder;
-
-/**
- * Frames until the next thunder flash.
- */
-static int next_thunder_cnt;
-
-/**
- * Frames remaining in the current thunder fade.
- */
-static int fade_cnt;
-
-/**
- * Whether thunder sound has been scheduled.
- */
-static int sound_flag;
-
-/**
- * Delay before the thunder sound.
- */
-static int sound_cnt;
-
-/**
  * Whether fire-powder rendering is enabled.
  */
 static int FirePowderFlag;
@@ -257,7 +222,6 @@ void EditExceptionStep(int map_no, CScene *scene) {
 }
 
 void InitNpcCameraReaction() {
-    rea_chara_id = -1;
 }
 
 void InitS51Thunder();

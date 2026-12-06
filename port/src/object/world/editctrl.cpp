@@ -92,18 +92,6 @@ int CharaMotionModeCnt;
 int CharaFallFlag;
 /**
  *
- * Whether a target heading is set.
- *
- */
-static int CharaAngleTargetFlag;
-/**
- *
- * Heading the character turns towards while CharaAngleTargetFlag is set.
- *
- */
-static int CharaAngleTarget;
-/**
- *
  * What the scene's fixed camera search gave this frame: zero for none, otherwise the kind of fixed camera found.
  *
  */
@@ -134,18 +122,6 @@ EditViewMode ViewMode;
 int InitEyeViewFlag;
 /**
  *
- * Photo shutter frame counter.
- *
- */
-static int ShutterCnt;
-/**
- *
- * Cleared when edit-mode control starts and not read otherwise.
- *
- */
-static int move_chara;
-/**
- *
  * First-person camera yaw.
  *
  */
@@ -156,12 +132,6 @@ float viewAngleH;
  *
  */
 float viewAngleV;
-/**
- *
- * First-person projection adjustment.
- *
- */
-static float AddProj;
 /**
  *
  * Camera used during ladder climbing.
@@ -301,12 +271,7 @@ void EditControlInit(CScene *scene) {
     InitEyeViewFlag = false;
     viewAngleH = 0;
     viewAngleV = 0;
-    AddProj = 0;
-    ShutterCnt = 0;
-    move_chara = 0;
     scene->ResetStatus(SCENE_DATA_CHARA, scene->player_chara, SCENE_CHARA_HIDE);
-    CharaAngleTarget = 0;
-    CharaAngleTargetFlag = 0;
     FixCameraFlag = 0;
     InitTakePhoto();
     EditControlStatusInit(scene);
@@ -1200,8 +1165,6 @@ static void InitEyeCamera(CCharacter2 *chara, CCameraControl *camera) {
     chara->GetRotation(rotation);
     InitEyeViewFlag = true;
     viewAngleV = 0;
-    AddProj = 0;
-    ShutterCnt = 0;
     viewAngleH = rotation[1];
     camera->GetPos(OldCameraPos);
 }
@@ -1215,7 +1178,6 @@ void ResetViewMode(CScene *scene);
  */
 static void EyeCamera(mgCCamera *camera, CCharacter2 *chara, int use_right_stick) {
     SV_CONFIG_OPTION *options = {};
-    float             angle = {};
     float             turn_speed =
         0.04f;
     float stick_x = {};
@@ -1394,6 +1356,7 @@ static void LadderControl(CScene *scene, CPadControl *pad) {
                 LadderCamera->SetPos(LdrCamPos);
             }
             // The first frame also approaches the ladder.
+            [[fallthrough]];
         case EDIT_LADDER_STEP_APPROACH:
             mgVectorInterpolate(position, position, StdPos, 1.0f, 0);
             rotation[1] = mgAngleInterpolate(rotation[1], LdrRot, 0.1f, 0);

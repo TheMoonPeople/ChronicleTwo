@@ -22,10 +22,6 @@ int dc2::script::InvokeTagFunction(TagFunction function, TagArguments arguments,
     }
 }
 
-static int  SkipSpace(input_str &in);
-static u8   CheckChar(char c);
-static void PreProcess(input_str &in);
-
 int input_str::GetLine(char *line, int line_size, char *terminator) {
     char crlf[] = "\r\n";
     int  count = {};
@@ -127,98 +123,6 @@ void CScriptInterpreter::SetTag(std::span<const SPI_TAG_PARAM> tags) {
             tail = &(*tail)->next;
         }
         *tail = &entry;
-    }
-}
-
-/**
- *
- * Moves a reader past spaces, tabs and line breaks;
- * gives 1 when text remains to be read and 0 at its end.
- *
- */
-static int SkipSpace(input_str &in) {
-    char *buffer = in.buffer;
-    int   position = in.position;
-
-    while (position < in.size) {
-        if (CheckChar(buffer[position])) {
-            break;
-        }
-
-        position++;
-    }
-
-    in.position = position;
-
-    if (position >= in.size) {
-        return 0;
-    }
-
-    return 1;
-}
-
-/**
- *
- * Tells whether a character is part of a word: gives 0 for
- * a space, a tab or a line break and 1 for anything else.
- *
- */
-static u8 CheckChar(char c) {
-    int space = 0;
-
-    if (c == ' ') {
-        space = 1;
-    }
-
-    if (c == '\t') {
-        space = 1;
-    }
-
-    if (c == '\n') {
-        space = 1;
-    }
-
-    if (c == '\r') {
-        space = 1;
-    }
-
-    return (space != 0) ^ 1;
-}
-
-/**
- *
- * Overwrites the line comments and block comments of a text
- * script with spaces, so that the parser passes over them.
- *
- */
-static void PreProcess(input_str &in) {
-    u8 *text = reinterpret_cast<u8 *>(in.buffer);
-    int i = 0;
-
-    while (i < in.size) {
-        if (text[i] == '/' && text[i + 1] == '/') {
-            for (; i < in.size; i++) {
-                if (text[i] == '\n' || text[i] == '\r') {
-                    break;
-                }
-
-                text[i] = ' ';
-            }
-        }
-
-        if (text[i] == '/' && text[i + 1] == '*') {
-            for (; i < in.size; i++) {
-                if (text[i] == '*' && text[i + 1] == '/') {
-                    text[i] = ' ';
-                    text[i + 1] = ' ';
-                    break;
-                }
-
-                text[i] = ' ';
-            }
-        } else {
-            i++;
-        }
     }
 }
 

@@ -505,6 +505,7 @@ int CPot::Step() {
             if (result == POT_STEP_TIMEOUT) {
                 return POT_STEP_TIMEOUT;
             }
+            [[fallthrough]];
         default:
             break;
     }

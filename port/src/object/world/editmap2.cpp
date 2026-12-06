@@ -123,9 +123,6 @@ int CEditMap::CheckEditParts(CEditPartsInfo *info, float *pos, float rot_y, EP_P
     float total_area = 0.0f;
     float area = info->col_area1.AreaXZ();
     info->col_area5.AreaXZ();
-    static int cnt = 0;
-    cnt++;
-    cnt %= 10;
 
     for (int i = 0; i < num; i++) {
         CEditParts *edit_parts = parts[i];

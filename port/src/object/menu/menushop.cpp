@@ -107,13 +107,6 @@ static mgCTexture *Tex_Shop;
 
 /**
  *
- * Item texture loaded with the shop resources.
- *
- */
-static mgCTexture *Tex_Mt0;
-
-/**
- *
  * Number of goods parsed from the selected shop row.
  *
  */
@@ -624,7 +617,6 @@ void CShopMenu::InitEnd() {
         }
 
         Tex_Shop = textures->GetTexture("shop", -1);
-        Tex_Mt0 = textures->GetTexture("mt0", -1);
         MenuDataAnalyze(reinterpret_cast<char *>(AssetDirectoryRead(shop_pack, "shop.cfg.json", &size)), size, &MenuLocalStack);
         script = reinterpret_cast<char *>(AssetDirectoryRead(shop_pack, "shop_com.cfg.json", &script_size));
         const auto *message_bytes = reinterpret_cast<const std::byte *>(AssetDirectoryRead(shop_pack, "shopname.mes", &size));
@@ -950,6 +942,7 @@ int CShopMenu::KeyStep() {
 
                                 break;
                             }
+                            [[fallthrough]];
                         case 2:
                             command = 0x44C;
                             break;

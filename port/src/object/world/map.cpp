@@ -287,19 +287,6 @@ void CMap::Initialize() {
     piece_load_skip = 0;
 }
 
-/**
- *
- * Rounds a byte count up to the number of 16-byte map allocation blocks.
- *
- */
-static inline unsigned int map_alloc_size(unsigned int bytes) {
-    if (bytes & 0xF) {
-        return (bytes >> 4) + 1;
-    } else {
-        return bytes >> 4;
-    }
-}
-
 CMapParts::CMapParts() { Initialize(); }
 
 std::span<CMapParts> CMap::PlacedParts() const {
@@ -1678,7 +1665,6 @@ CFuncPoint *CMap::GetEvent(float *pos, int check_type, MapEventInfo *info) {
     int             last_event = {};
     int             parts_no = {};
     int             accepted = {};
-    int             row = {};
 
     current = reinterpret_cast<MapEventInfo *>(&event_storage);
     nearest_point = nullptr;

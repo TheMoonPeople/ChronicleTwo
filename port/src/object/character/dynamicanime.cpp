@@ -68,13 +68,6 @@ static int dynVertexCount;
 
 /**
  *
- * Number of fixed vertices read from the script.
- *
- */
-static int dynFixVertexCount;
-
-/**
- *
  * Number of vertex bindings read from the script.
  *
  */
@@ -93,19 +86,6 @@ static int dynBBoxCount;
  *
  */
 static int dynColCount;
-
-/**
- *
- * Rounds a byte count up to a number of 16-byte allocation blocks.
- *
- */
-static inline u_int align16_blocks(u_int size) {
-    if (size & 15) {
-        return (size >> 4) + 1;
-    }
-
-    return size >> 4;
-}
 
 /**
  *
@@ -1447,7 +1427,6 @@ void CDynamicAnime::Load(char *name, int size, mgCFrame *frame, mgCMemory *memor
     dynTopFrame = frame;
     dynFrameCount = 0;
     dynVertexCount = 0;
-    dynFixVertexCount = 0;
     dynBindVertexCount = 0;
     dynBBoxCount = 0;
     dynColCount = 0;

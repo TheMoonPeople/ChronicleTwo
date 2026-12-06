@@ -2629,8 +2629,6 @@ int CActionChara::MonsterMoveIF() {
     float         turn_penalty = {};
     float         relative_angle = {};
     float         motion_speed = {};
-    float         abs_x = {};
-    float         abs_z = {};
 
     GetPosition(position);
     GetRotation(rotation);

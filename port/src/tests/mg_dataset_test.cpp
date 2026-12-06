@@ -374,6 +374,9 @@ TEST(MgDataset, CloneVisualKindsKeepSharedAndDeepCopySemantics) {
             case VisualCloneKind::MotionMdt:
                 visual = dc2::memory::NewObject<mgCVisualMotionMDT>(source);
                 break;
+            case VisualCloneKind::Sprite3D:
+            case VisualCloneKind::Water:
+                break;
         }
         ASSERT_NE(visual, nullptr);
         visual->material = dc2::memory::NewArray<mgMaterial>(source, 2);

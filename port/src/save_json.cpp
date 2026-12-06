@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <ranges>
 #include <span>
 #include <type_traits>
 #include <unordered_map>
@@ -1041,8 +1042,8 @@ Json ParseDocument(std::string_view text, bool verify) {
             }
         }
     }
-    for (auto step = static_cast<std::size_t>(schema) - 1; step < kMigrations.size(); ++step) {
-        kMigrations[step](document);
+    for (const Migration migrate : kMigrations | std::views::drop(static_cast<std::size_t>(schema) - 1)) {
+        migrate(document);
     }
     return document;
 }

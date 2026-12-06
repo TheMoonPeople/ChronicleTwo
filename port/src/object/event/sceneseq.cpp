@@ -1,5 +1,6 @@
 #include "common.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -19,13 +20,20 @@
 #include "sound.hpp"
 #include "text/bounded.hpp"
 
-#define CONVERT_TO_PAL_FRAMES(frames)                    \
-    if ((frames) > 0) {                                  \
-        (frames) = ((frames) * PAL_TIMING(50, 60)) / 60; \
-        if ((frames) <= 0) {                             \
-            (frames) = 1;                                \
-        }                                                \
+namespace {
+
+/**
+ *
+ * Converts a positive frame count authored at 60 Hz to the PAL rate, keeping at least one frame.
+ *
+ */
+void ConvertToPalFrames(int &frames) {
+    if (frames > 0) {
+        frames = std::max(frames * PAL_TIMING(50, 60) / 60, 1);
     }
+}
+
+} // namespace
 
 /**
  *
@@ -2115,7 +2123,7 @@ void CSceneCmrSeq::Move(float *eye_pos, float *ref_pos, int frames) {
     node = SearchNextPrSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_MOVE;
         sceVu0CopyVector(node->vec0, eye_pos);
         sceVu0CopyVector(node->vec1, ref_pos);
@@ -2129,7 +2137,7 @@ void CSceneCmrSeq::Move2(float *eye_pos, float *ref_pos, int frames, int param34
     node = SearchNextPrSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_MOVE2;
         sceVu0CopyVector(node->vec0, eye_pos);
         sceVu0CopyVector(node->vec1, ref_pos);
@@ -2145,7 +2153,7 @@ void CSceneCmrSeq::MoveRef(float *ref_pos, int frames) {
     node = SearchNextPrSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_MOVE_REF;
         sceVu0CopyVector(node->vec1, ref_pos);
         node->frame = frames;
@@ -2158,7 +2166,7 @@ void CSceneCmrSeq::MovePos(float *eye_pos, int frames) {
     node = SearchNextPrSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_MOVE_POS;
         sceVu0CopyVector(node->vec0, eye_pos);
         node->frame = frames;
@@ -2216,7 +2224,7 @@ void CSceneCmrSeq::PRSlowing(float rate, int frames) {
     node = SearchNextPrSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_PR_SLOWING;
         node->value = rate;
         node->mode = frames;
@@ -2304,7 +2312,7 @@ void CSceneCmrSeq::MoveAHD(float new_angle, float new_height, float new_dist, in
     node = SearchNextAhdSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_MOVE_AHD;
         node->vec0[0] = new_angle;
         node->vec0[1] = new_height;
@@ -2320,7 +2328,7 @@ void CSceneCmrSeq::MoveAHD2(float new_angle, float new_height, float new_dist, i
     node = SearchNextAhdSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_MOVE_AHD2;
         node->vec0[0] = new_angle;
         node->vec0[1] = new_height;
@@ -2345,7 +2353,7 @@ void CSceneCmrSeq::AHDSlowing(float rate, int frames) {
     node = SearchNextAhdSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_AHD_SLOWING;
         node->value = rate;
         node->mode = frames;
@@ -2399,7 +2407,7 @@ void CSceneCmrSeq::FadeIn(int frames, float r, float g, float b) {
     node = SearchNextFadeSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_FADE_IN;
         node->frame = frames;
         node->vec0[0] = r;
@@ -2414,7 +2422,7 @@ void CSceneCmrSeq::FadeOut(int frames, float r, float g, float b) {
     node = SearchNextFadeSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_FADE_OUT;
         node->frame = frames;
         node->vec0[0] = r;
@@ -2446,7 +2454,7 @@ void CSceneCmrSeq::Quake(float *amplitude, int frames) {
     node = SearchNextQuakeSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_QUAKE;
         sceVu0CopyVector(node->vec0, amplitude);
         node->frame = frames;
@@ -2459,7 +2467,7 @@ void CSceneCmrSeq::Quake2(float *amplitude, int frames) {
     node = SearchNextQuakeSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_QUAKE2;
         sceVu0CopyVector(node->vec0, amplitude);
         node->frame = frames;
@@ -2496,7 +2504,7 @@ void CSceneCmrSeq::CharaAttach(int kind, float factor, int frames) {
     node = SearchNextCharaSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_CMR_CMD_CHARA_ATTACH;
         node->frame = kind;
         node->dist = factor;
@@ -3858,7 +3866,7 @@ void CSceneObjSeq::Move(float *dest, int frames, int mode) {
     node = SearchNextPosSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_MOVE;
         sceVu0CopyVector(node->vec, dest);
         node->frame = frames;
@@ -3872,7 +3880,7 @@ void CSceneObjSeq::Move2(float *dest, int frames, int mode, float param28) {
     node = SearchNextPosSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_MOVE2;
         sceVu0CopyVector(node->vec, dest);
         node->frame = frames;
@@ -3955,7 +3963,7 @@ void CSceneObjSeq::AddPos(float *offset, int frames) {
     node = SearchNextPosSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_ADD_POS;
         sceVu0CopyVector(node->vec, offset);
         node->frame = frames;
@@ -3968,7 +3976,7 @@ void CSceneObjSeq::AttachCamera(float value, int frames) {
     node = SearchNextPosSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_ATTACH_CAMERA;
         node->value = value;
         node->sub_frame = frames;
@@ -4009,7 +4017,7 @@ void CSceneObjSeq::Rotation(float *target, int frames) {
     node = SearchNextRotSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_ROTATION;
         sceVu0CopyVector(node->vec, target);
         node->frame = frames;
@@ -4022,7 +4030,7 @@ void CSceneObjSeq::Rotation2(float *target, int frames, int mode, float param28)
     node = SearchNextRotSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_ROTATION2;
         sceVu0CopyVector(node->vec, target);
         node->frame = frames;
@@ -4037,7 +4045,7 @@ void CSceneObjSeq::Reference(float *ref, int frames) {
     node = SearchNextRotSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_REFERENCE;
         sceVu0CopyVector(node->vec, ref);
         node->frame = frames;
@@ -4183,7 +4191,7 @@ void CSceneObjSeq::SetColor(float *color, int frames) {
     node = SearchNextColSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_SET_COLOR;
         sceVu0CopyVector(node->vec, color);
         node->frame = frames;
@@ -4213,7 +4221,7 @@ void CSceneObjSeq::SetScale(float *scale, int frames) {
     node = SearchNextScaleSeq();
 
     if (node != nullptr) {
-        CONVERT_TO_PAL_FRAMES(frames);
+        ConvertToPalFrames(frames);
         node->cmd = SCENE_OBJ_CMD_SET_SCALE;
         sceVu0CopyVector(node->vec, scale);
         node->frame = frames;

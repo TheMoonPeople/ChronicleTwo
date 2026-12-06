@@ -19,7 +19,7 @@
 #include "luau_runtime.hpp"
 #include "runscript.hpp"
 
-void runerror(const char *message);
+[[noreturn]] void runerror(const char *message);
 
 namespace dc2::script {
 namespace {
@@ -141,7 +141,7 @@ RS_STACKDATA *CheckedSlot(RS_STACKDATA *begin, RS_STACKDATA *end, RS_STACKDATA *
  * Reports a script execution error and stops the process.
  *
  */
-void runerror(const char *message) {
+[[noreturn]] void runerror(const char *message) {
     fprintf(stderr, "RUNTIME ERROR: %s\n", message);
     exit(-1);
 }
@@ -151,7 +151,7 @@ void runerror(const char *message) {
  * Reports that the script evaluation stack overflowed.
  *
  */
-void stkoverflow() {
+[[noreturn]] void stkoverflow() {
     runerror("stack overflow");
 }
 
@@ -167,7 +167,6 @@ int chk_int(RS_STACKDATA data, funcdata *func) {
 
     fprintf(stderr, "RUNTIME ERROR: %s: operand is not integer\n", kUnresolvedFunctionName);
     exit(-1);
-    return 0;
 }
 
 /**
@@ -190,7 +189,7 @@ u8 is_true(RS_STACKDATA data) {
  * Reports integer division by zero in a script expression.
  *
  */
-void divby0error() {
+[[noreturn]] void divby0error() {
     runerror("Divide by 0");
 }
 
@@ -199,7 +198,7 @@ void divby0error() {
  * Reports a zero divisor in a script remainder expression.
  *
  */
-void modby0error() {
+[[noreturn]] void modby0error() {
     runerror("Modulo by 0");
 }
 

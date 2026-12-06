@@ -360,6 +360,7 @@ int CEditEvent::Step(CScene *scene) {
                     reload_geo_npc = 0;
                 }
             }
+                [[fallthrough]];
             case EDIT_HOUSE_DOOR_STEP_WAIT:
                 if (count >= 0x14 || scene->fade.FadeCheck()) {
                     result = EDIT_EVENT_RESULT_END;

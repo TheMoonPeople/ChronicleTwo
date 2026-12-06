@@ -35,12 +35,6 @@ std::optional<int> dc2::video::ParseConvertedSaveIndex(std::string_view entry_na
 
 /**
  *
- * Display-time value recorded for the conversion result.
- *
- */
-static int ConvertResultDispTime;
-/**
- *
  * Texture and data storage used by the conversion screen.
  *
  */
@@ -224,7 +218,6 @@ int SVConvViewLoop() {
             InitSaveFileInfoTablePtr();
         }
     } else if (ConvMode == SV_CONV_MODE_CONVERT) {
-        ConvertResultDispTime = 30;
 
         if (SaveDataConvertLoop()) {
             ConvMode = SV_CONV_MODE_RESULT;
@@ -232,7 +225,6 @@ int SVConvViewLoop() {
     } else if (ConvMode == SV_CONV_MODE_RESULT) {
         if (GamePad__2.Down(PAD_CIRCLE)) {
             ConvertResult = SAVEDATA_CONVERT_RESULT_NONE;
-            ConvertResultDispTime = 0;
             ConvMode = SV_CONV_MODE_SELECT;
         }
     }
@@ -337,7 +329,6 @@ static void InitSaveFileInfoTablePtr() {
     ConvertPhase = SAVEDATA_CONVERT_PHASE_CHECK_CARD;
     ConvertFileNum = 0;
     ConvertResult = SAVEDATA_CONVERT_RESULT_NONE;
-    ConvertResultDispTime = 0;
 
     for (int i = 0; i < SAVEDATA_CONVERT_FILE_MAX; i++) {
         SaveFileInfoTablePtr[i].entry_name[0] = '\0';
@@ -536,6 +527,8 @@ int SaveDataConvertLoop() {
             ConvertResult = SAVEDATA_CONVERT_RESULT_DONE;
             return true;
         }
+        case SAVEDATA_CONVERT_PHASE_END:
+            break;
     }
 
     return false;

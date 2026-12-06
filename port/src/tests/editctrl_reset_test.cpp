@@ -22,7 +22,6 @@ TEST(TownEyeCamera, RetailResetCutsEvenInsideAContinuousScope) {
     std::copy_n(PortTownSavedEye, 4, old_eye);
     CScene         scene;
     auto           chara_owner = std::make_shared<CCharacter2>();
-    auto          &chara = *chara_owner;
     CCameraControl camera;
     camera.ControlOff();
     camera.FollowOff();

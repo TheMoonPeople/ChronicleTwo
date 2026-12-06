@@ -62,9 +62,6 @@ struct Vec4 {
 
 static void StepDataLoading(void *arg);
 
-const int kFishPlaceValueCount = 5;
-const int kFishPlaceMaxFish = 8;
-
 /**
  *
  * Steps of the bait and lure bite sequence, as the static UkiMode holds them.
@@ -210,19 +207,6 @@ static inline int FreeSize(mgCMemory *memory) {
  */
 static inline u_long128 *FreeTop(mgCMemory *memory) {
     return memory->stGetTop();
-}
-
-/**
- *
- * Rounds a byte count up to a number of 16-byte blocks.
- *
- */
-static inline u_int align16_blocks(u_int size) {
-    if (size & 0xF) {
-        return (size >> 4) + 1;
-    }
-
-    return size >> 4;
 }
 
 /**
@@ -460,13 +444,6 @@ static int RodNo;
 
 /**
  *
- * Equipped bait item number.
- *
- */
-static int EsaNo;
-
-/**
- *
  * Equipped bait's index in the fishing bait table.
  *
  */
@@ -565,31 +542,10 @@ static float LineTension;
 
 /**
  *
- * Change in line tension during the current frame.
- *
- */
-static float addLineTension;
-
-/**
- *
  * Minimum line tension reached during the fish battle.
  *
  */
 static float MinLineTension;
-
-/**
- *
- * Line length at the start of the fish battle.
- *
- */
-static float LineMaxLen;
-
-/**
- *
- * Minimum line length at the start of the fish battle.
- *
- */
-static float LineMinLen;
 
 /**
  *
@@ -745,13 +701,6 @@ static int CastMotionCnt;
 
 /**
  *
- * Whether the player has performed a rod action.
- *
- */
-static int RodActFlag;
-
-/**
- *
  * Whether the camera is watching the float.
  *
  */
@@ -819,27 +768,6 @@ int FishPlaceMapNum;
  *
  */
 FISH_PLACE_MAP *FishPlaceMap;
-
-/**
- *
- * Memory stack used to parse fish appearance data.
- *
- */
-static mgCMemory *fpStack;
-
-/**
- *
- * Fish appearance map currently being parsed.
- *
- */
-static FISH_PLACE_MAP *fpNowFishPlaceMap;
-
-/**
- *
- * Number of the fish appearance map currently being parsed.
- *
- */
-static u_int fpNowFishPlaceMapNum;
 
 /**
  *
@@ -954,7 +882,6 @@ void EsaInit() {
     CObjectFrame *lure = Lure;
     EsaChara = nullptr;
     LureFrame = nullptr;
-    EsaNo = -1;
     LocalEsaNo = -1;
     FavoredEsa = -1;
     LureNo = -1;
@@ -1276,7 +1203,6 @@ int InitDataLoading() {
     MardanEventMap = 0;
     MardanEventPlace = 0;
     RodNo = info->rod_no;
-    EsaNo = info->esa_no;
     RetCode = 0;
     oldPadRy = 0;
     oldPadRx = 0;
@@ -1632,6 +1558,7 @@ int sgLoopFishing(SubGameInfo *info) {
                 }
 
                 fgLoopStep++;
+                [[fallthrough]];
             case 1:
                 InitDataLoading();
                 fgLoopStep++;
@@ -1640,6 +1567,7 @@ int sgLoopFishing(SubGameInfo *info) {
                 MotionBuff.stReset();
                 CreateLoadThread(&MotionBuff);
                 fgLoopStep++;
+                [[fallthrough]];
             case 3:
                 if (StepLoadThread() != 0) {
                     return 0;
@@ -1651,6 +1579,7 @@ int sgLoopFishing(SubGameInfo *info) {
                     return true;
                 }
                 fgLoopStep++;
+                [[fallthrough]];
             case 4:
                 scene->fade.CaptureScreen();
                 scene->fade.CrossFade(20, 1.0f);
@@ -1899,7 +1828,6 @@ int sgSystemDrawFishing(SubGameInfo *info) {
     float       fish_dist = {};
     int         hundreds = {};
     int         tens = {};
-    int         ones = {};
 
     if (fgLoopMode == 0) {
         return 0;
@@ -2583,7 +2511,6 @@ void CastingLoop(CScene *scene, CPadControl *pad) {
  *
  */
 int InitUkiWait(CScene *scene) {
-    RodActFlag = 0;
     UkiMode = FISHING_UKI_MODE_START;
     UkiModeCnt = 0;
     UkiCameraFlag = 0;
@@ -2668,13 +2595,10 @@ void UkiWaitLoop(CScene *scene, CPadControl *pad) {
     stick_up = pad->Analog(PAD_ANALOG_LEFT_Y_2);
 
     if (stick_up > 0.8f) {
-        RodActFlag = 1;
         chara->SetMotion("\x82\xB5\x82\xE1\x82\xAD\x82\xE8\x8F\xE3", 6);
     } else if (stick_side > 0.8f) {
-        RodActFlag = 1;
         chara->SetMotion("\x82\xB5\x82\xE1\x82\xAD\x82\xE8\x89\x45", 6);
     } else if (stick_side < -0.8f) {
-        RodActFlag = 1;
         chara->SetMotion("\x82\xB5\x82\xE1\x82\xAD\x82\xE8\x8D\xB6", 6);
     } else {
         chara->SetMotion("\x8A\xC6\x82\xBD\x82\xE7\x82\xB5\x97\xA7\x82\xBF", 0);
@@ -2768,6 +2692,7 @@ void UkiWaitLoop(CScene *scene, CPadControl *pad) {
                 boze_cnt = 0;
                 UkiMode = FISHING_UKI_MODE_WAIT_BITE;
                 hamon_count = 10;
+                [[fallthrough]];
             case FISHING_UKI_MODE_WAIT_BITE:
                 if (moved != 0 || boze_cnt > 0x258) {
                     UkiMode = FISHING_UKI_MODE_START;
@@ -2846,6 +2771,7 @@ void UkiWaitLoop(CScene *scene, CPadControl *pad) {
                 UkiMode = FISHING_UKI_MODE_CHARGE;
                 charge_point = 0;
                 act_interval = 0;
+                [[fallthrough]];
             case FISHING_UKI_MODE_CHARGE:
                 if (act_count <= 0 && pushed != 0) {
                     RodActionPoint -= charge_point;
@@ -2997,10 +2923,7 @@ int InitBattle(CScene *scene) {
     camera->Step(-1);
     InitFishBattle();
     LineTension = 0;
-    addLineTension = 0;
     MinLineTension = 0;
-    LineMaxLen = GetNowLineLength();
-    LineMinLen = GetMinLineLength();
     FishMaxLen = GetFishDist(scene);
     FishMinLen = 90.0f;
     DrawHit = 60;
@@ -3542,8 +3465,6 @@ void SuccessLoop(CScene *scene, CPadControl *pad) {
     if (FalseMotionCount <= 0) {
         FalseMotionCount = 0;
     }
-
-    static int font_h = 0;
 
     if (FalseStep == 1) {
         if (FalseMotionCount <= 0 && pad->Btn(PAD_BTN_FISH_ACTION) != 0) {
@@ -4132,7 +4053,6 @@ void LineTensionStep(FISH_DATA *fish, int reel) {
     }
 
     LineTension += tension_rate;
-    addLineTension = tension_rate;
 
     if (LineTension < MinLineTension) {
         LineTension = MinLineTension;

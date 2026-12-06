@@ -62,11 +62,6 @@ void LoadGyorace();
 static int EditDebugFlag;
 
 /**
- * Texture bank selected for the town-building debug menu.
- */
-static int EditDebugTexb;
-
-/**
  * Selected row of the town-building debug menu.
  */
 static int Select;
@@ -177,7 +172,6 @@ static int LightListNum[LIGHTING_EDIT_PAGE_COUNT] = {11, 8, 9, 3};
 void EditDebugInit() {
     EditDebugFlag = 0;
     Select = 0;
-    EditDebugTexb = -1;
 }
 
 int EditDebugMode() { return EditDebugFlag; }
@@ -186,7 +180,6 @@ void EditDebugStart(int texb, mgCMemory *buffer) {
     buffer->stClearUsed();
     buffer->stSetLocked(false);
     EditDebugFlag = 1;
-    EditDebugTexb = texb;
 }
 
 /**

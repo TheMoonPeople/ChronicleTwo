@@ -297,7 +297,6 @@ static dc2::script::RunFunction ext_func[256];
 EFF_SPT_BASE_DEF *GetEffSptBaseDefPtr(int index);
 int               SetEffectScript(CRunScript *script, std::span<u8> program, mgCMemory *memory);
 void              SetEffectScriptFunc();
-static void       DrawEffSptSprite(_EFF_SCRIPT *script, mgCTexture *texture, float *offset, mgC3DSprite *renderer, CMapLightingInfo *lighting);
 
 /**
  *
@@ -1116,104 +1115,6 @@ EFF_SPT_BASE_DEF *GetEffSptBaseDefPtr(int index) {
 
     EFF_SPT_BASE_DEF *base = eff_spt_base_def + index;
     return strcmp(base->name, "") == 0 ? nullptr : base;
-}
-
-/**
- *
- * Draws visible effect sprites with their color, lighting, and alpha settings.
- *
- */
-static void DrawEffSptSprite(_EFF_SCRIPT *script, mgCTexture *texture, sceVu0FVECTOR offset, mgC3DSprite *renderer, CMapLightingInfo *lighting) {
-    _ES_SPRITE *sprites = script->sprite;
-    int         count = script->sprite_num;
-    int         alpha = sprites->alpha;
-    mgCDrawEnv  environment(*mgGetpDrawEnv(0));
-    sceGsTest  *test = &environment.test;
-    int         component = {};
-    test->bits.zte = 1;
-    test->bits.ztst = 2;
-    environment.SetZBuf(MG_ZBUF_NO_WRITE);
-    environment.SetAlpha(alpha);
-    renderer->CPSetDrawEnv(&environment);
-    renderer->CPSetTexture(texture);
-    renderer->BeginCPSprite();
-
-    for (int i = 0; i < count; i++) {
-        if (sprites[i].draw_flag != 0) {
-            _ES_SPRITE *sprite = &sprites[i];
-
-            if (alpha != sprite->alpha) {
-                alpha = sprite->alpha;
-                renderer->EndCPSprite();
-                mgCDrawEnv next_environment(*mgGetpDrawEnv(0));
-                sceGsTest *next_test = &next_environment.test;
-                next_test->bits.zte = 1;
-                next_test->bits.ztst = 2;
-                next_environment.SetZBuf(MG_ZBUF_NO_WRITE);
-                next_environment.SetAlpha(alpha);
-                renderer->CPSetDrawEnv(&next_environment);
-                renderer->CPSetTexture(texture);
-                renderer->BeginCPSprite();
-            }
-
-            sceVu0FVECTOR size = {0.0f, 0.0f, 0.0f, 0.0f};
-            sceVu0FVECTOR uv0, uv1, position;
-            sceVu0FVECTOR color;
-            mgZeroVector(uv0);
-            mgZeroVector(uv1);
-            sceVu0AddVector(position, sprite->pos, offset);
-            position[3] = 1.0f;
-            CopyEffectVector(color, sprite->color);
-
-            if (0.0f != sprite->blink_speed) {
-                for (component = 0; component < 4; component++) {
-                    color[component] += sinf(sprite->blink_phase) * sprite->blink_amp[component];
-
-                    if (color[component] < 0.0f) {
-                        color[component] = 0.0f;
-                    }
-
-                    if (color[component] > 255.0f) {
-                        color[component] = 255.0f;
-                    }
-                }
-
-                sprite->blink_phase += sprite->blink_speed;
-                sprite->blink_phase = mgAngleLimit(sprite->blink_phase);
-            } else {
-                for (int component = 0; component < 4; component++) {
-                    if (color[component] < 0.0f) {
-                        color[component] = 0.0f;
-                    }
-
-                    if (color[component] > 255.0f) {
-                        color[component] = 255.0f;
-                    }
-                }
-            }
-
-            if (script->light_flag) {
-                sceVu0FMATRIX light_direction, light_color;
-                sceVu0FVECTOR ambient;
-                mgGetLight(light_direction, light_color);
-                mgGetAmbient(ambient);
-                color[0] = 0.3 * light_color[0][0] + ambient[0];
-                color[1] = light_color[0][1] * 0.3 + ambient[1];
-                color[2] = light_color[0][2] * 0.3 + ambient[2];
-            }
-
-            size[0] = sprite->put_size[0] * sprite->scale[0];
-            size[1] = sprite->put_size[1] * sprite->scale[1];
-            size[2] = mgAngleLimit(sprite->rotz);
-            uv0[0] = sprite->uv[0];
-            uv0[1] = sprite->uv[1];
-            uv1[0] = sprite->uv[0] + sprite->uv[2];
-            uv1[1] = sprite->uv[1] + sprite->uv[3];
-            renderer->CPSetSprite(position, size, color, uv0, uv1);
-        }
-    }
-
-    renderer->EndCPSprite();
 }
 
 /**
@@ -4364,7 +4265,6 @@ int _MON_SE_PLAY(dc2::script::RunArguments stack, int argc) {
     }
     ValidateEffectOutputs(stack);
     float        position[4];
-    float        pad[2];
     float        volume = {};
     float        pan = {};
     CCharacter2 *owner = {};
@@ -4443,7 +4343,6 @@ int _BTL_SE_PLAY(dc2::script::RunArguments stack, int argc) {
     }
     ValidateEffectOutputs(stack);
     float position[4];
-    float pad[2];
     float volume = {};
     float pan = {};
     float near_distance = 160.0f;
@@ -4530,7 +4429,6 @@ int _MON_SE_PLAY2(dc2::script::RunArguments stack, int argc) {
     }
     ValidateEffectOutputs(stack);
     float        position[4];
-    float        pad[2];
     float        volume = {};
     float        pan = {};
     float        near_distance = 160.0f;

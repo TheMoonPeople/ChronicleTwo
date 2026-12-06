@@ -5425,12 +5425,16 @@ static int _GET_MENU_PARAM(dc2::script::RunArguments stack, int argc) {
     switch (argc) {
         case 5:
             SetStack(stack + 4, MenuArg.result[4]);
+            [[fallthrough]];
         case 4:
             SetStack(stack + 3, MenuArg.result[3]);
+            [[fallthrough]];
         case 3:
             SetStack(stack + 2, MenuArg.result[2]);
+            [[fallthrough]];
         case 2:
             SetStack(stack + 1, MenuArg.result[1]);
+            [[fallthrough]];
         case 1:
             SetStack(stack, MenuArg.result[0]);
             return true;
@@ -6570,7 +6574,7 @@ static int _GET_EQUIP_ITEMNO(dc2::script::RunArguments stack) {
 
     CUserDataManager *user_data = {};
 
-    if (slot < 0 || (user_data = nullptr, slot > 4)) {
+    if (slot < 0 || slot > 4) {
         return false;
     }
 
@@ -17516,6 +17520,7 @@ static int _CHK_CAMERA_COL(dc2::script::RunArguments stack, int argc) {
         case 10:
             SetOutputVector(stack, {hit_pos[0], hit_pos[1], hit_pos[2]});
             stack = stack + 3;
+            [[fallthrough]];
         case 7:
             SetStack(stack, hit);
             break;
@@ -19668,7 +19673,7 @@ static int _ADD_FUSION_POINT(dc2::script::RunArguments stack) {
         return false;
     }
 
-    if ((member < 0) || (user_data = nullptr, (member > 1))) {
+    if (member < 0 || member > 1) {
         return false;
     }
 

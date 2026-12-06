@@ -1170,7 +1170,7 @@ int MenuUseItemCheckFunc(CGameDataUsed *item, CItemUseTarget *target, int apply)
 
                     if (add != 0) {
                         for (int i = 0; i < 7; i++) {
-                            if (!(chara->status_attr & st_bittable[i]) && add == st_bittable[i]) {
+                            if (!(chara->status_attr & st_bittable[i]) && static_cast<u32>(add) == st_bittable[i]) {
                                 available = true;
 
                                 if (apply != 0) {

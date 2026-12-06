@@ -539,13 +539,6 @@ static int analyze_percent = 100;
 
 /**
  *
- * Whether the Georama request message list needs reconstruction.
- *
- */
-static signed char GeoramaReqMakeFlag = 1;
-
-/**
- *
  * House whose residents and attached parts appear in the placed-house panel.
  *
  */
@@ -655,13 +648,6 @@ static signed char DownLoadInfoDrawFlag;
  *
  */
 static DownLoadRect DownLoadWinRect;
-
-/**
- *
- * Number of entries displayed by the download announcement.
- *
- */
-static short DownLoadDispNum;
 
 /**
  *
@@ -833,13 +819,6 @@ static EditAnalyzeSrc *MenuEditAnalyzeSrc;
 
 /**
  *
- * Number of request entries in the Georama analysis list.
- *
- */
-static short MenuEditAnalyzeDataSrcNum;
-
-/**
- *
  * Total vertical extent of the Georama analysis list.
  *
  */
@@ -900,20 +879,6 @@ static u8 GeoramaMesPosForceSetFlag;
  *
  */
 static signed char GeoramaMesMakeManner[5];
-
-/**
- *
- * First request line used to populate the analysis message.
- *
- */
-static short GeoramaReqMakeLine;
-
-/**
- *
- * Scroll direction used to populate the analysis message.
- *
- */
-static short GeoramaReqMakeManner;
 
 /**
  *
@@ -1303,11 +1268,8 @@ int MenuGeoramaInit(mgCMemory *stack, int arg) {
         GeoramaMesMakeLine[i] = 0;
     }
 
-    GeoramaReqMakeFlag = 1;
     GeoramaMesForceMakeFlag = 0;
     GeoramaMesForceMakeFlag_PaintVer = 0;
-    GeoramaReqMakeLine = 0;
-    GeoramaReqMakeManner = 0;
     MenuCommonReadData(&MenuGeoramaStack, fname, 0);
     MenuGeoramaStack.Alloc(0x1000);
     MenuGeoramaStack.Align64();
@@ -1937,7 +1899,6 @@ void MenuGeoramaListDraw(int &tex_block, float *pos, int page, int alpha) {
                     MenuReloadTexture(tex_block, MenuArg.mes_tex_block);
                     mes->SetMsgAlpha(alpha);
                     mes->DrawMesWin();
-                    int line = {};
 
                     for (int line = 0; line < 9; line++) {
                         mes->line_pos[line][1] -= 3;
@@ -2385,8 +2346,8 @@ void DrawDownLoadAnaunce() {
             mgCDrawPrim prim;
             RECT        win = {DownLoadWinRect.x, DownLoadWinRect.y, DownLoadWinRect.w, DownLoadWinRect.h};
             RECT        shadow = {DownLoadWinRect.x + 5, DownLoadWinRect.y + 5, DownLoadWinRect.w, DownLoadWinRect.h};
-            RGBAQ_TYPE  frame_color = {0x80, 0x80, 0x80, DownLoadMesAlpha, 0};
-            RGBAQ_TYPE  shadow_color = {0, 0, 0, DownLoadMesAlpha >> 2, 0};
+            RGBAQ_TYPE  frame_color = {0x80, 0x80, 0x80, static_cast<u64>(DownLoadMesAlpha), 0};
+            RGBAQ_TYPE  shadow_color = {0, 0, 0, static_cast<u64>(DownLoadMesAlpha >> 2), 0};
             SetSpriteEnv(&prim, MENU_SPRITE_ENV_TEXTURE);
             DrawVersatileWin_1(&prim, shadow, &shadow_color, shadow_color.a);
             DrawMenuFillBox(&prim, shadow.x, shadow.y, shadow.width - 10, shadow.height - 10, 0x40, 0, 0, 0);
@@ -2463,7 +2424,6 @@ int MakeDownLoadAnaunce(int town_no, mgCMemory *stack, int *out_num, int *out_su
     }
 
     MenuEditAnalyzeSrc = edit->GetAnalyzeSrc(map_no);
-    MenuEditAnalyzeDataSrcNum = 0;
 
     for (no = 0; no < static_cast<int>(std::size(MenuEditAnalyzeDataSrc)); no++) {
         MenuEditAnalyzeDataSrc[no] = edit->GetAnalyzeData(map_no, no);
@@ -2562,7 +2522,6 @@ int MakeDownLoadAnaunce(int town_no, mgCMemory *stack, int *out_num, int *out_su
         }
 
         EditAnalyzeDataSrc *src = MenuEditAnalyzeDataSrc[no];
-        MenuEditAnalyzeDataSrcNum++;
 
         if (src->message != nullptr) {
             GeoramaReqMsgFont[font_no] = new (stack->Alloc(0xE)) CMenuFont;
@@ -2737,7 +2696,6 @@ int MakeDownLoadAnaunce(int town_no, mgCMemory *stack, int *out_num, int *out_su
     MenuGeoStoneDownLoadTime = 0;
 
     if (0 < total) {
-        DownLoadDispNum = total;
         DownLoadInfo = new (stack->Alloc(3)) DownLoadEntry;
         DownLoadEntry *entry = DownLoadInfo;
         DownLoadEntry *last = nullptr;
@@ -3304,7 +3262,6 @@ void CMenuGeorama::InitEnd() {
     int                     i = {};
     int                     k = {};
     int                     budget = {};
-    int                     used_blocks = {};
     int                     free_blocks = {};
     mgCTexture             *download_texture = {};
     dc2::text::MessageTable message_pack;
@@ -3425,7 +3382,6 @@ void CMenuGeorama::InitEnd() {
 
     InitMenuDl(download_texture, MenuGeoStoneDownLoadTime);
     free_blocks = MenuGeoramaStack.stack_size - MenuGeoramaStack.stack_used;
-    used_blocks = free_blocks;
     if (!MenuCharaLoadStack.stShareBuffer(MenuGeoramaStack, std::span(MenuGeoramaStack.stGetTop(), static_cast<std::size_t>(free_blocks)))) {
         std::abort();
     }
@@ -3902,6 +3858,7 @@ int CMenuGeorama::IsMakeObject(int buttons_held, int buttons_pressed) {
 
                         break;
                     }
+                    [[fallthrough]];
                 case 2:
                     ExeScript("NOT_MAKE_GEOPARTS");
                     mode = MENU_ASK_MODE_NONE;
@@ -5017,8 +4974,6 @@ int MenuGeoramaAnalyzeSelect(CMenuGeorama *menu, int keys, int pushed) {
     menu->SetGeoListInfo(menu->view_mode, menu->select, menu->top);
 
     if (old_top != menu->top) {
-        GeoramaReqMakeManner = old_top < menu->top ? 1 : 0;
-        GeoramaReqMakeFlag = 1;
         MenuSePlay(SYSTEM_SE_CURSOR);
     }
 
@@ -5170,7 +5125,6 @@ int CRemovalMenu::KeyStep() {
     int      size = {};
     char     part_name[32];
     int      old_top = {};
-    u8      *pack = {};
     int      first = {};
 
     if (MenuMainMapInfo == nullptr) {
@@ -5571,6 +5525,7 @@ int CRemovalMenu::KeyStep() {
                 model_state = 3;
                 mgTexManager.TexAnimeAllOff(MenuCommonInfo->tex_block[4]);
             }
+            [[fallthrough]];
         case 3:
             chara.Step();
 

@@ -499,7 +499,7 @@ TEST(CtArena, RootRebindKeepsLoadedContents) {
     memory.stSetBuffer(retail, 100);
     EXPECT_EQ(memory.stack_used, 0);
     EXPECT_EQ(memory.stack, loaded);
-    for (int i = 0; i < 4 * sizeof(u_long128); ++i) {
+    for (std::size_t i = 0; i < 4 * sizeof(u_long128); ++i) {
         EXPECT_EQ(reinterpret_cast<unsigned char *>(loaded)[i], 0x5A) << i;
     }
 }

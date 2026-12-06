@@ -393,7 +393,7 @@ TEST(MessageTableRetail, DungeonMedalsAndControlsRemainPresentInEveryPalLanguage
     if (!data_path || !*data_path) {
         GTEST_SKIP() << "DC2_DATA selects the published retail asset root";
     }
-    const auto root = std::filesystem::u8path(data_path);
+    const auto root = std::filesystem::path(reinterpret_cast<const char8_t *>(data_path));
     const auto archive = root.parent_path() / "data.zip";
     const auto mount = std::filesystem::is_regular_file(archive) ? ArchiveMountOpen(archive) : vfs::OpenDirectory(root);
     for (int language = 0; language < 6; ++language) {

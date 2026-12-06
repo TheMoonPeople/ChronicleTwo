@@ -22,9 +22,13 @@ endif()
 add_test(NAME PalettePaths.Check
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/port/check_palette_paths.py
         ${CMAKE_SOURCE_DIR}/port/src)
+# Native code may leave out only the warnings CT_WARNINGS excludes.
+set(ct_warning_exclusions ${CT_WARNINGS})
+list(FILTER ct_warning_exclusions INCLUDE REGEX "^-Wno-")
+list(TRANSFORM ct_warning_exclusions PREPEND "--allow-warning-exclusion=")
 add_test(NAME NativeArchitecture.Check
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/port/native_architecture.py
-        --root ${CMAKE_SOURCE_DIR} --build ${CMAKE_BINARY_DIR})
+        --root ${CMAKE_SOURCE_DIR} --build ${CMAKE_BINARY_DIR} ${ct_warning_exclusions})
 
 add_test(NAME MenuReplay.GeoramaReopen
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/port/menu_replay.py

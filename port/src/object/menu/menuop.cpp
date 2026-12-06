@@ -93,13 +93,6 @@ static short fillw_1125[8] = {310, 356, 356, 356, 356, 356, 356, 310};
 
 /**
  *
- * Dungeon map numbers used in save file location messages.
- *
- */
-static unsigned char conv_2316[9] = {55, 57, 58, 64, 79, 97, 160};
-
-/**
- *
  * Entrance map names for the seven dungeons.
  *
  */
@@ -603,7 +596,6 @@ void MenuManualDraw() {
     CManualMenu       *menu = {};
     CUserDataManager  *user_data = {};
     u_long128         *effect_buffer = {};
-    u_long128         *buffer = {};
     mgCTexture        *picture = {};
     int                closed = {};
     int                is_town = {};
@@ -667,7 +659,6 @@ void MenuManualDraw() {
                     sceGsSyncV(0);
                     user_data = GetUserDataMan();
                     StaticMenuLocalStack2.stReset();
-                    buffer = StaticMenuLocalStack2.stGetTop();
                     is_town = static_cast<u_char>(!GetMenuLoopType());
                     textures->DeleteBlock(MenuArg.chara_tex_block);
                     MenuArg.chara_stack->stReset();
@@ -1405,6 +1396,7 @@ int CMenuOption::KeyStep() {
                 if (MenuArg.open_type != MENU_OPEN_OPTION) {
                     break;
                 }
+                [[fallthrough]];
             case MENU_ASK_MODE_NONE:
                 row_no = select;
                 choice_no = choice;
@@ -1827,21 +1819,6 @@ void LocalFunc_AdjustScrlBar(MENUFORMPARTS_TYPE **parts, int *pos, int *size, in
         parts[1]->y = parts[0]->y + parts[0]->h;
         parts[2]->y = parts[1]->y + parts[1]->h;
     }
-}
-
-/**
- *
- * Returns the memory card state for a valid save menu port.
- *
- */
-static inline MC_CARD_INFO *GetSaveMenuCard(int port) {
-    CMemoryCardManager *mc = MemoryCardPtr;
-
-    if (port == 0 || port == 1) {
-        return &mc->card[port];
-    }
-
-    return nullptr;
 }
 
 void SaveFileListDraw(int &tex_block, float *pos, int alpha);

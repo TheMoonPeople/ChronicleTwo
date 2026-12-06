@@ -364,13 +364,6 @@ static MINIMAP_SYMBOL_INFO symbol_table[] = {
 
 /**
  *
- * Floor generator whose room script is running.
- *
- */
-static CAutoMapGen *auto_map;
-
-/**
- *
  * Horizontal grid coordinate of the last navigation target.
  *
  */
@@ -1502,7 +1495,7 @@ void CAutoMapGen::SetPartsIndex() {
                 dc2::log::PrintGame("%d,%d [%d][%d]\n", x, y, kind, cell->road_link);
 
                 for (j = 0; j < 0x118; j++) {
-                    if (PartsInfoData[j].kind == (grid + y * grid_w)[x].kind &&
+                    if (static_cast<u32>(PartsInfoData[j].kind) == (grid + y * grid_w)[x].kind &&
                         PartsInfoData[j].entrance == (grid + y * grid_w)[x].road_link &&
                         PartsInfoData[j].link == (grid + y * grid_w)[x].link) {
                         (grid + y * grid_w)[x].parts_no = j;

@@ -31,15 +31,6 @@
 #include "text/bounded.hpp"
 #include "water.hpp"
 
-static int IsAddMode();
-
-/**
- *
- * Non-zero when loading an additional map into the current map.
- *
- */
-static int mapAddMode;
-
 /**
  *
  * Group name of the placed map part.
@@ -456,15 +447,6 @@ void CMap::GetLightInfo(CMapLightingInfo *out_info, float *ratio, int num) {
     out_info->fog.far_value = fog[2];
     out_info->fog.near_value = fog[3];
     out_info->fog_enable = fog_num > 0;
-}
-
-/**
- *
- * Tells whether the map script being loaded adds to a map already loaded.
- *
- */
-static int IsAddMode() {
-    return mapAddMode;
 }
 
 unsigned int algn16_size(unsigned int size) {

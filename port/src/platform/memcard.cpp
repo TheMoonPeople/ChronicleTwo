@@ -215,13 +215,6 @@ static u16 MCBrowserName_Offset[3][4] = {
     {0x20, 0x1C, 0x1C, 0x1C},
 };
 
-/**
- *
- * Whether dungeon-tree state is included in the next save.
- *
- */
-static short DngTreeSaveFlag;
-
 namespace {
 struct BrowserTitle {
     std::string_view text;
@@ -718,7 +711,7 @@ int CMemoryCardManager::Step() {
         McError(status);
     }
 
-    if (job != func_no) {
+    if (job != static_cast<unsigned int>(func_no)) {
         changed = true;
     }
 
@@ -736,7 +729,7 @@ int CMemoryCardManager::SearchMcType() {
     int           result = {};
     MC_CARD_INFO *card = {};
 
-    if (port == 0 || (card = nullptr, port == 1)) {
+    if (port == 0 || port == 1) {
         card = &this->card[port];
     }
 
@@ -1269,7 +1262,7 @@ int CMemoryCardManager::CheckAlbum() {
                     dir_entries = result;
                     unsigned int file_size = dir_table[0].file_size_byte;
 
-                    if (file_size < GetSaveDataSize(MC_SIZE_ALBUM_FILE)) {
+                    if (file_size < static_cast<unsigned int>(GetSaveDataSize(MC_SIZE_ALBUM_FILE))) {
                         error_record->code = MC_ERROR_BROKEN;
                         *album_found = 0;
                     }
@@ -1524,7 +1517,7 @@ int CMemoryCardManager::LoadOmakeFile() {
     int           command = {};
     MC_CARD_INFO *card = {};
 
-    if (port == 0 || (card = nullptr, port == 1)) {
+    if (port == 0 || port == 1) {
         card = &this->card[port];
     }
 
@@ -1671,7 +1664,7 @@ int CMemoryCardManager::CheckOmakeFile() {
                     dir_entries = result;
                     unsigned int file_size = dir_table[6].file_size_byte;
 
-                    if (file_size < GetSaveDataSize(MC_SIZE_OMAKE_FILE)) {
+                    if (file_size < static_cast<unsigned int>(GetSaveDataSize(MC_SIZE_OMAKE_FILE))) {
                         error_record->code = MC_ERROR_BROKEN;
                         *album_found = 0;
                     }
@@ -1767,7 +1760,7 @@ int CMemoryCardManager::Format() {
     MC_ERROR_INFO *error_record = {};
     int            current_port = port;
 
-    if (current_port == 0 || (record = nullptr, current_port == 1)) {
+    if (current_port == 0 || current_port == 1) {
         record = &card[current_port];
     }
 
@@ -1870,7 +1863,7 @@ int CMemoryCardManager::McError(int code) {
     MC_CARD_INFO  *record = {};
     MC_ERROR_INFO *error_record = &error;
 
-    if (port == 0 || (record = nullptr, port == 1)) {
+    if (port == 0 || port == 1) {
         record = &card[port];
     }
 

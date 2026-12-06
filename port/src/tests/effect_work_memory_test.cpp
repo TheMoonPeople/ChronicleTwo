@@ -135,7 +135,7 @@ TEST_F(EffectWorkMemory, SkipsAGapThatOnlyFitsTheRetailObjectBudget) {
     EXPECT_EQ(effect->slot, 0);
     EXPECT_EQ(manager.slot[0][0], effect);
     const auto *guard = reinterpret_cast<const unsigned char *>(barrier);
-    for (int i = 0; i < 4 * sizeof(u_long128); ++i) {
+    for (std::size_t i = 0; i < 4 * sizeof(u_long128); ++i) {
         EXPECT_EQ(guard[i], 0xA5);
     }
 }
@@ -182,7 +182,7 @@ TEST_F(EffectWorkMemory, SecondaryCharactersSkipTheUndersizedFirstGap) {
     EXPECT_GT(script.sub_chara_work, barrier);
     ASSERT_NE(script.sub_chara[0], nullptr);
     const auto *guard = reinterpret_cast<const unsigned char *>(barrier);
-    for (int i = 0; i < 4 * sizeof(u_long128); ++i) {
+    for (std::size_t i = 0; i < 4 * sizeof(u_long128); ++i) {
         EXPECT_EQ(guard[i], 0xA5);
     }
 }
@@ -228,7 +228,7 @@ TEST_F(EffectWorkMemory, SpriteAllocationChecksCountAndInitializesEveryHostByte)
                                  2 * sizeof(_ES_SPRITE));
     EXPECT_TRUE(std::all_of(bytes.begin(), bytes.end(), [](unsigned char byte) { return byte == 0; }));
     const auto *guard = reinterpret_cast<const unsigned char *>(barrier);
-    for (int i = 0; i < 4 * sizeof(u_long128); ++i) {
+    for (std::size_t i = 0; i < 4 * sizeof(u_long128); ++i) {
         EXPECT_EQ(guard[i], 0xA5);
     }
     manager.DeleteSprite(sprites);

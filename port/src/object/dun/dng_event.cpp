@@ -67,13 +67,10 @@
 #include "userdata.hpp"
 #include "water.hpp"
 
-static int            FLS_FLOOR_ID;
 static int            gatekey_index[7] = {337, 339, 341, 342, 344, 348, 350};
 static int            keydoor_key_index[7] = {338, 340, -1, 343, 346, 349, 351};
 static int            counter_1489;
 static float          xchg_rot_list[4] = {0.0f, -HALF_PI, PI, HALF_PI};
-static int            nowTboxGroup;
-static int            nowTboxItemCnt;
 static float          at_1936__2[4] = {0.0f, 20.0f, 80.0f, 1.0f};
 static MapJumpMapInfo MainMapInfo;
 
@@ -1899,7 +1896,6 @@ void LoadDungeonMapFile(char *map_name, char *cfg_name, int gen_flag) {
     mgCTextureManager   *textures = {};
     int                  new_map = {};
     int                  image_size = {};
-    CMap                *map = {};
     int                  box = {};
     mgCCamera           *camera = {};
     int                  map_no = {};
@@ -2140,7 +2136,6 @@ void LoadDungeonMapFile(char *map_name, char *cfg_name, int gen_flag) {
         ActiveMonster->Initialize(DngMainScene);
     }
 
-    map = DngMainScene->GetMap(DngMainScene->active_map);
     AutoMapGen.mini_map.blink_cnt = 0;
     AutoMapGen.mini_map.large = 0;
     auto *map_slot = DngMainScene->GetSceneMap(DngMainScene->active_map);

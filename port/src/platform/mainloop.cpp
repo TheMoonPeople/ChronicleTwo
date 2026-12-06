@@ -79,17 +79,9 @@ static int PauseSel;
  */
 static int PauseMenuMode;
 /**
- * Whether leaving the pause menu has started.
- */
-static int exit_start;
-/**
  * Opacity of the pause-menu screen fade.
  */
 static float BlackFade;
-/**
- * Opacity of the pause-menu message fade.
- */
-static float BlackFade2;
 /**
  * Main memory arena for game resources.
  */
@@ -1026,6 +1018,7 @@ static int EventSelect() {
                 break;
             case DEBUG_EVENT_ROW_BOSS_BATTLE:
                 BossBattleSelFlag = true;
+                [[fallthrough]];
             case DEBUG_EVENT_ROW_EVENT:
                 event_view = true;
                 return false;
@@ -1124,10 +1117,6 @@ void ReLoadFontTexture(int texture_no) {
                 file_name = "FontTex_2_0.json";
             }
 
-            if (&mgTexManager == nullptr) {
-                return;
-            }
-
             FontTex[page] = mgTexManager.EnterTexture(texture_no, file_name.data(), FontDataAdr[page], 0, 0);
         }
     }
@@ -1152,9 +1141,7 @@ void InitPauseMenu(int texture_block) {
     PauseMes.SetWindowMode(MES_WIN_YESNO);
     BlackFade = 0.0f;
     PauseSel = PAUSE_CHOICE_CONTINUE;
-    BlackFade2 = 0.0f;
     PauseMenuMode = PAUSE_MENU_OPEN;
-    exit_start = false;
 }
 
 int PauseMenu() {

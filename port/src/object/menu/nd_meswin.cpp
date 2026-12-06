@@ -79,8 +79,6 @@ struct message_anchor_table {
     float point[19][2]; /**< Anchor coordinates. */
 };
 
-static const int mes_buffer_size = 0x200;
-
 static const int min_centered_width = 0x2D;
 
 static const int cursor_tex_x = 0x60;
@@ -91,8 +89,6 @@ static const int cursor_w = 0x28;
 
 static const int cursor_h = 0x18;
 
-static const int movie_ccframes_per_second = 25;
-
 static const int screen_w = 0x200;
 
 static const int movie_ccbottom_y = 0x1D0;
@@ -100,8 +96,6 @@ static const int movie_ccbottom_y = 0x1D0;
 static const int movie_ccslots = 20;
 
 static const int movie_ccstr_size = 0x15E;
-
-const int mes_win_tbl_size = 450;
 
 const int mes_name_count = 16;
 
@@ -4693,6 +4687,7 @@ int CalcIntersectionPointSphereAndLine(float *center, float radius, float *line_
             hit2[3] = 1.0f;
             sceVu0AddVector(hit2, hit2, line_a);
             hit2[3] = 1.0f;
+            [[fallthrough]];
         case 1:
             sceVu0ScaleVector(hit1, direction, root1);
             hit1[3] = 1.0f;

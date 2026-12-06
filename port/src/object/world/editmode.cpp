@@ -78,13 +78,6 @@ static int PuuSideRotCameraFlag;
 
 /**
  *
- * Slot of the part currently selected for placement.
- *
- */
-static int PlacePartsNo;
-
-/**
- *
  * Definition ID of the part currently selected for placement.
  *
  */
@@ -145,13 +138,6 @@ static int PlaceRiverCnt;
  *
  */
 static int RemoveMtnCnt;
-
-/**
- *
- * Distance from the placement cursor to its direction marker.
- *
- */
-static float eDirCurLen;
 
 /**
  *
@@ -771,7 +757,6 @@ void ClearUndoFlag() {
 }
 
 void ClearEditFlag() {
-    PlacePartsNo = -1;
     PartsInfoID = -1;
     NowSelectWallParts = -1;
     SelectWallGroup = -1;
@@ -3043,7 +3028,6 @@ void EditModeCore(CScene *scene) {
                                 NowSelectWallParts = parts_no;
                                 SelectWallGroup = 0;
                                 eDirCurRot[1] = mgAngleLimit(PI + camera->GetAngle());
-                                eDirCurLen = 200.0f;
                                 eDirCurRot[0] = 0.0f;
                             }
                         }

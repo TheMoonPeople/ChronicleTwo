@@ -20,14 +20,14 @@ ThreadParam Param(void (*entry)(void *), int priority) {
     return param;
 }
 
-void LoopA(void * /*unused*/) {
+[[noreturn]] void LoopA(void * /*unused*/) {
     for (;;) {
         g_log += 'A';
         RotateThreadReadyQueue(kPriority);
     }
 }
 
-void LoopB(void * /*unused*/) {
+[[noreturn]] void LoopB(void * /*unused*/) {
     for (;;) {
         g_log += 'B';
         RotateThreadReadyQueue(kPriority);
@@ -48,7 +48,7 @@ void AppendTOnce(void * /*unused*/) {
     g_log += 'T';
 }
 
-void RotateForever(void * /*unused*/) {
+[[noreturn]] void RotateForever(void * /*unused*/) {
     for (;;) {
         RotateThreadReadyQueue(kPriority);
     }

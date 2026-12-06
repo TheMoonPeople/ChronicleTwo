@@ -483,13 +483,6 @@ static char *jis_ptr_table[2] = {nullptr, nullptr};
 
 /**
  *
- * Points to the name entry window frame texture.
- *
- */
-static mgCTexture *NameRegiWaku;
-
-/**
- *
  * Points to the scrolling name entry background texture.
  *
  */
@@ -1049,13 +1042,11 @@ void NameRegistInit(mgCMemory *stack, int *tex_block, int open_type) {
     MenuEnterIMG(NameRegiMenuPtr->tex_block[0], reinterpret_cast<u8 *>(AssetDirectoryRead(pack, "img.json", &file_size)), nullptr);
     NameRegiTex1 = textures->GetTexture("nameregi", -1);
     NameRegiBGTile = textures->GetTexture("nameregi", -1);
-    NameRegiWaku = nullptr;
     NameRegiCursor = nullptr;
     u8 *waku_img = reinterpret_cast<u8 *>(AssetDirectoryRead(pack, "edmenu.json", &file_size));
 
     if (waku_img != nullptr) {
         MenuEnterIMG(NameRegiMenuPtr->tex_block[0], waku_img, "m");
-        NameRegiWaku = textures->GetTexture("menueff0m", -1);
     }
 
     u8 *cursor_img = GetMenuMainIMGPtr();

@@ -83,13 +83,6 @@ static int CastingLureTime;
 
 /**
  *
- * Extra line payout requested during a cast.
- *
- */
-static int AddLineSpeed;
-
-/**
- *
  * Whether a hooked fish is being fought.
  *
  */
@@ -614,7 +607,6 @@ int CastingLure(float *target) {
     sceVu0Normalize(to_target, to_target);
     sceVu0ScaleVector(FlyingPoint.velo, to_target, horizontal_speed);
     FlyingPoint.velo[1] = flight_time * lift_ratio;
-    AddLineSpeed = 0;
     CastingLureFlag = 1;
     return CastingLureTime;
 }
@@ -622,7 +614,6 @@ int CastingLure(float *target) {
 void EndCastingLure() {
     CastingLureFlag = 0;
     CastingLureTime = 0;
-    AddLineSpeed = 0;
 }
 
 int CatchLine(float *target, float reach) {

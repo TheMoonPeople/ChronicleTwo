@@ -90,48 +90,6 @@ static s16 TitleMCActivePort;
 
 /**
  *
- * Holds the E3 trial menu selection.
- *
- */
-static int E3Select;
-
-/**
- *
- * Holds the vertical position of the E3 title sprite.
- *
- */
-static float E3_Title_SpriteY;
-
-/**
- *
- * Holds the vertical position of the E3 trial sprite.
- *
- */
-static float E3_Trial_SpriteY;
-
-/**
- *
- * Controls drawing of the E3 trial information board.
- *
- */
-static int E3ModeBoardDrawFlag;
-
-/**
- *
- * Holds the E3 trial information board alpha.
- *
- */
-static int E3ModeBoardDrawAlpha;
-
-/**
- *
- * Holds the trial title black overlay alpha.
- *
- */
-static int Trial_TitleBlackFadeAlpha;
-
-/**
- *
  * Selects the attract movie requested by the demo runner.
  *
  */
@@ -151,7 +109,6 @@ static u8 TitleRushWaitCountBoot;
  */
 static int TitleCameraPhase;
 
-static u8               TitleMCFuncFlag;
 static u8               TitleMCCheckNow;
 static s16              TitleMainMCCheckPhase;
 static mgCCameraFollow *TitleCamera;
@@ -159,16 +116,10 @@ static mgCCamera       *TitleCamera2;
 static CWaveTable      *WaveTable__3;
 static CMap            *TitleMap;
 static s8               DCRuncherMode;
-static int              DCRuncherCounter;
 static u_int            TitleEventSound;
-static mgCTexture      *Tex_TitleBG;
 static mgCTexture      *Tex_Chronicle;
 static mgCTexture      *Tex_Logo;
-static mgCTexture      *Tex_Plate;
-static mgCTexture      *Tex_TitleLight;
-static mgCTexture      *Tex_TitleCursor;
 static mgCTexture      *Tex_TrialMsg;
-static mgCTexture      *Tex_TitleBG2;
 
 static MC_ICON_DATA MC_ICON_Data[3] = {
     {.name = "dc2_ic.gltf",   .resource = {}},
@@ -179,7 +130,6 @@ void               TitleModeInit();
 void               CalcPushAlpha(int index, float *alpha);
 void               TitleMCCheckInit(int boot_mode);
 int                CheckAppInstallForTitle();
-static mgCTexture *RushStart;
 static s8          TitleBootEventNo;
 u8                 GameBootInit;
 u8                 TitleHDDCheckFlag = 1;
@@ -258,13 +208,6 @@ static mgCTexture *RushWork;
  *
  */
 static RUSH_INFO RushInfo;
-
-/**
- *
- * Records whether the attract movie START debug indicator is drawn.
- *
- */
-static s8 debug_start_drawflag;
 
 /**
  *
@@ -693,7 +636,6 @@ void TitleInit(INIT_LOOP_ARG arg) {
  */
 static void TitleBootInit() {
     RushMovie = new (DataBuffer.Alloc(Align16Blocks(sizeof(CMovie)) + 2)) CMovie;
-    TitleMCFuncFlag = 1;
     TitleMCCheckNow = 0;
     TitleMainMCCheckPhase = 0;
     TitleMCCheck = dc2::mc::CreateManager(DataBuffer, TitleMCCheck);
@@ -751,14 +693,9 @@ static void TitleBootInit() {
     LoadFile2(lang_file, dc2::memory::AvailableFrom(DataBuffer, map_buffer), &file_size, 0);
     DataBuffer.Alloc(Align16Blocks(file_size));
     textures->EnterIMGFile(map_buffer, 0x40, nullptr, nullptr);
-    Tex_TitleBG = textures->GetTexture("bg", -1);
     Tex_Chronicle = textures->GetTexture("chro", -1);
     Tex_Logo = textures->GetTexture("moji", -1);
-    Tex_Plate = textures->GetTexture("plate", -1);
-    Tex_TitleLight = textures->GetTexture("kage", -1);
-    Tex_TitleCursor = textures->GetTexture("mnmain", -1);
     Tex_TrialMsg = textures->GetTexture("tr_mes", -1);
-    Tex_TitleBG2 = textures->GetTexture("bg2", -1);
     DataBuffer.Align64();
     const auto save_directory = dc2::menu::ReadMenuFile("save.pac");
     for (auto &icon : MC_ICON_Data) {
@@ -775,7 +712,6 @@ static void TitleBootInit() {
         textures->EnterIMGFile(reinterpret_cast<u_char *>(push_start_img), 0x43, nullptr, nullptr);
     }
 
-    RushStart = textures->GetTexture("pushstart", 0x43);
     DataBuffer.Alloc(Align16Blocks(file_size));
     auto *sound_workspace = DataBuffer.Alloc(0x280);
     title_sound_buffer.stSetChildBuffer(DataBuffer, sound_workspace, 0x280);
@@ -810,7 +746,6 @@ static void TitleBootInit() {
     TitleScene->read_buffer_storage = ReadBufferLease();
     TitleScene->fade.Initialize();
     DCRuncherMode = 0;
-    DCRuncherCounter = 0;
 
     if (TitleBootEventNo == 1) {
         TitleInfo->mode = TITLE_MODE_RUSH_MOVIE;
@@ -1314,7 +1249,6 @@ void InitRushMovie(int movie_no) {
     TitleScene->fade.Initialize();
     RushInfo.push_alpha = 0.0f;
     TitlePushStart_AlphaPlus = 1;
-    debug_start_drawflag = 0;
 }
 
 /**
@@ -1341,10 +1275,6 @@ int RushMovieKey() {
                 end = 1;
             }
 
-            if (DebugFlag != 0 && GamePad__2.Down(PAD_R1 | PAD_R2)) {
-                debug_start_drawflag ^= 1;
-            }
-
             if (end) {
                 TitleScene->fade.Initialize();
                 TitleScene->fade.FadeOut(50, 0.0f, 0.0f, 0.0f);
@@ -1363,7 +1293,6 @@ int RushMovieKey() {
                     }
 
                     if (DCSelectedMovie == 1) {
-                        DCRuncherCounter = 0;
                     }
                 }
 
@@ -1456,13 +1385,7 @@ void TitleModeInit() {
     TitleMCActivePort = 0;
     TitleMCCheck->port = 0;
     TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-    E3Select = 0;
-    E3_Title_SpriteY = 34.0f;
-    E3ModeBoardDrawFlag = 0;
-    E3_Trial_SpriteY = 236.0f;
-    E3ModeBoardDrawAlpha = 0;
     TitleRushWaitCount = PAL_TIMING(1250, 1500);
-    Trial_TitleBlackFadeAlpha = 0;
     DCSelectedMovie = 0;
 
     if (TitleRushWaitCountBoot == 0) {
@@ -1869,7 +1792,6 @@ void TitleModeDraw() {
     SetSpriteEnv(&prim, MENU_SPRITE_ENV_TEXTURE);
     float left = 0.0f;
     float top = 24.0f;
-    float title_alpha = TitleInfo->title_alpha;
     PrimQuad(Tex_Chronicle, 0.0f, top, mgRect<int>(0, 0, 0x200, 0x1A0), fptosi(TitleInfo->title_alpha), 0x80, 0x80, 0x80);
     mgRect<int> start_rect(start_button_tbl[LanguageCode].left, start_button_tbl[LanguageCode].top,
                            start_button_tbl[LanguageCode].right, start_button_tbl[LanguageCode].bottom);

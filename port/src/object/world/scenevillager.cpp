@@ -26,19 +26,6 @@
 
 /**
  *
- * Rounds a byte count up to the number of 16-byte memory blocks it occupies.
- *
- */
-static inline u_int align16_blocks(u_int size) {
-    if (size & 0xF) {
-        return (size >> 4) + 1;
-    }
-
-    return size >> 4;
-}
-
-/**
- *
  * Villager motion names indexed by VILLAGER_MOTION.
  *
  */
@@ -167,8 +154,6 @@ void CScene::GetCharaLighting(float (*lights)[4], float *ambient) {
 
         int   i = {};
         float lowest = {};
-        float next = {};
-        float third = {};
 
         if (map->map_info.chara_light_adjust != 0) {
             light_scale = map->map_info.chara_light_adjust_value[0];
@@ -895,7 +880,6 @@ int CScene::GetTalkEvent(float *position, CSceneEventData *event) {
 
                     if (mgDistVector(character_position, position) < range) {
 
-                        CSceneEventData cleared_event;
                         event->chara_slot = slot;
                         event->chara_no = GetCharaNo(slot);
                         event->event.point_no = slot - SCENE_VILLAGER_SLOT_TOP;
@@ -968,7 +952,6 @@ void SetCharaMotion(CCharacter2 *chara, int motion_id, int mode) {
 }
 
 void CScene::StepVillager() {
-    CScene *scene = this;
     int     count = {};
     int     i = {};
 

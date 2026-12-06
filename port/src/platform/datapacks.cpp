@@ -20,7 +20,6 @@
 #include <unordered_set>
 #include <utility>
 
-#define STBI_ONLY_PNG
 #define STBI_NO_STDIO
 #ifndef __SWITCH__
 #include "kazarov_bridge/rust/lib.h"
@@ -300,7 +299,7 @@ bool ChainFits(uint32_t width, uint32_t height, std::size_t count) {
     for (std::size_t mip = 0; mip < count; ++mip) {
         total += uint64_t{std::max(1u, width >> mip)} * std::max(1u, height >> mip) * 4;
     }
-    return total <= kMaxDecodedBytes && total <= std::numeric_limits<std::size_t>::max();
+    return total <= kMaxDecodedBytes && std::in_range<std::size_t>(total);
 }
 
 } // namespace
@@ -844,7 +843,7 @@ bool ReadFileBytes(const std::filesystem::path &path, std::vector<uint8_t> &byte
     }
     const auto end = static_cast<std::streamoff>(file.tellg());
     if (end < 0 || std::cmp_greater(end, max_bytes) ||
-        static_cast<std::uint64_t>(end) > std::numeric_limits<std::size_t>::max()) {
+        !std::in_range<std::size_t>(end)) {
         return false;
     }
     file.seekg(0);

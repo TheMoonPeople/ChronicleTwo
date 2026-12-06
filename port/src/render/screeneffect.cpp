@@ -304,8 +304,6 @@ void LensFlareDraw(const LensFlareSun &sun, const float colour[4], const LensFla
     }
 
     // Shares the main depth: the occlusion plate is tested against the scene exactly as on the GS.
-    const auto               frame_w = static_cast<uint32_t>(mgScreenWidth);
-    const auto               frame_h = static_cast<uint32_t>(mgScreenHeight);
     const gfx::TextureHandle entry = mgPortCurrentTarget();
     const auto [first, second, mask] = LensFlareTargets();
 

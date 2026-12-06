@@ -287,14 +287,6 @@ static char *fname_1858[2] = {
 
 /**
  *
- * Number of equipment icons copied for each player character.
- *
- */
-static int loopnumtbl_2360[2] = {
-    3, 2};
-
-/**
- *
  * Point that the menu camera looks at by default.
  *
  */
@@ -564,13 +556,6 @@ CMenuItemUse MenuItemUse;
  *
  */
 MENU_INIT_ARG MenuArg;
-
-/**
- *
- * Resource pack containing the active sub-menu background.
- *
- */
-static u_long128 *MenuMainSubDataPackAdr;
 
 /**
  *
@@ -1551,7 +1536,6 @@ int MenuInternInit(mgCMemory *stack, int open_type, int capture) {
     }
 
     if (open_type != MENU_OPEN_INVENT) {
-        MenuMainSubDataPackAdr = stack->stack + stack->stack_used;
         MenuCommonReadData(stack, fname_1858, 0);
         MenuMainFrameModeSet(MENU_MAIN_FRAME_OPEN, true);
         int icon_count = 0;
@@ -2444,6 +2428,7 @@ int MenuInitCore(MENU_INIT_ARG *arg) {
             break;
         case MENU_OPEN_USE_ITEM:
             sound = SYSTEM_SE_DECIDE;
+            [[fallthrough]];
         case MENU_OPEN_USE_ITEM_B:
             MenuScreenBlackBeltSet(0);
             MenuCommonInfo->now_mode = MENU_MODE_ITEM_SELECT;

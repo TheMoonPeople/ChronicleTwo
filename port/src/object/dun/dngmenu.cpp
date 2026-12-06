@@ -7,9 +7,6 @@
 #include <cstring>
 #include <format>
 
-#include "text/bounded.hpp"
-
-#define MES_WINDOW_OUT_OF_LINE_INIT
 #include "dataread.hpp"
 #include "dngfloor.hpp"
 #include "dngmenu.hpp"
@@ -31,6 +28,7 @@
 #include "savedatadungeon.hpp"
 #include "scenesnd.hpp"
 #include "sysmes.hpp"
+#include "text/bounded.hpp"
 #include "userdata.hpp"
 #undef MES_WINDOW_OUT_OF_LINE_INIT
 
@@ -502,45 +500,6 @@ struct RootMarkOffset {
     s16 y; /**< Vertical position of the mark inside its grid cell. */
 };
 
-/**
- *
- * Offsets of the passage marks within each passage shape.
- *
- */
-static RootMarkOffset markOffsetTable_1092[10] = {
-    {6, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2},
-    {4, -2}
-};
-
-/**
- *
- * Offset of the special passage mark in dungeon six.
- *
- */
-static RootMarkOffset zerumaito_offset_1110 = {
-    13, -11};
-
-/**
- *
- * Texture coordinates of the passage-type marks.
- *
- */
-static s16 root_type_texturecrd_1216[5][2] = {
-    {0,   0 },
-    {490, 0 },
-    {490, 22},
-    {490, 44},
-    {294, 18}
-};
-
 unsigned int CDngFreeMap::DrawGlidCheck(GLID_INFO *glid) {
     unsigned int marks = {};
 
@@ -604,34 +563,6 @@ struct RoomGlyphOffset {
     s16 x; /**< Horizontal glyph offset within the room picture. */
     s16 y; /**< Vertical glyph offset within the room picture. */
 };
-
-/**
- *
- * Texture rectangles of the visited-room labels.
- *
- */
-static s16 get_moji_tbl_1524[16] = {
-    0, 172, 62, 22, 0, 194, 62, 20, 0, 216, 62, 20, -1, 0, 0, 0};
-
-/**
- *
- * Destination offsets of the visited-room labels.
- *
- */
-static RoomGlyphOffset put_moji_tbl_1525[4] = {
-    {20, -7},
-    {20, -7},
-    {20, 0 },
-    {10, 10}
-};
-
-/**
- *
- * Room-mark animation speed in menu and event modes.
- *
- */
-static float stepCntTbl_1501[2] = {
-    0.0628318563f, 0.125663713f};
 
 void CDngFreeMap::DrawGlid(mgRect<float> rect) {
     mgCDrawPrim prim;
@@ -2569,13 +2500,6 @@ int CMenuTreeMap::FadeInOutMenu() {
 
 /**
  *
- * Dungeon used by the floor-information panel.
- *
- */
-static u8 DngInfoStageNo = 1;
-
-/**
- *
  * Carries the two file names read while opening the dungeon tree map.
  *
  */
@@ -2677,7 +2601,6 @@ void DngTreeMapInit(mgCMemory *stack, int *tex_block, int menu_mode, int dng_no)
 
     CMenuTreePt->dng_no = dng_no;
     MenuDngMap->dng_no = dng_no;
-    DngInfoStageNo = dng_no;
     char filename[40];
     std::snprintf(filename, sizeof(filename), "dmap%d.pac", dng_no);
     DngTreeReadNames names = {
@@ -2749,13 +2672,6 @@ int CMenuTreeMap::StepMapCore() {
 
     /**
      *
-     * Navigation state reset when the map opens or the cursor moves.
-     *
-     */
-    static int old_direction = -1;
-
-    /**
-     *
      * Room the cursor last moved away from, passed back to GetKeyNextRoom.
      *
      */
@@ -2780,7 +2696,6 @@ int CMenuTreeMap::StepMapCore() {
                 InitEnd();
                 selection_changed = true;
                 cursor_reset = true;
-                old_direction = -1;
                 old_glid = nullptr;
             }
 
@@ -2819,7 +2734,6 @@ int CMenuTreeMap::StepMapCore() {
                 }
 
                 old_glid = nullptr;
-                old_direction = -1;
             }
 
             break;
@@ -2949,7 +2863,6 @@ int CMenuTreeMap::StepMapCore() {
                     if (next != nullptr && next != select_glid && next->room.selectable == 1) {
                         MenuSePlay(SYSTEM_SE_CURSOR);
                         old_glid = select_glid;
-                        old_direction = -1;
                         select_glid = next;
                         MenuDngMap->SetNextRoomPos(select_glid);
                         DngTreeMapActiveLightRate = 0.0f;

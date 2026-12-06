@@ -68,29 +68,6 @@ static int emapRectNum;
  */
 static int emapRectIdx;
 
-/**
- * Number of fixed part placements read by the script.
- */
-static int emapFixNum;
-
-/**
- * Index of the next fixed part placement.
- */
-static int emapFixIdx;
-
-/**
- *
- * Rounds a byte count up to a number of 16-byte allocation blocks.
- *
- */
-static inline u32 align16_blocks(u32 n) {
-    if (n & 0xF) {
-        return (n >> 4) + 1;
-    }
-
-    return n >> 4;
-}
-
 void CEditInfoMngr::Initialize() {
     parts_info_num = 0;
     parts_info = nullptr;
@@ -659,8 +636,6 @@ void CEditInfoMngr::LoadEditInfo(char *script, int size, mgCMemory *memory) {
     emapRect = nullptr;
     emapRectNum = 0;
     emapRectIdx = 0;
-    emapFixNum = 0;
-    emapFixIdx = 0;
     CScriptInterpreter interpreter;
     interpreter.SetTag(emap_tag);
     interpreter.SetScript(script, size);

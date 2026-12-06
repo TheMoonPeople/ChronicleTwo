@@ -52,8 +52,7 @@ public:
 };
 } // namespace dc2::scene
 
-static uptr        LoadMapData(SCN_LOADMAP_INFO2 &info, int deferred);
-static const u_int timer0_count = 0x10000000;
+static uptr LoadMapData(SCN_LOADMAP_INFO2 &info, int deferred);
 
 namespace {
 std::size_t MapLoadCapacity(const SCN_LOADMAP_INFO2 &info);

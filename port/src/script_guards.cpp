@@ -113,7 +113,6 @@ template <typename Array>
 constexpr int Extent = static_cast<int>(std::extent_v<Array>);
 
 constexpr int kMonsterSlotEnd = static_cast<int>(DNG_CHARA_SLOT_MONSTER) + static_cast<int>(MONSTER_ACTIVE_MAX);
-constexpr int kUnbounded = std::numeric_limits<int>::max();
 
 /**
  *

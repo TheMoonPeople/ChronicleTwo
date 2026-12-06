@@ -193,13 +193,6 @@ static int EditModeChgFlag;
 
 /**
  *
- * Frame used to render the town water surface.
- *
- */
-static mgCFrame *WaterFrame;
-
-/**
- *
  * Red marker frame used by town editing.
  *
  */
@@ -246,13 +239,6 @@ int ActiveCharaNo;
  *
  */
 static int ControlCharaID;
-
-/**
- *
- * Town event transition flag.
- *
- */
-static int EventSquareJump;
 
 /**
  *
@@ -590,7 +576,6 @@ void EditInit(INIT_LOOP_ARG arg) {
     mgInitLighting();
     InitInterior();
     InitSubMapLoadStep();
-    EventSquareJump = 0;
     mgActiveLighting(0, 0);
     mgInitActiveLighting();
 
@@ -888,7 +873,6 @@ void EditInit(INIT_LOOP_ARG arg) {
 
     EditMapJump(SearchMapNo(GetMapName(arg.map_no, nullptr)));
     NowLoadingBarStep();
-    WaterFrame = nullptr;
     InitEditFlag();
     SetCurrentDir(nullptr);
 
@@ -1021,7 +1005,6 @@ int SubMapLoadStep() {
 
 int EditLoop() {
     static int       old_cm;
-    CMap            *map = {};
     CCharacter2     *chara = {};
     CCameraControl  *camera = {};
     CCameraControl  *walk_camera = {};
@@ -1926,12 +1909,6 @@ int EditLoop() {
     if (DebugFlag != 0) {
         /**
          *
-         * Persistent debug battle-start counter.
-         *
-         */
-        static int start_bt_cnt = 0;
-        /**
-         *
          * Whether debug encounters are enabled.
          *
          */
@@ -1942,12 +1919,6 @@ int EditLoop() {
          *
          */
         static int show_encount_cnt = 0;
-        /**
-         *
-         * Selection of the next debug encounter, or -1 for none.
-         *
-         */
-        static int next_encount = -1;
 
         if (show_time_step > 0 || show_encount_cnt > 0) {
             mgCDrawPrim prim;
@@ -2720,7 +2691,6 @@ void UpdateTreasureFlagsCore(int map_no) {
 }
 
 int EditDrawCore() {
-    static int             flag;
     static char            init;
     int                    screen_no = {};
     CMap                  *maps[8];
@@ -3051,7 +3021,6 @@ int EditDrawCore() {
         }
 
         if (init == 0) {
-            flag = 0;
             init = 1;
         }
 

@@ -246,7 +246,6 @@ void CEffect::Step(int steps) {
     float              distance = {};
     float              duration = {};
     float              rate = {};
-    int                axis = {};
 
     if (active == 0) {
         return;
@@ -413,6 +412,8 @@ void CEffect::Step(int steps) {
                     *value += (float) (amount * sin((frame * (360.0f / duration)) * 0.017453293005625408));
                 }
 
+                break;
+            case EFFECT_CHANGE_NONE:
                 break;
         }
     }
@@ -975,7 +976,7 @@ void CEffectCtrl::SetOrigin(float *origin) {
 }
 
 CEffectCtrl &CEffectCtrl::operator=(const CEffectCtrl &other) {
-    sceVu0CopyVector((float *) origin, (float *) other.origin);
+    std::ranges::copy(other.origin, origin);
     run = other.run;
     entry = other.entry;
     repeat = other.repeat;
@@ -998,27 +999,27 @@ CEffectCtrl &CEffectCtrl::operator=(const CEffectCtrl &other) {
     width = other.width;
     height = other.height;
     dir = other.dir;
-    sceVu0CopyVector((float *) pos, (float *) other.pos);
+    std::ranges::copy(other.pos, pos);
     pos_rand_type = other.pos_rand_type;
-    sceVu0CopyVector((float *) pos_rand, (float *) other.pos_rand);
+    std::ranges::copy(other.pos_rand, pos_rand);
     pos_rand_count = other.pos_rand_count;
     this->move_type.x = other.move_type.x;
     this->move_type.y = other.move_type.y;
     this->move_type.z = other.move_type.z;
-    sceVu0CopyVector((float *) velo, (float *) other.velo);
-    sceVu0CopyVector((float *) acc, (float *) other.acc);
-    sceVu0CopyVector((float *) velo_mul, (float *) other.velo_mul);
-    sceVu0CopyVector((float *) acc_mul, (float *) other.acc_mul);
-    sceVu0CopyVector((float *) move_p1, (float *) other.move_p1);
-    sceVu0CopyVector((float *) move_p2, (float *) other.move_p2);
+    std::ranges::copy(other.velo, velo);
+    std::ranges::copy(other.acc, acc);
+    std::ranges::copy(other.velo_mul, velo_mul);
+    std::ranges::copy(other.acc_mul, acc_mul);
+    std::ranges::copy(other.move_p1, move_p1);
+    std::ranges::copy(other.move_p2, move_p2);
     velo_rand_type = other.velo_rand_type;
     acc_rand_type = other.acc_rand_type;
     move_p1_rand_type = other.move_p1_rand_type;
     move_p2_rand_type = other.move_p2_rand_type;
-    sceVu0CopyVector((float *) velo_rand, (float *) other.velo_rand);
-    sceVu0CopyVector((float *) acc_rand, (float *) other.acc_rand);
-    sceVu0CopyVector((float *) move_p1_rand, (float *) other.move_p1_rand);
-    sceVu0CopyVector((float *) move_p2_rand, (float *) other.move_p2_rand);
+    std::ranges::copy(other.velo_rand, velo_rand);
+    std::ranges::copy(other.acc_rand, acc_rand);
+    std::ranges::copy(other.move_p1_rand, move_p1_rand);
+    std::ranges::copy(other.move_p2_rand, move_p2_rand);
     velo_rand_count = other.velo_rand_count;
     acc_rand_count = other.acc_rand_count;
     move_p1_rand_count = other.move_p1_rand_count;
@@ -1026,18 +1027,18 @@ CEffectCtrl &CEffectCtrl::operator=(const CEffectCtrl &other) {
     this->scale_type.x = other.scale_type.x;
     this->scale_type.y = other.scale_type.y;
     this->scale_type.z = other.scale_type.z;
-    sceVu0CopyVector((float *) scale, (float *) other.scale);
-    sceVu0CopyVector((float *) svelo, (float *) other.svelo);
-    sceVu0CopyVector((float *) scale_p1, (float *) other.scale_p1);
-    sceVu0CopyVector((float *) scale_p2, (float *) other.scale_p2);
+    std::ranges::copy(other.scale, scale);
+    std::ranges::copy(other.svelo, svelo);
+    std::ranges::copy(other.scale_p1, scale_p1);
+    std::ranges::copy(other.scale_p2, scale_p2);
     scale_rand_type = other.scale_rand_type;
     svelo_rand_type = other.svelo_rand_type;
     scale_p1_rand_type = other.scale_p1_rand_type;
     scale_p2_rand_type = other.scale_p2_rand_type;
-    sceVu0CopyVector((float *) scale_rand, (float *) other.scale_rand);
-    sceVu0CopyVector((float *) svelo_rand, (float *) other.svelo_rand);
-    sceVu0CopyVector((float *) scale_p1_rand, (float *) other.scale_p1_rand);
-    sceVu0CopyVector((float *) scale_p2_rand, (float *) other.scale_p2_rand);
+    std::ranges::copy(other.scale_rand, scale_rand);
+    std::ranges::copy(other.svelo_rand, svelo_rand);
+    std::ranges::copy(other.scale_p1_rand, scale_p1_rand);
+    std::ranges::copy(other.scale_p2_rand, scale_p2_rand);
     scale_rand_count = other.scale_rand_count;
     svelo_rand_count = other.svelo_rand_count;
     scale_p1_rand_count = other.scale_p1_rand_count;
@@ -1061,7 +1062,7 @@ CEffectCtrl &CEffectCtrl::operator=(const CEffectCtrl &other) {
     texture = other.texture;
     tex_get_type = other.tex_get_type;
     gravity = other.gravity;
-    sceVu0CopyVector((float *) gravity_pos, (float *) other.gravity_pos);
+    std::ranges::copy(other.gravity_pos, gravity_pos);
     gravity_accel = other.gravity_accel;
     gravity_mass = other.gravity_mass;
     return *this;

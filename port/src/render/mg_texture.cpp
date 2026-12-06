@@ -42,13 +42,6 @@
 
 /**
  *
- * Gives the quadwords a buffer of the given bytes takes, rounded up.
- *
- */
-#define QWORDS(bytes) ((bytes) % 16 == 0 ? (bytes) / 16 : (bytes) / 16 + 1)
-
-/**
- *
  * Words of the DMA tags, VIF codes and GIF tags the upload chains are
  * built from.
  *
@@ -61,102 +54,6 @@ enum {
     GIF_NREG_1 = 0x10000000,   /**< GIF tag upper word: one register descriptor. */
     GIF_FLG_IMAGE = 0x08000000 /**< GIF tag upper word: image data. */
 };
-
-/**
- *
- * DMA chain flushing the GS texture cache.
- *
- */
-static u_char texflush_dma[48] __attribute__((aligned(16))) = {
-    0x02,
-    0x00,
-    0x00,
-    0x10,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x02,
-    0x00,
-    0x00,
-    0x50,
-    0x01,
-    0x80,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x10,
-    0x0E,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x3F,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-};
-
-static inline u_int align16_blocks(u_int n) {
-    if (n & 0xF) {
-        return (n >> 4) + 1;
-    }
-
-    return n >> 4;
-}
-
-/**
- *
- * Gives the VRAM block address of the Z buffer and stores the GS blocks
- * it spans, which 8-bit textures can borrow while it holds nothing.
- *
- */
-static int GetZBufVram(int *size) {
-    mgCTexture frame;
-
-    mgGetTextureZ(0);
-    mgGetFrameBuffer(&frame);
-    *size = frame.width * frame.width * 4 / 256;
-    return mgZBUF_1.bits.zbp << 5;
-}
-
-/**
- *
- * Tells whether a texture can be placed in the Z buffer's VRAM, which
- * holds unswizzled 8-bit textures only, and stores the blocks it needs.
- *
- */
-static int CheckCopyToZBufVram(mgCTexture *texture, int *size) {
-    *size = 0;
-
-    if (texture->swizzled == 0 && texture->bpp == 8 && texture->image[0] != nullptr) {
-        *size = texture->vram_size * 4;
-        return 1;
-    }
-
-    return 0;
-}
 
 mgCTexture::mgCTexture() {
     Initialize();
@@ -208,6 +105,7 @@ void mgCTexture::Bilinear(int mode) {
             case 1:
                 tex1.MMAG = 1;
                 tex1.MMIN = 4;
+                [[fallthrough]];
             case 2:
                 tex1.MMAG = 1;
                 tex1.MMIN = 5;
@@ -449,38 +347,6 @@ mgCTextureBlock *mgCTextureManager::GetTextureBlock(int block) {
     return LiveAnimationBlock(blocks[block]);
 }
 
-static inline int FirstBlock(int block) { return block; }
-
-/**
- *
- * Identifies the archive format of an IMG texture archive from its
- * signature, or gives MG_IMG_VERSION_NONE when the data is not one.
- *
- */
-static int GetIMGVersion(char *img) {
-    if (img == nullptr) {
-        return MG_IMG_VERSION_NONE;
-    }
-
-    if (memcmp(img, "IM", 2) != 0) {
-        return MG_IMG_VERSION_NONE;
-    }
-
-    if (memcmp(img, "IMG", 3) == 0) {
-        return MG_IMG_VERSION_IMG;
-    }
-
-    if (memcmp(img, "IM2", 3) == 0) {
-        return MG_IMG_VERSION_IM2;
-    }
-
-    if (memcmp(img, "IM3", 3) == 0) {
-        return MG_IMG_VERSION_IM3;
-    }
-
-    return MG_IMG_VERSION_NONE;
-}
-
 int mgGetIMGHeaderNum(char *img);
 
 mgIMG_HEADER mgGetIMGHeader(char *img, int index);
@@ -516,21 +382,6 @@ void mgCTextureManager::EndEnterTexture(int block) {
 
 int mgLoadImage(u_int *packet, int base, int format, int width, u_long128 *image, int quadwords,
                 int pos_x, int pos_y, int size_w, int size_h);
-
-/**
- *
- * Writes the DMA chain flushing the GS texture cache, when given a
- * buffer; gives the quadwords it takes either way.
- *
- */
-static int SetTexFlush_TagCnt(u_int *buffer) {
-    if (buffer == nullptr) {
-        return 3;
-    }
-
-    std::memcpy(buffer, texflush_dma, sizeof(texflush_dma));
-    return 3;
-}
 
 sceGsTex0 &sceGsTex0::operator=(const sceGsTex0 &src) {
     value = src.value;
@@ -782,10 +633,6 @@ int Log2Ceil(int value) {
     }
 
     return bits;
-}
-
-u_int QuadwordsFor(u_int bytes) {
-    return (bytes + 15) / 16;
 }
 
 int PsmForBpp(int bpp) {
@@ -2010,7 +1857,7 @@ bool MgTextureCopyRegion(const mgCTexture *source, int sx, int sy, mgCTexture *d
     const uint32_t physical_width = (1u << destination->tex0.TW) * scale;
     const uint32_t physical_height = (1u << destination->tex0.TH) * scale;
     if (physical_width > kMaxCanvasSide || physical_height > kMaxCanvasSide ||
-        (uint64_t{physical_width} * physical_height + uint64_t{width} * height * scale * scale) * 4 > kCanvasByteBudget) {
+        (uint64_t{physical_width} * physical_height + static_cast<uint64_t>(width) * height * scale * scale) * 4 > kCanvasByteBudget) {
         return false;
     }
     auto      &pixels = catalog_pixels[destination];

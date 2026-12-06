@@ -2884,7 +2884,6 @@ int _GET_RANGE_MONS_ID(dc2::script::RunArguments stack, int argc) {
     float       self_pos[4];
     float       other_pos[4];
     int         i = {};
-    int         j = {};
     int         count = {};
     RangeEntry *entry = entries;
 

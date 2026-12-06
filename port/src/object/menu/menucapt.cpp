@@ -34,55 +34,6 @@
 
 /**
  *
- * Chapter title fade and display mode.
- *
- */
-static MenuChapterModeID MenuChapterMode;
-
-/**
- *
- * Chapter title texture blocks, display counter and logo opacity.
- *
- */
-static MENU_CHAPTER_INFO *MenuChapterInfo;
-
-/**
- *
- * Background texture for the chapter title.
- *
- */
-static mgCTexture *MenuChapterBG;
-
-/**
- *
- * Logo texture for the chapter title.
- *
- */
-static mgCTexture *MenuChapter_Logo;
-
-/**
- *
- * Loaded chapter sound bank ID.
- *
- */
-static u32 MenuChapterSnd_ID;
-
-/**
- *
- * Frame counter for chapter narration and sound playback.
- *
- */
-static int menu_snd_counter;
-
-/**
- *
- * Elapsed frames used to time out chapter narration.
- *
- */
-static int menu_chap_error_check_cnt;
-
-/**
- *
  * Memory stack reserved for chapter images, sound and display state.
  *
  */

@@ -466,15 +466,6 @@ int CCameraControl::Iam() {
 
 #include "common.h"
 
-#include "first_person_walk.hpp"
-#include "input/camera_control_state.hpp"
-
-#define CAMERA_CONTROL_USE_RETAIL_ASSIGNMENT
-#include <cmath>
-
-#include "cameracontrol.hpp"
-#undef CAMERA_CONTROL_USE_RETAIL_ASSIGNMENT
-
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -484,7 +475,9 @@ int CCameraControl::Iam() {
 #include "dng_main.hpp"
 #include "editctrl.hpp"
 #include "editloop.hpp"
+#include "first_person_walk.hpp"
 #include "gamepad.hpp"
+#include "input/camera_control_state.hpp"
 #include "mainloop.hpp"
 #include "mg_math.hpp"
 #include "photo.hpp"

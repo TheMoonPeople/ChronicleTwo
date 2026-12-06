@@ -889,22 +889,28 @@ bool PortQuickLoadoutTarget(const CGameDataUsed *item, int *chara, int *row) {
     }
     switch (GetItemDataType(item->item_no)) {
         case ITEM_DATA_MAX_MELEE:
-            *chara = USER_CHARA_MAX, *row = 0;
+            *chara = USER_CHARA_MAX;
+            *row = 0;
             break;
         case ITEM_DATA_MAX_GUN:
-            *chara = USER_CHARA_MAX, *row = 1;
+            *chara = USER_CHARA_MAX;
+            *row = 1;
             break;
         case ITEM_DATA_MONICA_MELEE:
-            *chara = USER_CHARA_MONICA, *row = 0;
+            *chara = USER_CHARA_MONICA;
+            *row = 0;
             break;
         case ITEM_DATA_MONICA_MAGIC:
-            *chara = USER_CHARA_MONICA, *row = 1;
+            *chara = USER_CHARA_MONICA;
+            *row = 1;
             break;
         case ITEM_DATA_ROBO_ARM:
-            *chara = USER_CHARA_ROBO, *row = 0;
+            *chara = USER_CHARA_ROBO;
+            *row = 0;
             break;
         case ITEM_DATA_ROBO_LEG:
-            *chara = USER_CHARA_ROBO, *row = 1;
+            *chara = USER_CHARA_ROBO;
+            *row = 1;
             break;
         default:
             return false;

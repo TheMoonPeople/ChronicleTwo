@@ -43,19 +43,19 @@ volatile std::uintptr_t g_bad_address = 0x10; /**< Invalid address used by the f
     *reinterpret_cast<volatile int *>(g_bad_address) = 1;
 }
 
-[[gnu::noinline]] void CrashTestAbort() {
+[[noreturn]] [[gnu::noinline]] void CrashTestAbort() {
     std::abort();
 }
 
-[[gnu::noinline]] void CrashTestAssert() {
+[[noreturn]] [[gnu::noinline]] void CrashTestAssert() {
     __assert(__FILE__, __LINE__, "crash test");
 }
 
-[[gnu::noinline]] void CrashTestUnimplemented() {
+[[noreturn]] [[gnu::noinline]] void CrashTestUnimplemented() {
     PS2_UNIMPLEMENTED();
 }
 
-[[gnu::noinline]] void CrashTestTerminate() {
+[[noreturn]] [[gnu::noinline]] void CrashTestTerminate() {
     throw std::runtime_error("crash test");
 }
 
@@ -79,7 +79,7 @@ volatile std::uintptr_t g_bad_address = 0x10; /**< Invalid address used by the f
 }
 
 // Faults on SDL's audio thread, through a stream of its own (the dummy driver where there is no device).
-[[gnu::noinline]] void CrashTestAudioThread() {
+[[noreturn]] [[gnu::noinline]] void CrashTestAudioThread() {
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
         SDL_InitSubSystem(SDL_INIT_AUDIO);
@@ -146,13 +146,11 @@ void CrashTestFire(CrashTestMode mode) {
             CrashTestUnimplemented();
         case CrashTestMode::Terminate:
             CrashTestTerminate();
-            break;
         case CrashTestMode::StackOverflow:
             CrashTestStackOverflow(0);
             break;
         case CrashTestMode::AudioThread:
             CrashTestAudioThread();
-            break;
         case CrashTestMode::None:
             break;
     }

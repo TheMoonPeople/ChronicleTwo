@@ -16,9 +16,7 @@
 
 TEST(MenuCursor, BothBandsKeepTheCursorTextureAndColor) {
     dc2::test::ScopedGlobalObject<mgDrawManager.render_info> info_owner;
-    auto                                                    &info = info_owner.Get();
     dc2::test::ScopedGlobalObject<mgVif1Packet>              packet_owner;
-    auto                                                    &packet = packet_owner.Get();
     const int                                                saved_width = mgScreenWidth;
     const int                                                saved_height = mgScreenHeight;
     mgScreenWidth = 512;
@@ -67,9 +65,7 @@ TEST(MenuCursor, YesNoMouseTintsEachChoiceOnceAndControllerKeepsRetailColor) {
     InputSetOverride(0, &neutral_input);
     GamePad__2.pad[0].button = 0;
     dc2::test::ScopedGlobalObject<mgDrawManager.render_info> info_owner;
-    auto                                                    &info = info_owner.Get();
     dc2::test::ScopedGlobalObject<mgVif1Packet>              packet_owner;
-    auto                                                    &packet = packet_owner.Get();
     ClsMes                                                   message;
     short                                                    text[] = {0, 0};
     message.buff = dc2::text::MessageTable::Parse(std::as_bytes(std::span(text)));

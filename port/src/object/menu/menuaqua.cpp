@@ -583,41 +583,6 @@ static signed char GyoRaceRankingData;
 
 /**
  *
- * Arena used while parsing race fish definitions.
- *
- */
-static mgCMemory *spi_gyorace_stack;
-
-/**
- *
- * Fish definitions populated by the race script.
- *
- */
-static CGyoraceFishData *spi_gyorace_data;
-
-/**
- *
- * Race fish record currently populated by the script.
- *
- */
-static CGameDataUsed *spi_nowanalyze_gyorace_data;
-
-/**
- *
- * Number of fish records expected by the race script.
- *
- */
-static short spi_nowanalyze_gyorace_limmit;
-
-/**
- *
- * Fish record index advanced by the race script.
- *
- */
-static short spi_gyorace_counter;
-
-/**
- *
  * Arena used while parsing fish tournament prizes.
  *
  */
@@ -643,20 +608,6 @@ static short FishTournamentGoodsNum;
  *
  */
 signed char FishTournamentGoodsType;
-
-/**
- *
- * Prize group currently populated by the script.
- *
- */
-static fish_prize_group *spiFishTournamentGoods;
-
-/**
- *
- * Prize record currently populated by the script.
- *
- */
-static fish_prize_record *spi_fish_prize_info;
 
 /**
  *
@@ -772,13 +723,6 @@ static s16 GyoraceNowMode;
 
 /**
  *
- * Phase of the current race menu screen.
- *
- */
-static s16 GyoraceNowPhase;
-
-/**
- *
  * Enables drawing of the race confirmation question.
  *
  */
@@ -881,13 +825,6 @@ static int MenuLoadFishTopLine;
  *
  */
 static CGameDataUsed *MenuLoadFishSelectData;
-
-/**
- *
- * Texture used for the aquarium fish load board.
- *
- */
-static mgCTexture *MenuLoadBoardTex;
 
 /**
  *
@@ -2171,8 +2108,6 @@ void CAquaFish::NextThink(int think, NEXT_THINK_PARAM *param) {
             }
 
             if (swim_mode == AQUA_FISH_SWIM_ROUND) {
-                float min_speed = {};
-                float accel = {};
 
                 SetMotion("\x92\xca\x8f\xed", 0);
                 round.dir = GetRandI(2);
@@ -2653,7 +2588,6 @@ void DrawEsaDropRoot(CFishFood *food, float bottom) {
     if (food == nullptr) {
         return;
     } else {
-        static int  count = 0;
         mgCDrawPrim prim;
         float       pos[4];
         int         left[4];
@@ -3830,7 +3764,7 @@ void CAquarium::SettingAqua() {
      */
     static u16 aqua_frame_sizetbl[3] = {26965, 36965, 36965};
 
-    if (m_aquarium_para == nullptr || m_aquarium_para->active_tank < 0 || m_aquarium_para->active_tank >= 3) {
+    if (m_aquarium_para == nullptr || m_aquarium_para->active_tank >= 3) {
         return;
     }
     int fish_num = aquarium_fish_maxtbl[m_aquarium_para->active_tank];
@@ -6527,6 +6461,7 @@ int MenuAquaKey() {
         case AQUA_MENU_INIT:
             AquaMode = AQUA_MENU_OPEN_FADE_WAIT;
             GamePad__2.MenuModeOff();
+            [[fallthrough]];
         case AQUA_MENU_OPEN_FADE_WAIT:
             Aquarium.Step();
 
@@ -6589,6 +6524,7 @@ int MenuAquaKey() {
             }
 
             AquaMode = AQUA_MENU_CLEAR;
+            [[fallthrough]];
         case AQUA_MENU_CLEAR:
             Aquarium.Clear();
             GamePad__2.KeyLock(0);
@@ -6975,7 +6911,6 @@ void InitFishPrize() {
     fish_prize_buildstack = nullptr;
     FishTournamentGoods = nullptr;
     FishTournamentGoodsNum = 0;
-    spi_fish_prize_info = nullptr;
 }
 
 int LoadFishPrize(int goods_type, mgCMemory *pool);
@@ -7250,7 +7185,6 @@ void GyoraceMenuInit(mgCMemory *memory, int *tex_block, int) {
 
     GyoracerActive = nullptr;
     GyoraceFishTex = nullptr;
-    MenuLoadBoardTex = nullptr;
     GyoraceExeCfgBuffer = nullptr;
     GyoraceExeCfgBufferSize = 0;
     GyoraceQuestionMsgDrawFlag = false;
@@ -7310,7 +7244,6 @@ void GyoraceMenuInit(mgCMemory *memory, int *tex_block, int) {
     MenuPosData->AttachCommonTexInfo();
     MenuCommonInfo->key_enable = 1;
     GyoraceNowMode = GYORACE_MENU_LOAD;
-    GyoraceNowPhase = 0;
     StartReadBG();
     constexpr std::size_t scratch_bytes = 0xC00;
     const auto            available_bytes = dc2::memory::RemainingBytes(GyoraceStack);
@@ -7402,7 +7335,6 @@ int GyoraceMenuKey() {
      * Stores the fish being renamed while the name-entry menu is open.
      *
      */
-    static CGameDataUsed *local_gdata = nullptr;
     CDC2Mes              *ask = MenuDCMsg[0];
     CDC2Mes              *tactics_mes = MenuDCMsg[1];
     int                   list_update = false;
@@ -7458,7 +7390,6 @@ int GyoraceMenuKey() {
                 GyoraceFishTex = textures->GetTexture("omaketx", -1);
                 GyoraceCursor = textures->GetTexture("mnmain", -1);
                 Tex_Aqualium = textures->GetTexture("amenu0", -1);
-                MenuLoadBoardTex = textures->GetTexture("mt0", -1);
                 MenuPosData->AttachCommonTexInfo();
                 scroll_init = true;
                 GyoraceHaveFishListScrlInit = true;
@@ -7492,7 +7423,6 @@ int GyoraceMenuKey() {
                             se = SYSTEM_SE_CANCEL;
                         } else {
                             Nameregi_Target.target = 3;
-                            local_gdata = &space->fish;
                             Nameregi_Target.item = &space->fish;
                             MenuMainScene->fade.FadeOut(40, 0.0f, 0.0f, 0.0f);
                             GyoraceNowMode = GYORACE_MENU_RENAME_FADE;
@@ -7589,7 +7519,6 @@ int GyoraceMenuKey() {
             break;
         case GYORACE_MENU_RENAME:
             if (NameRegistKey() != 0) {
-                local_gdata = nullptr;
                 MenuMainScene->fade.FadeIn(20);
                 GyoraceNowMode = GYORACE_MENU_MAIN;
                 GyoracerListUpdate();
@@ -8237,6 +8166,7 @@ void GyoraceMenuDraw() {
             switch (GyoraceNowMode) {
                 case GYORACE_MENU_LOAD_FISH:
                     show_cursor = true;
+                    [[fallthrough]];
                 case GYORACE_MENU_RESET_CONFIRM:
                 case GYORACE_MENU_ASSIGN_CONFIRM:
                 case GYORACE_MENU_ASSIGN_RESULT:

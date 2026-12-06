@@ -25,14 +25,14 @@ int CountCallBack(int /*unused*/) {
     return 0;
 }
 
-void CountingLoop(void * /*unused*/) {
+[[noreturn]] void CountingLoop(void * /*unused*/) {
     for (;;) {
         ++g_thread_runs;
         RotateThreadReadyQueue(10);
     }
 }
 
-void VSyncSpinLoop(void * /*unused*/) {
+[[noreturn]] void VSyncSpinLoop(void * /*unused*/) {
     for (;;) {
         ++g_thread_runs;
         WaitVSync(mgGetVSyncCount(), 1);

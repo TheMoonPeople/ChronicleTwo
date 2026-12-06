@@ -236,13 +236,6 @@ static short WorldMap_MapNo;
 
 /**
  *
- * Dungeon floor requested by the selected travel destination.
- *
- */
-static short WorldMap_DngFloor;
-
-/**
- *
  * Number of scripted world map places.
  *
  */
@@ -1173,7 +1166,6 @@ inline CWorldMapMenu::CWorldMapMenu() {
     spi_wmappos_tbl = nullptr;
     WorldMap_MapNo = -1;
     WorldMap_NextLoopNo = -1;
-    WorldMap_DngFloor = -1;
 }
 
 int WorldMoveInit(mgCMemory *stack, int *tex_block, int open_type) {

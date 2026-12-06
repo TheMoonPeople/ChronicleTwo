@@ -78,20 +78,6 @@ static float at_1240__3[4] = {0.0f, 1.0f, 0.0f, 1.0f};
 
 /**
  *
- * Phase of the pulsing glow drawn behind glowing pickups.
- *
- */
-static float anim_1410;
-
-/**
- *
- * Whether anim_1410 has been given its starting phase.
- *
- */
-static s8 init_1411;
-
-/**
- *
  * Japanese names of the monster families, indexed by family.
  *
  */

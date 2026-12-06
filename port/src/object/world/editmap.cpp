@@ -36,9 +36,6 @@ static EditVector at_1837__2 = {
 };
 
 const int kRiverPolyFlag = 0x10;
-const int kMaxInfoId = 0x100;
-const int kInfoFixedFlag = 0x1;
-const int kInfoRiverRelatedFlag = 0x80000;
 
 /**
  * Class name returned by the editor map object.
@@ -46,74 +43,9 @@ const int kInfoRiverRelatedFlag = 0x80000;
 static char *CEditMapName = "CEditMap";
 
 /**
- * Editor map receiving script commands.
- */
-static CEditMap *emapMap;
-
-/**
- * Part-information manager receiving script commands.
- */
-static CEditInfoMngr *emapInfo;
-
-/**
  * Memory used by the editor map script.
  */
 static mgCMemory *emapStack;
-
-/**
- * Editor-map index state cleared before script interpretation.
- */
-static int emapIdx;
-
-/**
- * Editor-map information state cleared before script interpretation.
- */
-static int emapNowInfo;
-
-/**
- * Rectangle state cleared before editor-map script interpretation.
- */
-static int emapRect;
-
-/**
- * Rectangle count cleared before editor-map script interpretation.
- */
-static int emapRectNum;
-
-/**
- * Rectangle index cleared before editor-map script interpretation.
- */
-static int emapRectIdx;
-
-/**
- * Number of fixed-part placements in the script.
- */
-static int emapFixNum;
-
-/**
- * Number of initial-part placements in the script.
- */
-static int emapInitNum;
-
-/**
- * Next fixed-part placement to populate.
- */
-static int emapFixIdx;
-
-/**
- * Next initial-part placement to populate.
- */
-static int emapInitIdx;
-
-/**
- * Fixed-part placements populated by the script.
- */
-static ePlaceData *emapFix;
-
-/**
- * Initial-part placements populated by the script.
- */
-static ePlaceData *emapInit;
 
 char *CEditMap::Iam() {
     return CEditMapName;
@@ -121,7 +53,6 @@ char *CEditMap::Iam() {
 
 void CEditMap::Initialize() {
     int i = {};
-    int offset = {};
     area_no = -1;
     edit_parts_max = 0;
     edit_parts = nullptr;
@@ -151,11 +82,9 @@ void CEditMap::Initialize() {
     river_poly_margin = 0;
     grid_max = 4;
     i = 0;
-    offset = 0;
 
     for (; i < grid_max; i++) {
         this->grid[i] = nullptr;
-        offset += 4;
     }
 
     ClearHouse();
@@ -1725,9 +1654,7 @@ int CEditMap::DrawSub(int mode) {
 
 void CEditMap::LoadEditInfo(char *script, int size, mgCMemory *stack) {
     int has_river = {};
-    emapMap = this;
     emapStack = stack;
-    emapInfo = &info_mngr;
     has_river = 0;
 
     for (int n = 0; n < info_mngr.parts_info_num; n++) {
@@ -1911,13 +1838,6 @@ void CEditMap::LoadEditInfo(char *script, int size, mgCMemory *stack) {
         }
     }
 
-    emapIdx = 0;
-    emapNowInfo = 0;
-    emapRect = 0;
-    emapRectNum = 0;
-    emapRectIdx = 0;
-    emapFixNum = 0;
-    emapFixIdx = 0;
     PortApplyEditMapConfig(this, script, size, stack);
 
     river_info = new (emapStack->Alloc(0x142)) CEditPartsInfo[EDIT_MAP_RIVER_PARTS_MAX];

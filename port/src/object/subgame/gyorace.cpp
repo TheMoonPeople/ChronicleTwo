@@ -192,13 +192,6 @@ static mgCTexture *EffectTex;
 
 /**
  *
- * Secondary texture of the fish-race splash effects.
- *
- */
-static mgCTexture *EffectTex2;
-
-/**
- *
  * Index of the player's entrant in the fish race.
  *
  */
@@ -227,13 +220,6 @@ static float win_alpha;
 
 /**
  *
- * Next slot in the race splash-effect ring.
- *
- */
-static int effect_cnt;
-
-/**
- *
  * Frames remaining before race commentary can advance.
  *
  */
@@ -245,20 +231,6 @@ static int mes_count;
  *
  */
 static int jyunkai_flg;
-
-/**
- *
- * Race initialization flag reset before playback.
- *
- */
-static int hantei_flg;
-
-/**
- *
- * Race initialization counter reset before playback.
- *
- */
-static int goal_cnt;
 
 /**
  *
@@ -428,8 +400,6 @@ int sgInitGyoRace(SubGameInfo *info) {
     mgGetAmbient(old_ambient);
     win_alpha = 128.0f;
     jyunkai_flg = false;
-    hantei_flg = false;
-    goal_cnt = 0;
     mes_count = 0;
     rank_count = 0;
     battle_EffectPara = new (memory->Alloc((sizeof(BattleEffectPrim) * GYORACE_EFFECT_NUM * GYORACE_EFFECT_SPARK_NUM + 15) / 16 + 2)) BattleEffectPrim[GYORACE_EFFECT_NUM][GYORACE_EFFECT_SPARK_NUM];
@@ -677,7 +647,6 @@ int sgInitGyoRace(SubGameInfo *info) {
         textures->DeleteBlock(WindowTexb);
         LoadFile(image_path, dc2::memory::AvailableFrom(BuffTextureData, texture_buffer), &size);
         textures->EnterIMGFile(reinterpret_cast<unsigned char *>(texture_buffer), WindowTexb, &BuffTextureData, nullptr);
-        EffectTex2 = textures->GetTexture("grt_moji", -1);
         EffectTexb = WindowTexb + 1;
         textures->DeleteBlock(EffectTexb);
         textures->EnterIMGFile(reinterpret_cast<unsigned char *>(texture_buffer), EffectTexb, &BuffTextureData, nullptr);

@@ -65,26 +65,6 @@
  */
 static const int sort_type_count = 36;
 
-/**
- *
- * Default number of miscellaneous-information entries in a menu layout.
- *
- */
-static const int default_etc_count = 96;
-
-/**
- *
- * Rounds a byte count up to the number of 16-byte allocation blocks.
- *
- */
-static inline unsigned int align16_blocks(unsigned int n) {
-    if (n & 0xF) {
-        return (n >> 4) + 1;
-    }
-
-    return n >> 4;
-}
-
 int CompGameData(int item_a, int item_b);
 
 int SeitonItemBoardSub(CGameDataUsed *items, int count);

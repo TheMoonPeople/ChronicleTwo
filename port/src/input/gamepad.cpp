@@ -216,6 +216,7 @@ int read_pad(PAD_STATUS *status, int port, int slot) {
 
             (*phase)++;
 
+            [[fallthrough]];
         case PAD_PHASE_ANALOG_SET:
             if (scePadSetMainMode(port, slot, 1, 3) == 1) {
                 (*phase)++;
@@ -515,7 +516,7 @@ namespace {
  * the vertical blanks elapsed since its last turn, then yields.
  *
  */
-void GamePadStep(void *) {
+[[noreturn]] void GamePadStep(void *) {
     while (true) {
         int now = mgGetVSyncCount();
         int elapsed = now - old_vsync;

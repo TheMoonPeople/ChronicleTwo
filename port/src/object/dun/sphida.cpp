@@ -136,6 +136,7 @@ void CPowGage::Step() {
             power = 0.0f;
             code = POWGAGE_CODE_NONE;
             state = POWGAGE_STATE_CHARGE;
+            [[fallthrough]];
         case POWGAGE_STATE_CHARGE:
             if (reverse == 0) {
                 count++;
@@ -167,6 +168,7 @@ void CPowGage::Step() {
 
                 break;
             }
+            [[fallthrough]];
         case POWGAGE_STATE_IMPACT:
             count--;
 

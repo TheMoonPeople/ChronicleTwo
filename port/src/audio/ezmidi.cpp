@@ -51,7 +51,7 @@ int ezMidi(int command, int argument) {
         case EzMidiCommand::GetVolume:
             return mixer.Volume(port);
         default:
-            audio::Trace("ezmidi: command 0x%x argument 0x%x has no host equivalent", command, argument);
+            audio::Trace("ezmidi: command 0x%x argument 0x%x has no host equivalent", static_cast<unsigned int>(command), static_cast<unsigned int>(argument));
             return 0;
     }
 }

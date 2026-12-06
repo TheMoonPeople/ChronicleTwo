@@ -29,8 +29,6 @@ CWaveTable::CWaveTable() {
 CWaveTable::~CWaveTable() {
 }
 
-static inline float WaveSample(float height) { return height; }
-
 void CWaveTable::GetEffect() {
     static int cnt = 0;
     int        i = {};

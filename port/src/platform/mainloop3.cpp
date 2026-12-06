@@ -384,7 +384,6 @@ int EmergencyMessage(int error) {
     ReLoadFontTexture(1);
 
     // Frame counter wrapping after one hundred error-display iterations.
-    static int col = 0;
 
     // Localized message shown by the hard-disk error display.
     static char *txt;
@@ -403,7 +402,5 @@ int EmergencyMessage(int error) {
         }
 
         mgEndFrame(nullptr);
-        col++;
-        col %= 100;
     }
 }

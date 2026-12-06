@@ -396,24 +396,10 @@ static float fusion_color_val;
 
 /**
  *
- * Phase of the spectrumisation frame scale oscillation.
- *
- */
-static float SpectolFrameScaleAngle;
-
-/**
- *
  * Opacity of the spectrumisation frame.
  *
  */
 static float SpectolFrameFadeAlpha;
-
-/**
- *
- * Non-zero while menu effect scripts are paused.
- *
- */
-static int FxScriptManPauseFlag;
 
 /**
  *
@@ -428,13 +414,6 @@ static CDataCommon *debug_common_data;
  *
  */
 static u8 view_weapon_flag;
-
-/**
- *
- * Previous weapon used by the preview comparison.
- *
- */
-static CGameDataUsed *OldViewWep;
 
 /**
  *
@@ -1406,6 +1385,7 @@ int CBaseMenuClass::IsSpectolTrans(int select_key, int push_button) {
 
                         break;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     cancel = true;
                     break;
@@ -1552,6 +1532,7 @@ int CBaseMenuClass::IsSpectolFusion(int select_key, int push_button) {
                         sndflag = false;
                         return 2;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     form->draw_flag = false;
 
@@ -1675,6 +1656,7 @@ int CBaseMenuClass::IsTrush(int select_key, int push_button) {
                     step += 1;
                     return 2;
                 }
+                [[fallthrough]];
             case MENU_PUSH_BUTTON_CANCEL:
                 IsAskEnd(SYSTEM_SE_CANCEL, form);
                 return 0;
@@ -2348,7 +2330,6 @@ void SpectolFrameCalc(CActionChara *chara, int active) {
         SpectolFrame->SetFadeFlag(1);
         SpectolFrame->fade_alpha = SpectolFrameFadeAlpha;
         SpectolFrameFadeAlpha *= 0.98f;
-        SpectolFrameScaleAngle += 0.31415927f;
     }
 }
 
@@ -3021,7 +3002,7 @@ int CMenuKeyFunc::EnableSwapNowPos(MENU_SWAPITEM_INFO *swap) {
                 if (num > 1) {
                     result = MENU_SWAP_CHECK_HOW_MUCH;
                 }
-            } else if (held_no != active->item_no) {
+            } else if (held_no != static_cast<u32>(active->item_no)) {
                 if (held_used == USED_ITEM_TYPE_ITEM && active->used_type == USED_ITEM_TYPE_GIFT_BOX) {
                     result = MENU_SWAP_CHECK_OK;
                 } else {
@@ -3154,7 +3135,7 @@ int CMenuKeyFunc::EnableSwapNowPos(MENU_SWAPITEM_INFO *swap) {
                         }
                     } else if (have_item.CheckTypeEnableStack()) {
                         result = MENU_SWAP_CHECK_OK;
-                    } else if (held_no != used->item_no) {
+                    } else if (held_no != static_cast<u32>(used->item_no)) {
                         result = MENU_SWAP_CHECK_OK;
                     } else {
                         result = MENU_SWAP_CHECK_OK;
@@ -4825,7 +4806,6 @@ void CMenuItemInfo::SaveViewWeaponStatus() {
         cursor_item = SearchNowPosItemExist();
 
         if (cursor_item == view_weapon) {
-            OldViewWep = cursor_item;
             NewViewWep = (&MenuCommonInfo->have_item);
 
             if (key_arg_no == ITEM_MENU_PANEL_WEAPON) {
@@ -4838,7 +4818,6 @@ void CMenuItemInfo::SaveViewWeaponStatus() {
         CGameDataUsed *have_data = (&MenuCommonInfo->have_item);
 
         if (have_data == view_weapon) {
-            OldViewWep = have_data;
             view_weapon_flag = true;
             NewViewWep = cursor_item;
         }
@@ -5698,7 +5677,6 @@ int CMenuItemInfo::IsAskExtend(int select_key, int push_button) {
      * Counter of the extended weapon build-up effect.
      *
      */
-    static int         Effect_Counter = 0;
     mgCTextureManager *tex_manager = &mgTexManager;
     CMenuPosDataForm  *mes_form = MenuMesForm[7];
     int                reading = ReadBGSync();
@@ -5850,6 +5828,7 @@ int CMenuItemInfo::IsAskExtend(int select_key, int push_button) {
                                 step++;
                                 break;
                             }
+                            [[fallthrough]];
                         case MENU_PUSH_BUTTON_CANCEL:
                             if (MenuCommonInfo->cursor_form != nullptr) {
                                 MenuCommonInfo->cursor_form->draw_flag = true;
@@ -5906,7 +5885,6 @@ int CMenuItemInfo::IsAskExtend(int select_key, int push_button) {
                         BuildEndFlag = false;
                         const auto path = ItemFilePath(name_message->item_mes[info->select_no + 1], 1);
                         work.Align64();
-                        u_long128 *buffer = work.stGetTop();
                         StartReadBG();
                         if (path) {
                             std::string owned_path = *path;
@@ -10528,7 +10506,6 @@ void CMenuItemInfo::SetItemEffect() {
             float position[4];
             MenuActionChara[0]->GetPosition(position);
             field_chara->SetPosition(position);
-            FxScriptManPauseFlag = true;
             MenuActionChara[0]->effect_man = FxScriptMan;
             // Plays the ordinary recovery effect.
             FxScriptMan->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", 0, 0);
@@ -11243,20 +11220,6 @@ int CMenuItemInfo::KeyStep() {
 int MenuItemKey() {
     int ret = {};
 
-    /**
-     *
-     * Previous item preview page remembered by the menu input handler.
-     *
-     */
-    static int old_viewmode = 0;
-
-    /**
-     *
-     * Previous preview character remembered by the menu input handler.
-     *
-     */
-    static int old_chrid = 0;
-
     switch (CMenuItemInfoPt->sub_menu) {
         case MENU_ITEM_SUB_MENU_NONE: {
             int faded = {};
@@ -11284,9 +11247,6 @@ int MenuItemKey() {
                     for (i = 0; i < 3; i++) {
                         CMenuItemInfoPt->chara_poly_form[i]->SetActionCharaPtr(nullptr, -1, -1);
                     }
-
-                    old_viewmode = CMenuItemInfoPt->view_mode;
-                    old_chrid = CMenuItemInfoPt->sub_view;
 
                     if (CMenuItemInfoPt->next_sub_menu == MENU_ITEM_SUB_MENU_MONSTER_BOX) {
                         MenuCommonInfo->SetWakuType(-1);
@@ -12535,7 +12495,6 @@ int MenuItemInitCore(mgCMemory *stack, int *tex_block, int mode) {
     if (stack->lock != 0 || dc2::memory::RemainingBytes(*stack).size() / sizeof(u_long128) <= 0x80) {
         throw std::length_error("inventory menu workspace is too small");
     }
-    FxScriptManPauseFlag = false;
     u_long128 *buffer = stack->stack;
     if (stack->Alloc(0x80) == nullptr ||
         !MenuItemBGDataMemory.stShareBuffer(*stack, std::span(buffer, static_cast<std::size_t>(stack->stack_used)))) {

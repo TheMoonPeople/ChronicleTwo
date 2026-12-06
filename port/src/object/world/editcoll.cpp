@@ -374,7 +374,7 @@ int CEditCollision::OverlapPoly3XZ(float (*triangle)[4], float (*matrix)[4], flo
     for (index = 0; index < poly_count; index++, source++) {
         mgApplyMatrixN(transformed, matrix, source->vertex, 3);
 
-        if (!mgAbs(transformed[0][1] > 0.1f) && !mgAbs(transformed[1][1] > 0.1f) && !mgAbs(transformed[2][1] > 0.1f)) {
+        if (!(transformed[0][1] > 0.1f) && !(transformed[1][1] > 0.1f) && !(transformed[2][1] > 0.1f)) {
             total += mgAbs(OverlapPoly3AreaXZ(triangle, transformed, nullptr));
         }
     }

@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "platform/archive_mount.hpp"
@@ -101,7 +102,7 @@ public:
     bool Read(std::size_t index, std::vector<std::uint8_t> &bytes, std::uint64_t max_bytes) const override {
         bytes.clear();
         const auto size = entries_.at(index).size;
-        if (size > max_bytes || size > std::numeric_limits<std::size_t>::max()) {
+        if (size > max_bytes || !std::in_range<std::size_t>(size)) {
             return false;
         }
         bytes.resize(static_cast<std::size_t>(size));

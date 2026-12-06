@@ -103,7 +103,7 @@ def compile_arguments(entry: dict) -> list[str]:
     return shlex.split(entry.get("command", ""), posix=True)
 
 
-def inspect_compile_commands(path: Path, root: Path) -> list[str]:
+def inspect_compile_commands(path: Path, root: Path, allowed_exclusions: frozenset[str] = frozenset()) -> list[str]:
     if not path.is_file():
         return [f"{relative(path, root)}: compile database does not exist"]
     try:
@@ -145,7 +145,8 @@ def inspect_compile_commands(path: Path, root: Path) -> list[str]:
             issues.append(f"compile database: all Clang warnings must be enabled for {source_name}")
         compatibility_warning = re.compile(r"-Wno-(?:c\+\+98-compat|pre-c\+\+(?:14|17|20|23|26)-compat)(?:-pedantic)?$")
         for argument in arguments:
-            if argument.startswith("-Wno-") and not compatibility_warning.fullmatch(argument):
+            if (argument.startswith("-Wno-") and not compatibility_warning.fullmatch(argument) and
+                    argument not in allowed_exclusions):
                 issues.append(f"compile database: native warning exclusion {argument} for {source_name}")
         for index, argument in enumerate(arguments):
             value = None
@@ -168,7 +169,7 @@ def inspect_compile_commands(path: Path, root: Path) -> list[str]:
     return issues
 
 
-def audit(root: Path, compile_commands: Path | None = None) -> list[str]:
+def audit(root: Path, compile_commands: Path | None = None, allowed_exclusions: frozenset[str] = frozenset()) -> list[str]:
     root = root.resolve()
     issues = inspect_cmake(root)
     for code_root in (root / "port/src", root / "port/include"):
@@ -186,7 +187,7 @@ def audit(root: Path, compile_commands: Path | None = None) -> list[str]:
                 issues.append(f"{relative(path, root)}: platform-suffixed native filename")
             issues.extend(inspect_source(path, root))
     if compile_commands is not None:
-        issues.extend(inspect_compile_commands(compile_commands, root))
+        issues.extend(inspect_compile_commands(compile_commands, root, allowed_exclusions))
     return issues
 
 
@@ -196,11 +197,13 @@ def main() -> int:
     database = parser.add_mutually_exclusive_group()
     database.add_argument("--compile-commands", type=Path, help="Optional compile_commands.json to verify")
     database.add_argument("--build", type=Path, help="Optional build directory containing compile_commands.json")
+    parser.add_argument("--allow-warning-exclusion", action="append", default=[],
+                        help="A -Wno- option the build declares for native code (CT_WARNINGS); repeatable")
     args = parser.parse_args()
     compile_commands = args.compile_commands
     if args.build is not None:
         compile_commands = args.build / "compile_commands.json"
-    issues = audit(args.root, compile_commands)
+    issues = audit(args.root, compile_commands, frozenset(args.allow_warning_exclusion))
     for issue in issues:
         print(issue)
     if not issues:

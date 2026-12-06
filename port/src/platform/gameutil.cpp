@@ -109,7 +109,7 @@ Mot_List *MotionProc(mgCFrame *root, float time, Mot_List *list,
     key = low - 1;
     next = key + 1;
 
-    if (next > count - 1) {
+    if (static_cast<unsigned int>(next) > count - 1) {
         next = key;
     }
 

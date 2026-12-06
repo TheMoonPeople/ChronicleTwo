@@ -15,18 +15,8 @@
 static const float paint_color_max = 255.0f;
 const int          color_channels = 3;
 const int          star_particle_max = 0x40;
-const int          paint_effects_size = 0x400;
 const int          parts_buffer_size = 0x5DC;
-/**
- *
- * State of a placement animation slot available for reuse.
- *
- */
-const int effect_idle = 0;
-const int effect_started = 1;
-const int effect_falling = 2;
-const int effect_finished = 3;
-const int paint_effect_count = 1;
+const int          paint_effect_count = 1;
 const int paint_particle_count = 24;
 /**
  *
@@ -41,13 +31,6 @@ const int place_anime_count = 3;
  *
  */
 static u32 EffectFlag;
-
-/**
- *
- * Progress of the active edit effect.
- *
- */
-static u32 EffectState;
 
 /**
  *
@@ -96,7 +79,6 @@ void EditInitPlaceEffect() {
     }
 
     EffectFlag = 0;
-    EffectState = 0;
     paint = PaintEffect;
 
     if (paint != nullptr) {
@@ -159,7 +141,6 @@ int EditPlaceEffect(CEditParts *parts, float *position) {
 
 int EditPaintEffect(CEditParts *parts, float *position, float *color, int shape) {
     CPaintEffect *paint = {};
-    CPaintEffect *candidate = {};
     mgCTexture   *texture = {};
     float         size = {};
     int           i = {};
@@ -666,6 +647,7 @@ void CPlaceAnime::Step() {
                     height = 0.0f;
                     phase++;
 
+                    [[fallthrough]];
                     case 1:
                         height = 0.0f;
                         squash = 1.0f + 0.2f * power * sinf(TWO_PI * (static_cast<float>(frame) / 30.0f));

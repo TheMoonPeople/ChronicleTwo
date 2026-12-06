@@ -509,7 +509,7 @@ TEST_F(Sound, InitMngrStartsTheDriver) {
 TEST(SoundRealData, PublishedBanksAndSequencesLoad) {
     fs::path root;
     if (const auto *selected = std::getenv("DC2_DATA"); selected && *selected) {
-        root = fs::u8path(selected);
+        root = fs::path(reinterpret_cast<const char8_t *>(selected));
     } else {
         for (fs::path dir = PathsExecutable().parent_path(); !dir.empty(); dir = dir.parent_path()) {
             if (fs::is_regular_file(dir / "data.zip") || fs::is_directory(dir / "data/snd2")) {

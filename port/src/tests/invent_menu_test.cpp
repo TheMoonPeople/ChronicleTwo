@@ -128,7 +128,6 @@ TEST(InventMenu, LoadsNativeFolderFormsAndRecipesBeforeAttachingThePhotoCharacte
     auto                                      &positions = positions_owner.Get();
     positions.Initialize();
     dc2::test::ScopedGlobalObject<MenuMoveItemPtr> move_owner;
-    auto                                          &move = move_owner.Get();
     dc2::test::ScopedGlobalObject<InventManagePt>  recipes_owner;
     auto                                          &recipes = recipes_owner.Get();
     auto                                           photos = dc2::test::BindGlobalOwner<InventUserDataPtr>(std::make_unique<CInventUserData>());

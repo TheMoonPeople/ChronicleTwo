@@ -432,7 +432,7 @@ static int _ROOM_TITLE(dc2::script::TagArguments stack, int argc) {
 GLID_INFO *CDngFloorManager::GetDngMapFloorGlidInfo(int floor_id) {
     int i = {};
 
-    if (this->glid_info == nullptr || (i = 0, this->glid_num) <= 0) {
+    if (this->glid_info == nullptr || this->glid_num <= 0) {
         return nullptr;
     }
 

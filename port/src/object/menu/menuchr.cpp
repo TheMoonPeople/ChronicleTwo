@@ -209,17 +209,6 @@ static inline u8 *memory_free_top(mgCMemory *memory) {
 
 /**
  *
- * Names a memory region when the name fits its fixed-size buffer.
- *
- */
-static inline void SetMemoryName(mgCMemory *memory, char *name) {
-    if (strlen(name) < sizeof(memory->name)) {
-        dc2::text::Copy(memory->name, dc2::text::View(name));
-    }
-}
-
-/**
- *
  * Sets the position of a character menu form.
  *
  */
@@ -466,13 +455,6 @@ void dc2::menu::ResetMonsterBook() {
     MonsterBookOwner().reset();
     MosBookStack.stSetBuffer(nullptr, 0);
 }
-
-/**
- *
- * Saved monster book records displayed by the menu.
- *
- */
-static u8 *MonsterBookPtr;
 
 /**
  *
@@ -757,20 +739,6 @@ static sceVu0FVECTOR NowMainReadRotation;
 
 /**
  *
- * Darkened palette used by the party change ring.
- *
- */
-static CHR_CNG_CLUT_COLOR *MenuCharaChangeCLUT;
-
-/**
- *
- * Background texture of the monster selection menu.
- *
- */
-static mgCTexture *MenuMosTexture;
-
-/**
- *
  * Character category selected by the party change debug controls.
  *
  */
@@ -857,22 +825,6 @@ CMenuChrCngMenu *ChrChangMenuPt;
  *
  */
 static u8 MenuGetPartySeFlag;
-
-/**
- *
- * Quadword capacities of the ridepod menu work buffers.
- *
- */
-static const u16 menu_robo_memorytbl[MENU_CHARA_LOAD_MAX] = {
-    0x5240, 0x4514, 0x6E80, 0x1240, 0x05DC, 0, 0};
-
-/**
- *
- * Quadword capacities of the human character menu work buffers.
- *
- */
-static const u16 menu_chr_memorytbl[MENU_CHARA_LOAD_MAX] = {
-    0x1B80, 0x9AC0, 0x1C84, 0x11C0, 0x0BC0, 0x26C0, 0x0708};
 
 void InitMenuBGReadInfo2(MENU_BGREAD_INFO2 *info) {
     info->reading = false;
@@ -1073,8 +1025,6 @@ void CMenuChrCngMenu::EnterDataMenu(u_char *pack) {
     mgCTextureManager  *tex_manager = &mgTexManager;
     int                 block = tex_block[0];
     int                 size = {};
-    int                 palette_index = {};
-    CHR_CNG_CLUT_COLOR *color = {};
 
     tex_manager->EnterIMGFile(reinterpret_cast<u_char *>(AssetDirectoryRead(reinterpret_cast<u_int *>(pack), "chr_bg.json", nullptr)), block,
                               nullptr, nullptr);
@@ -1544,6 +1494,7 @@ int CMenuChrCngMenu::KeyChangeMain() {
 
                                 break;
                             }
+                            [[fallthrough]];
                         case MENU_PUSH_BUTTON_CANCEL:
                             action = CHR_CNG_ACTION_NPC_PAGE;
                             cancelled = true;
@@ -1590,6 +1541,7 @@ int CMenuChrCngMenu::KeyChangeMain() {
                         action = CHR_CNG_ACTION_CHANGE;
                         break;
                     }
+                    [[fallthrough]];
                 case MENU_PUSH_BUTTON_CANCEL:
                     action = CHR_CNG_ACTION_CHANGE_CANCEL;
                     break;
@@ -3306,7 +3258,6 @@ int MenuCharaChangeKey() {
     int               phase = {};
     int               mode = {};
     int               i = {};
-    mgCMemory        *stack = {};
     u8               *texture = {};
     CMenuPosDataForm *form = {};
     CMenuPosDataForm *cursor_form = {};
@@ -4119,7 +4070,6 @@ void MenuMonsterBoxInit(mgCMemory *stack, int *tex_block, int mode) {
     };
 
     CMenuMosSelect *menu = {};
-    CActionChara   *chara = {};
     int             i = {};
     int             size = {};
 
@@ -4165,7 +4115,6 @@ void MenuMonsterBoxInit(mgCMemory *stack, int *tex_block, int mode) {
     u_char *image = reinterpret_cast<u_char *>(AssetDirectoryRead(pack, "mosbox.json", nullptr));
     int     block = MenuMosSelectPtr->tex_block[0];
     mgTexManager.EnterIMGFile(image, block, nullptr, nullptr);
-    MenuMosTexture = mgTexManager.GetTexture("mosbox", block);
     MenuMosSelectPtr->mes_data = MenuDCMsg[0]->buff;
     int         box_message_size = 0;
     const auto *box_message_bytes = AssetDirectoryRead(pack, "menumos.mes", &box_message_size);
@@ -4238,7 +4187,6 @@ int CMenuMosSelect::KeyStep() {
         "\x8F\x6E\x97\xFB\x8D\xC5\x91\xE5",
     };
 
-    int      size = {};
     int      i = {};
     int      keys = MenuCommonInfo->CheckSelectKey();
     int      lr_keys = MenuCommonInfo->CheckLRKey();
@@ -6253,9 +6201,6 @@ void MenuItemCharaDataLoadEndCheckAfter(MENU_BGREAD_INFO2 **info, int chara_no) 
 void InitMainCharaBG(int chara_no, mgCMemory *stack, int mode);
 
 int ReadMainCharaBG() {
-    char model[0x48];
-    int  size = {};
-    int  script_size = {};
 
     if (NowReadMainCharaNo < 0) {
         return 0;
@@ -7803,7 +7748,6 @@ void MonsterBookInit(mgCMemory *stack, int *tex_block, int mode) {
     MonsterBookOwner() = std::make_unique<CMosBookMenu>();
     book = MonsterBookOwner().get();
     book->SetTexBlock(tex_block);
-    MonsterBookPtr = reinterpret_cast<u8 *>(&GetSaveData()->monster_book);
     MonsterBookBootMode = mode;
     MenuBGReadInfo2Malloc(&MosBookStack, tbl);
     MenuLoadInfo.mode = MENU_LOAD_MODE_BOOK;

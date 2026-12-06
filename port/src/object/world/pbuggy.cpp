@@ -219,13 +219,6 @@ static int RunEventNo;
 
 /**
  *
- * Work buffer allocated for the buggy game.
- *
- */
-static u8 *WorkBuff;
-
-/**
- *
  * Sound-bank identifier for the buggy game.
  *
  */
@@ -428,7 +421,6 @@ int sgInitBuggy(SubGameInfo *info) {
         texture_manager->DeleteBlock(info->texb + i);
     }
 
-    WorkBuff = new (stack->Alloc((160000 + 15) / 16 + 2)) u_char[160000];
     EffectBuff.SetHeapMem(stack->Alloc(20000), 20000);
 
     if (LoadFile2("sg/pb/pb.pak", read_storage, nullptr, LOAD_FILE_READ) == 0) {
@@ -818,8 +810,6 @@ int sgSystemDrawBuggy(SubGameInfo *info) {
     return 1;
 }
 
-static inline int BombCPoly(CCPoly *polys, float *bomb, float *pos) { return CreateCharaCPoly(polys, 0x10, bomb, pos, 1.0f, 20.0f); }
-
 /**
  *
  * Steps of the player's bomb pickup, carrying and throwing motions.
@@ -1098,6 +1088,7 @@ void CharaControl(CScene *scene, CPadControl *pad) {
                 case BUGGY_BOMB_EXPLODING:
                     player->SetPosition(0.0f, 134.0f, -340.0f);
                     player->SetRotation(0.0f, 0.0f, 0.0f);
+                    [[fallthrough]];
                 case BUGGY_BOMB_THROWN:
                     camera->RotBack(0.0f);
                     EditCameraControl(scene, nullptr, &bomb_position);
@@ -1551,7 +1542,6 @@ int NowPutBomb() {
  */
 void BombControl(CScene *scene) {
     // Frames since the bomb entered its reload state.
-    static int reload_cnt;
     float      matrix[4][4];
     float      rest_position[4];
     float      position[4];
@@ -1571,7 +1561,6 @@ void BombControl(CScene *scene) {
     int status = BombStatus;
 
     if (status == BUGGY_BOMB_RELOAD_START) {
-        reload_cnt = 0;
         BombImpact = 0;
         StarbullChara->SetMotion("\x94\x9a\x92"
                                  "e\x82\xf0\x8e\xe6\x82\xe9",
@@ -1605,8 +1594,6 @@ void BombControl(CScene *scene) {
             BombChara->SetRotation(0.0f, atan2f(matrix[2][0], matrix[2][2]), 0.0f);
             BombChara->UpdatePosition();
         }
-
-        reload_cnt++;
 
         if (StarbullChara->CheckMotionEnd() != 0) {
             StarbullChara->SetMotion("\x97\xa7\x82\xbf", 0);

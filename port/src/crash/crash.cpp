@@ -363,7 +363,7 @@ void FatalHook(std::string_view subsystem, std::string_view message, bool unimpl
     ReportControlled(unimplemented ? CrashKind::Unimplemented : CrashKind::Fatal, text.View(), 1);
 }
 
-void TerminateHandler() {
+[[noreturn]] void TerminateHandler() {
     char               buffer[sizeof(g_capture.message)];
     crash_detail::Text text(buffer, sizeof(buffer));
     if (std::exception_ptr current = std::current_exception()) {
@@ -490,19 +490,19 @@ LONG WINAPI UnhandledException(EXCEPTION_POINTERS *pointers) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void AbortSignal([[maybe_unused]] int signal_number) {
+[[noreturn]] void AbortSignal([[maybe_unused]] int signal_number) {
     ReportControlled(CrashKind::Abort, "abort() called", 1);
     EndAbort();
 }
 
-void InvalidParameter([[maybe_unused]] const wchar_t *expression, [[maybe_unused]] const wchar_t *function,
-                      [[maybe_unused]] const wchar_t *file, [[maybe_unused]] unsigned int line,
-                      [[maybe_unused]] std::uintptr_t reserved) {
+[[noreturn]] void InvalidParameter([[maybe_unused]] const wchar_t *expression, [[maybe_unused]] const wchar_t *function,
+                                   [[maybe_unused]] const wchar_t *file, [[maybe_unused]] unsigned int line,
+                                   [[maybe_unused]] std::uintptr_t reserved) {
     ReportControlled(CrashKind::Abort, "invalid parameter passed to a C runtime function", 1);
     EndAbort();
 }
 
-void PureCall() {
+[[noreturn]] void PureCall() {
     ReportControlled(CrashKind::Abort, "pure virtual function call", 1);
     EndAbort();
 }

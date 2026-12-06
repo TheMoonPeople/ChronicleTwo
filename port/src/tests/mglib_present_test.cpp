@@ -276,18 +276,6 @@ std::vector<uint8_t> Fill(size_t texels, uint8_t r, uint8_t g, uint8_t b, uint8_
     return out;
 }
 
-// Entry p is (p, 255 - p, 0x10, 0x80).
-std::vector<uint8_t> Clut8() {
-    std::vector<uint8_t> out(256 * 4);
-    for (size_t p = 0; p < 256; ++p) {
-        out[p * 4 + 0] = static_cast<uint8_t>(p);
-        out[p * 4 + 1] = static_cast<uint8_t>(255 - p);
-        out[p * 4 + 2] = 0x10;
-        out[p * 4 + 3] = 0x80;
-    }
-    return out;
-}
-
 uint64_t Tex0Bits(const mgCTexture *texture) {
     uint64_t bits = 0;
     std::memcpy(&bits, &texture->tex0, sizeof bits);

@@ -210,7 +210,7 @@ void SwitchNowLoadingThread() {
  * Draws the loading image and progress bar until the main thread requests shutdown.
  *
  */
-void NowLoadingLoop(void *unused) {
+[[noreturn]] void NowLoadingLoop(void *unused) {
     mgRect<int> image_rect(0, 0, 256, 192);
     int         image_y = mgScreenHeight - 186;
 
@@ -309,7 +309,6 @@ void CreateNowLoading(NowLoadingInfo *info) {
     } thread{};
 
     int        size = {};
-    u32        length = {};
     mgCMemory *memory = {};
     u8        *buffer = {};
     int        language = {};

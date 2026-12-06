@@ -280,7 +280,7 @@ TEST(ScriptExecutionValidation, MissingAndThrowingPredicatesRejectExecution) {
         EXPECT_FALSE(dc2::script::ExecutionValid(&script));
     }
     {
-        dc2::script::ScopedExecutionValidation throwing(script, []() -> bool { throw std::runtime_error("expired"); });
+        dc2::script::ScopedExecutionValidation throwing(script, [] [[noreturn]] () -> bool { throw std::runtime_error("expired"); });
         EXPECT_FALSE(dc2::script::ExecutionValid(&script));
     }
     EXPECT_TRUE(dc2::script::ExecutionValid(&script));
