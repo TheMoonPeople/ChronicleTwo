@@ -190,6 +190,25 @@ static int _QUIET(RS_STACKDATA *, int) {
         self.assertEqual(by_arity, {1: [("in", "s32", "id")], 3: [("in", "s32", "id"), ("in", "f32", "speed"), ("out", "f32", "speed")]})
         self.assertIn("_QUIET", handlers)
 
+    def test_count_switch_inside_a_field_case_constrains_only_that_field(self):
+        handler = sources.parse_handlers("""
+static int _FIELD(RS_STACKDATA *stack, int argc) {
+    switch (GetStackInt(stack++)) {
+        case 1:
+            switch (argc) {
+                case 2:
+                    SetStack(stack, 0);
+                    break;
+            }
+            break;
+    }
+    return true;
+}
+""")["_FIELD"]
+        self.assertFalse(handler.polymorphic)
+        self.assertEqual(handler.arity_checks, [])
+        self.assertIsNone(catalog._accepts(handler, 5))
+
     def test_enum_and_table(self):
         enum = sources.parse_enum("enum E {\n    E_A = 0, /**< First. */\n    E_B = 0x10,\n};\n", "E")
         self.assertEqual([(e.name, e.value, e.comment) for e in enum], [("E_A", 0, "First."), ("E_B", 16, "")])

@@ -163,7 +163,7 @@ Each entry is a program number followed by the number of files that define it.
   - monster command 159 with 1 arguments: 2 sites, e.g. `dungeon/monster/e236a.stb`
   - event command 492 with 3 arguments: 6 sites, e.g. `map/s/s40/s40.stb`
   - event command 800 with 3 arguments: 1 sites, e.g. `test.stb`
-- Calls with an argument count the handler rejects: 48
+- Calls with an argument count the handler rejects: 47
   - action `_CHECK_PAUSE` with 1 arguments: 6 sites
   - action `_SE_PLAY` with 3 arguments: 6 sites
   - action `_SE_LOOP_PLAY` with 0 arguments: 1 sites

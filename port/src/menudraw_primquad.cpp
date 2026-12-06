@@ -24,16 +24,20 @@ bool IsBackdrop(mgCDrawPrim *prim, mgRect<int> uv, char *name, int width, int he
     return texture && prim->texture.tex0_bits == texture->tex0_bits;
 }
 
-// The main frame's (bg16) artwork as drawn in a frame: the Character page slides out beside it.
+/**
+ *
+ * Span the main frame's (bg16) artwork covers in one frame, beside which the Character page slides.
+ *
+ */
 struct MainFrameArt {
-    int   frame = -1;
-    float left = 0.0f;
-    float right = 0.0f;
-    float top = 0.0f;
-    float bottom = 0.0f;
+    int   frame = -1;    /**< Frame count the span was drawn in, or -1. */
+    float left = 0.0f;   /**< Left edge of the artwork, in logical units. */
+    float right = 0.0f;  /**< Right edge of the artwork, in logical units. */
+    float top = 0.0f;    /**< Top edge of the artwork, in logical units. */
+    float bottom = 0.0f; /**< Bottom edge of the artwork, in logical units. */
 };
 
-MainFrameArt main_frame_art;
+MainFrameArt main_frame_art; /**< The main frame's artwork as last drawn. */
 
 void DrawBackdrop(mgCDrawPrim &prim, mgRect<float> rect, mgRect<int> uv, float artwork_width, bool main_frame) {
     const auto extent = mgPortVisibleExtent();

@@ -253,6 +253,10 @@ def parse_handler(text: str, match: re.Match) -> Handler:
         declarations[variable] = {"float": "f32", "f32": "f32", "sceVu0FVECTOR": "f32", "char*": "string"}.get(c_type, "s32")
     checks = [f"{op} {n}" for var, op, n in _ARITY.findall(body) if var == argc]
     switch = re.search(r"switch\s*\(\s*" + re.escape(argc) + r"\s*\)\s*\{", body)
+    # A switch on the count inside one field's case only constrains that field, not the whole command.
+    if switch and body.count("{", 0, switch.start()) != body.count("}", 0, switch.start()):
+        switch = None
+        checks = []
     by_arity: dict[int, list[SourceParam]] = {}
     if switch:
         cases = _body(body, switch.end() - 1)

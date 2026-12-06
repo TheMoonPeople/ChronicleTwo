@@ -6535,6 +6535,13 @@ namespace {
 
 /**
  *
+ * Lowest base attack of a rebalanced transformation: the Wind Gemron's, the lowest of the Gemrons'.
+ *
+ */
+constexpr int kRebalancedMinimumAttack = 33;
+
+/**
+ *
  * Gives a table's entry for the current language, falling back to the first entry outside the table.
  *
  */
@@ -6826,9 +6833,8 @@ int MOS_CHANGE_PARAM::GetAttackVol(int monster_no) {
     if (param == nullptr) {
         return 0;
     }
-    const bool rebalanced = ConfigGet().transformation_stats;
-    // Rebalanced forms start at least at the Wind Gemron's base attack, the lowest of the Gemrons'.
-    const int   base = rebalanced ? std::max<int>(param->attack, 33) : param->attack;
+    const bool  rebalanced = ConfigGet().transformation_stats;
+    const int   base = rebalanced ? std::max<int>(param->attack, kRebalancedMinimumAttack) : param->attack;
     const float growth = rebalanced ? 4.0f : 2.0f;
     const float scale = 1.0f + growth * (static_cast<float>(level) / 98.0f);
     return std::min(fptosi(static_cast<float>(base) * scale), 999);

@@ -61658,10 +61658,7 @@
      "luau": "get_triggered_event_data",
      "description": "Pushes a field of the triggered event data.",
      "source": "ps2/src/event_func.cpp:17317",
-     "arity_checks": [
-      "case 2",
-      "case 4"
-     ],
+     "arity_checks": [],
      "uses": {
       "sites": 5133,
       "files": 578
@@ -61805,8 +61802,7 @@
          },
          "name_source": "curated"
         }
-       ],
-       "handler_rejects": true
+       ]
       }
      ],
      "curated": true

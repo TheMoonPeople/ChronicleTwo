@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
 
 #include "actionchara.hpp"
 #include "cameracontrol.hpp"
@@ -255,10 +256,21 @@ static int EventSquareJump;
 
 /**
  *
- * Whether the town loop permits scene drawing.
+ * Town loop draw flags, from EditDrawFlagBit.
  *
  */
 static int EditDrawFlag;
+
+namespace {
+/**
+ *
+ * Bits of EditDrawFlag.
+ *
+ */
+enum class EditDrawFlagBit : int {
+    MenuOpening = 0x1, /**< The field is drawn for the tick that opens a walk-mode menu. */
+};
+} // namespace
 
 /**
  *
@@ -1712,7 +1724,7 @@ int EditLoop() {
         }
 
         if (open_menu != 0) {
-            EditDrawFlag |= 0x1;
+            EditDrawFlag |= std::to_underlying(EditDrawFlagBit::MenuOpening);
         }
     }
 
@@ -1851,7 +1863,7 @@ int EditLoop() {
         }
 
         if (open_menu != 0) {
-            EditDrawFlag &= ~0x1;
+            EditDrawFlag &= ~std::to_underlying(EditDrawFlagBit::MenuOpening);
 
             if (!(0 < MainScene->bg_load_step)) {
                 CScene *const fade_scene = MainScene;
@@ -3097,7 +3109,7 @@ int EditDrawCore() {
             SetTookPhotoData(picture);
         }
 
-        if ((EditDrawFlag & 0x1) == 0) {
+        if ((EditDrawFlag & std::to_underlying(EditDrawFlagBit::MenuOpening)) == 0) {
             DrawTakePhotoSystem(0x9A, invent);
         }
     }
@@ -3132,8 +3144,8 @@ int EditDrawCore() {
 
     // The frame a menu opens on becomes the menu's picture of the world. Retail leaves the camera's prompts out of
     // it (above) and covers this corner with menu art; the Item page shows the whole picture, so the icon stays out.
-    if ((EditDrawFlag & 0x1) != 0) {
-        show_system = 0;
+    if ((EditDrawFlag & std::to_underlying(EditDrawFlagBit::MenuOpening)) != 0) {
+        show_system = false;
     }
 
     if (show_system) {

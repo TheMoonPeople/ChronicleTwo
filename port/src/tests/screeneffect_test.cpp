@@ -323,7 +323,8 @@ TEST(ScreenEffect, LensFlareLeavesNoEdgeOnceHidden) {
     uint8_t      right = 0;
     uint8_t      bottom = 0;
 
-    for (float inset = 0.5f; inset < 32.0f; inset += 1.0f) {
+    for (int column = 0; column < 32; ++column) {
+        const float inset = static_cast<float>(column) + 0.5f;
         right = std::max(right, pixels.At(512.0f - inset, 240.0f)[0]);
         bottom = std::max(bottom, pixels.At(256.0f, 480.0f - inset)[0]);
     }
