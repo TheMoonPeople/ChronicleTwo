@@ -378,6 +378,15 @@ TEST(PcOptions, ControllerBindingsAreASetApartThatSwapsOnConflict) {
             config.glyph_device = ConfigGlyphDevice::Ps5;
             EXPECT_EQ(options::PadButtonName("back", config), "Create");
 
+            config.glyph_device = ConfigGlyphDevice::Ps4;
+            EXPECT_EQ(options::ButtonName("select", config), "Touchpad");
+            ASSERT_TRUE(options::SetPadBinding(config, "select", "back"));
+            InputApplyConfig(config);
+            EXPECT_EQ(options::ButtonName("select", config), "Share");
+            options::ResetPadBinding(config, "select");
+            InputApplyConfig(config);
+            EXPECT_EQ(options::ButtonName("select", config), "Touchpad");
+
             // Cross takes a back, and Circle, left without a button, its b.
             options::ResetPadBinding(config, "cross");
             InputApplyConfig(config);

@@ -64,7 +64,7 @@ def main() -> int:
     }
     if args.case == "pad":
         expected.update({
-            "video": {"present_mode": "mailbox", "max_fps": 30, "interpolation": True,
+            "video": {"vsync": False, "max_fps": 30, "interpolation": True,
                       "aspect": "auto", "ui_scale": 1, "show_fps": True},
             "input": {"mouse_sensitivity": .15, "mouse_invert_y": True, "mouse_capture": False,
                       "stick_sensitivity": 1.5, "stick_invert_x": True, "stick_invert_y": True,
