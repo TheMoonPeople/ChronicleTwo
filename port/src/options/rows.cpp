@@ -516,69 +516,21 @@ void ListResolutions() {
 }
 
 std::string ButtonName(std::string_view action, const Config &config) {
-    auto device = config.glyph_device;
-    if (!config.glyphs_new) {
-        device = ConfigGlyphDevice::Ps3; // the PS2 pad's names, as the game's art shows them
-    }
-    if (device == ConfigGlyphDevice::Auto) {
-        switch (InputActiveGlyphFamily()) {
-            case InputGlyphFamily::Keyboard:
-                device = ConfigGlyphDevice::Keyboard;
-                break;
-            case InputGlyphFamily::Xbox:
-                device = ConfigGlyphDevice::Xbox;
-                break;
-            case InputGlyphFamily::Switch:
-                device = ConfigGlyphDevice::Switch;
-                break;
-            case InputGlyphFamily::SteamDeck:
-                device = ConfigGlyphDevice::SteamDeck;
-                break;
-            case InputGlyphFamily::SteamController:
-                device = ConfigGlyphDevice::SteamController;
-                break;
-            default:
-                device = ConfigGlyphDevice::Ps4;
-                break;
-        }
-    }
-    if (device == ConfigGlyphDevice::Keyboard) {
+    const auto device = config.glyphs_new ? config.glyph_device : ConfigGlyphDevice::Ps3;
+    if (device == ConfigGlyphDevice::Keyboard ||
+        (device == ConfigGlyphDevice::Auto && InputActiveGlyphFamily() == InputGlyphFamily::Keyboard)) {
         const std::string bindings = InputBindingLabel(action);
         return bindings.substr(0, bindings.find(", "));
     }
-    // A pad button moved on the controller is named after the button it now sits on.
-    const std::string shown = InputPadGlyphAction(action);
-    if (!shown.empty()) {
-        action = shown;
+    // The default Select button depends on the controller used for the glyphs.
+    if (device != ConfigGlyphDevice::Auto && action == "select" &&
+        std::ranges::find(config.pad_bindings, action, &ConfigKeyBinding::action) == config.pad_bindings.end()) {
+        const bool touchpad = device == ConfigGlyphDevice::Ps4 || device == ConfigGlyphDevice::Ps5 ||
+                              device == ConfigGlyphDevice::Ps5Color;
+        return PadButtonName(touchpad ? "touchpad" : "back", config);
     }
-    const bool xbox = device == ConfigGlyphDevice::Xbox || device == ConfigGlyphDevice::SteamDeck || device == ConfigGlyphDevice::SteamController;
-    const bool sw = device == ConfigGlyphDevice::Switch;
-    if (action == "cross") {
-        return xbox ? "A" : sw ? "B"
-                               : "Cross";
-    }
-    if (action == "circle") {
-        return xbox ? "B" : sw ? "A"
-                               : "Circle";
-    }
-    if (action == "square") {
-        return xbox ? "X" : sw ? "Y"
-                               : "Square";
-    }
-    if (action == "select") {
-        return sw ? "Minus" : xbox                           ? "View"
-                          : device == ConfigGlyphDevice::Ps3 ? "Select"
-                                                             : "Touchpad";
-    }
-    if (action == "l1") {
-        return xbox ? "LB" : sw ? "L"
-                                : "L1";
-    }
-    if (action == "r1") {
-        return xbox ? "RB" : sw ? "R"
-                                : "R1";
-    }
-    return std::string(action);
+    const auto buttons = InputPadBindingNames(action);
+    return buttons.empty() ? "None" : PadButtonName(buttons.front(), config);
 }
 
 } // namespace options
