@@ -151,7 +151,10 @@ void PrimQuad<float>(mgCDrawPrim *prim, mgRect<float> put_rect, mgRect<int> tex_
     static char invent_name[] = "inv_bg";
     static char options_name[] = "op_bg";
     const auto  extent = mgPortVisibleExtent();
-    if ((extent.left < 0 || extent.right > mgScreenWidth) &&
+    const bool  wide = extent.left < 0 || extent.right > mgScreenWidth;
+    const bool  tall = extent.top < 0 || extent.bottom > mgScreenHeight;
+    // Keep the authored crop at 4:3 and let the sprite cover path fill taller windows.
+    if ((wide || !tall) &&
         (IsBackdrop(prim, tex_rect, character_name, 513, 768) ||
          IsBackdrop(prim, tex_rect, invent_name, 512, 416, 48) ||
          IsBackdrop(prim, tex_rect, options_name, 512, 448, 46))) {
