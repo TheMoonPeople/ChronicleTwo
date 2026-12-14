@@ -110,6 +110,34 @@ TEST(CameraZoom, DisabledAndResetDoNotActivateUntouchedControllerCamera) {
     EXPECT_FALSE(zoom.active);
 }
 
+TEST(CameraZoom, CameraDistanceHoldsAMultipleOfTheAreaDistanceWithoutWheelZoom) {
+    auto        camera = Camera();
+    const float area = camera.GetActiveParam()->min_dist;
+    CameraZoom  zoom;
+    zoom.Read(camera, 0, false, false, 1.0f);
+    EXPECT_FALSE(zoom.active);
+    zoom.Read(camera, 0, false, false, 1.5f);
+    ASSERT_TRUE(zoom.active);
+    EXPECT_FLOAT_EQ(zoom.requested, area * 1.5f);
+    EXPECT_FLOAT_EQ(zoom.allowed, area * 1.5f);
+    // A wall's pull-in stays while the wanted distance does not change.
+    zoom.allowed = area;
+    zoom.Read(camera, 0, false, false, 1.5f);
+    EXPECT_FLOAT_EQ(zoom.allowed, area);
+    // A new setting applies at once, within the zoom's limits.
+    zoom.Read(camera, 0, false, false, 0.1f);
+    EXPECT_FLOAT_EQ(zoom.requested, CameraZoom::min_distance);
+    EXPECT_FLOAT_EQ(zoom.allowed, CameraZoom::min_distance);
+    for (float invalid : {0.0f, -1.0f, NAN, INFINITY}) {
+        zoom.Read(camera, 0, false, false, 1.5f);
+        zoom.Read(camera, 0, false, false, invalid);
+        EXPECT_FALSE(zoom.active) << invalid;
+    }
+    zoom.Read(camera, 0, false, false, 2.0f);
+    zoom.Read(camera, 0, false, false, 1.0f);
+    EXPECT_FALSE(zoom.active);
+}
+
 TEST(CameraZoom, EasesBeyondRetailRangePersistsWalkingAndRestoresParameters) {
     auto                    camera = Camera();
     const CameraCtrlParam   before = *camera.GetActiveParam();

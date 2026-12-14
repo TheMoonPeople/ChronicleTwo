@@ -211,6 +211,52 @@ void IosSetTouchOverlay(IosTouchState state) noexcept {
 
 bool IosTouchOverlayVisible() noexcept { return ct::ios::TouchOverlayVisible(); }
 
+void IosAddTouchLook(float yaw, float pitch) noexcept { InputAddTouchLook(yaw, pitch); }
+
+float IosGetViewSetting(IosViewSetting setting) noexcept {
+    const Config &config = ConfigGet();
+    switch (setting) {
+        case IosViewFieldOfView:
+            return config.fov;
+        case IosViewRenderScale:
+            return config.render_scale;
+        case IosViewCameraDistance:
+            return config.camera_distance;
+        case IosViewFrameCap:
+            return static_cast<float>(config.max_fps);
+    }
+    return 0.0f;
+}
+
+bool IosSetViewSetting(IosViewSetting setting, float value) noexcept {
+    Config config = ConfigGet();
+    switch (setting) {
+        case IosViewFieldOfView:
+            config.fov = value;
+            break;
+        case IosViewRenderScale:
+            config.render_scale = value;
+            break;
+        case IosViewCameraDistance:
+            config.camera_distance = value;
+            break;
+        case IosViewFrameCap:
+            config.max_fps = value;
+            break;
+        default:
+            return false;
+    }
+    if (config == ConfigGet()) {
+        return false;
+    }
+    try {
+        ConfigChange(config);
+    } catch (...) {
+        return false;
+    }
+    return true;
+}
+
 uint16_t IosButtonBit(int index) noexcept { return ct::ios::ButtonBit(index); }
 
 int IosHapticsRate() noexcept { return ct::ios::HapticsRate(); }

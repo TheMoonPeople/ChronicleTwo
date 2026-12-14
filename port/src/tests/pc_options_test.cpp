@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "options/rows.hpp"
@@ -32,6 +33,8 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "video.interpolation",
         "video.aspect",
         "video.ui_scale",
+        "video.fov",
+        "video.render_scale",
         "video.text_font",
         "video.show_fps",
         "audio.master_volume",
@@ -45,6 +48,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "input.keyboard_walk",
         "input.mouse_fixed_look",
         "input.menu_pointer_speed",
+        "input.camera_distance",
         "input.menu_pointer_acceleration",
         "input.stick_sensitivity",
         "input.stick_invert_x",
@@ -106,6 +110,48 @@ TEST(PcOptions, GamePageHoldsTheMonsterTransformationSettingsBeforeDebugMode) {
         EXPECT_TRUE(options::StepRow(row, config, 1)) << row.key;
         EXPECT_EQ(row.value(config), "On") << row.key;
     }
+}
+
+// The settings replays in tools/input reach rows by counting presses, so new rows go after the ones they visit.
+TEST(PcOptions, ViewRowsCloseTheDisplayAndControlsPages) {
+    const auto pages = options::Pages();
+    const auto keys = [&](std::string_view name) {
+        const auto               page = std::ranges::find(pages, std::string(name), &options::Page::name);
+        std::vector<std::string> out;
+        if (page != pages.end()) {
+            for (const auto &row : page->rows) {
+                out.push_back(row.key);
+            }
+        }
+        return out;
+    };
+    const auto display = keys("Display");
+    ASSERT_GE(display.size(), 3u);
+    EXPECT_EQ(std::vector<std::string>(display.end() - 3, display.end()), (std::vector<std::string>{"video.show_fps", "video.fov", "video.render_scale"}));
+    const auto controls = keys("Controls");
+    ASSERT_GE(controls.size(), 3u);
+    EXPECT_EQ(std::vector<std::string>(controls.end() - 3, controls.end()), (std::vector<std::string>{"input.mouse_zoom", "input.mouse_fixed_look", "input.camera_distance"}));
+}
+
+TEST(PcOptions, FieldOfViewAndRenderScaleNameTheirZeroAndStepThroughPresets) {
+    Config      config;
+    const auto &fov = Find("video.fov");
+    EXPECT_EQ(fov.value(config), "Original");
+    EXPECT_TRUE(options::StepRow(fov, config, 1));
+    EXPECT_EQ(config.fov, 40.0f);
+    EXPECT_EQ(fov.value(config), "40°");
+    config.fov = 50.0f;
+    EXPECT_TRUE(options::StepRow(fov, config, 1));
+    EXPECT_EQ(config.fov, 56.0f);
+    config.fov = 50.0f;
+    EXPECT_TRUE(options::StepRow(fov, config, -1));
+    EXPECT_EQ(config.fov, 48.0f);
+    const auto &scale = Find("video.render_scale");
+    EXPECT_EQ(scale.value(config), "Auto");
+    EXPECT_TRUE(options::StepRow(scale, config, 1));
+    EXPECT_EQ(config.render_scale, 0.75f);
+    EXPECT_EQ(scale.value(config), "360p");
+    EXPECT_EQ(config.fov, 48.0f);
 }
 
 TEST(PcOptions, CustomNumbersMoveToAdjacentPresetsWithoutChangingOtherSettings) {

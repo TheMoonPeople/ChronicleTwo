@@ -70,6 +70,13 @@ struct Config : HostSettings {
     bool         mouse_fixed_look = true;
     float        menu_pointer_speed = 1.5f;        /**< Captured menu hand travel per mouse count in window pixels. */
     bool         menu_pointer_acceleration = true; /**< Enables up to twice the menu hand gain for fast captured motion. */
+    // video.fov: horizontal field of view of the walking and dungeon cameras at 4:3, in degrees; 0 keeps the
+    // game's own (52, or what the area sets). Menus, cutscenes and item pictures keep their projections.
+    float fov = 0.0f;
+    // video.render_scale: pixels per PS2 line of the 3D render targets; 0 picks the display's height over 480.
+    float render_scale = 0.0f;
+    // input.camera_distance: the walking camera's distance as a multiple of the area's own.
+    float camera_distance = 1.0f;
     // audio.dualsense_speaker: the Ridepod's lines, the treasure chests' opening and the menus' effects
     // play on a DualSense speaker when one is found instead of the TV.
     bool dualsense_speaker = true;
