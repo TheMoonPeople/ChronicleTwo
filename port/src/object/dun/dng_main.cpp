@@ -27,6 +27,7 @@
 #include "dng_object.hpp"
 #include "dng_status.hpp"
 #include "dungeon_articles.hpp"
+#include "dungeon_minimap.hpp"
 #include "editexception.hpp"
 #include "effscript.hpp"
 #include "event.hpp"
@@ -58,6 +59,7 @@
 #include "nowload.hpp"
 #include "padcontrol.hpp"
 #include "photo.hpp"
+#include "platform/config.hpp"
 #include "pot.hpp"
 #include "prespr.hpp"
 #include "profile.hpp"
@@ -1629,13 +1631,15 @@ void DngMainDraw() {
     if (show && debag_param) {
         WarningGage2.Draw();
 
-        if (!BattleAreaScene->script.running && !(BattleAreaScene->pause_flag & DNG_PAUSE_MINIMAP) && config->map != SV_CONFIG_MAP_OFF) {
+        const bool corner_map = PlaceCornerMinimap(AutoMapGen.mini_map, ConfigGet());
+
+        if (!BattleAreaScene->script.running && !(BattleAreaScene->pause_flag & DNG_PAUSE_MINIMAP) && (corner_map ? !CornerMinimapHidden() : config->map != SV_CONFIG_MAP_OFF)) {
             tex_man->ReloadTexture(0x66, (sceVif1Packet *) nullptr);
             sceVu0FVECTOR pos;
 
             MainChara__2->GetPosition(pos);
 
-            if (config->map == SV_CONFIG_MAP_SMALL) {
+            if (!corner_map && config->map == SV_CONFIG_MAP_SMALL) {
                 AutoMapGen.mini_map.large = 0;
                 AutoMapGen.mini_map.x = 436;
                 AutoMapGen.mini_map.y = 144;
@@ -1643,7 +1647,7 @@ void DngMainDraw() {
                 AutoMapGen.mini_map.h = 112;
             }
 
-            if (config->map == SV_CONFIG_MAP_LARGE) {
+            if (!corner_map && config->map == SV_CONFIG_MAP_LARGE) {
                 AutoMapGen.mini_map.x = 336;
                 AutoMapGen.mini_map.y = 212;
                 AutoMapGen.mini_map.w = 320;

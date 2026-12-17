@@ -115,6 +115,20 @@ Row RenderScale() {
     return row;
 }
 
+// The key that steps through the corner minimap's modes. A hand-edited key shows as it is until the row is changed.
+Row MinimapKey() {
+    static constexpr std::array<std::string_view, 5> keys{"M", "N", "T", "G", ""};
+    Row                                              row{.key = "game.minimap_key", .label = "Minimap key", .help = "Steps through the corner minimap's modes,\nthen hides it."};
+    row.value = [](const Config &c) { return c.minimap_key.empty() ? std::string("Off") : c.minimap_key; };
+    row.step = [](Config &c, int direction) {
+        const auto it = std::ranges::find(keys, c.minimap_key);
+        const int  n = static_cast<int>(keys.size());
+        const int  at = it != keys.end() ? static_cast<int>(it - keys.begin()) : 0;
+        c.minimap_key = keys[static_cast<std::size_t>((at + direction + n) % n)];
+    };
+    return row;
+}
+
 Row Resolution() {
     Row row{.key = "video.width", .label = "Resolution", .help = "Window size. Fullscreen uses the desktop.\nCommand-line --window overrides this setting."};
     row.value = [](const Config &c) {
@@ -401,6 +415,14 @@ std::vector<Page> MakePages() {
                              Choice<&Config::auto_use_event_item>("game.auto_use_event_item", "Auto-use event items", "An event that asks for one item you carry\nis handed it without the item picker.", {"Off", "On"}),
                              Choice<&Config::spheda_handicap>("game.spheda_handicap", "Spheda handicap", "Extra shots added to each Spheda hole's par.\nOff is the original game.", {"Off", "+1", "+2", "+3", "+4", "+5"}),
                              Choice<&Config::floor_info_monsters>("game.floor_info_monsters", "Floor monster list", "Triangle on a floor's info lists its monsters, drops and\ngate key carrier (spoilers). Off is the original game.", {"Off", "On"}),
+                             Choice<&Config::minimap_position>("game.minimap_position", "Minimap position", "Shows the dungeon minimap in a panel in a corner.\nOriginal follows the game's own map option.", {"Original", "Bottom left", "Bottom right"}),
+                             Choice<&Config::minimap_mode>("game.minimap_mode", "Minimap mode", "What the corner minimap shows: Follow centres on you,\nFull floor keeps the whole floor still.", {"Follow", "Full floor"}),
+                             Choice<&Config::minimap_size>("game.minimap_size", "Minimap size", "Size of the corner minimap.\nLarger panels show more of the floor.", {"Small", "Medium", "Large"}),
+                             Number<&Config::minimap_zoom>("game.minimap_zoom", "Minimap zoom", "Scale of the corner minimap. Full floor fills its\npanel at 100%; less shrinks both towards the corner.", {25, 50, 75, 100, 150, 200}, 1, "%"),
+                             Choice<&Config::minimap_icons>("game.minimap_icons", "Minimap icons", "Symbols on the corner minimap: the game's own dots,\nor an icon for each kind.", {"Original", "New"}),
+                             Choice<&Config::minimap_frame>("game.minimap_frame", "Minimap frame", "Border of the corner minimap.", {"None", "Thin", "Gold"}),
+                             Number<&Config::minimap_background>("game.minimap_background", "Minimap background", "How dark the corner minimap's background is.", {0, 25, 50, 75}, 1, "%"),
+                             MinimapKey(),
                              Choice<&Config::more_monsters>("game.more_monsters", "More monsters", "Floors hold up to 60 monsters instead of 24, and all of\nthem in range show and act. Applies from the next floor.", {"Off", "On"}),
                              Choice<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster attack starts at 33 or more and grows twice\nas fast per level. Monica's defence is used if higher.", {"Off", "On"}),
                              Choice<&Config::transformation_exp>("game.transformation_exp", "Transformation EXP", "Monster badges gain twice the absorption\nwhile Monica is transformed.", {"Off", "On"}),

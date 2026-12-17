@@ -1340,6 +1340,7 @@ ClsMes PauseMes;
 #include "dataread.hpp"
 #include "debug_mode.hpp"
 #include "dng_main.hpp"
+#include "dungeon_minimap.hpp"
 #include "editdata.hpp"
 #include "editloop.hpp"
 #include "font.hpp"
@@ -1839,6 +1840,7 @@ void MainLoop() {
             MainScene.StepSnd();
             GamePad__2.UpDate();
             PortQuickLoadoutPad();
+            PortMinimapKey();
             PadCtrl.Update(&GamePad__2);
             PortStepQuickChangeEffect();
             PortDrawQuickChangeBanner();

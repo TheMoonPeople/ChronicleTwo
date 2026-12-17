@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "character.hpp"
+#include "dungeon_minimap.hpp"
 #include "map.hpp"
 #include "mapparts.hpp"
 #include "mg_memory.hpp"
@@ -292,7 +293,19 @@ public:
     s16           h{};         /**< Screen height of the mini map. */
     s32           blink_cnt{}; /**< Frame counter that blinks symbols, from 0 to 30. */
     s16           large{};     /**< Non-zero while the mini map is shown at its large size. */
-    u8            unk_17e[0x2]{};
+    s16           corner{};    /**< Bottom corner the port's panel is in: -1 left, 1 right, 0 retail's placement. */
+
+    MinimapView view{}; /**< Layout of the corner panel, set as its tiles are drawn. */
+
+    /** Returns the cell a placed part stands in, or null outside the grid. */
+    [[nodiscard]] const CAutoMapParts *CellAt(const float *position) const;
+
+    /** Returns the left edge of the mini map's clip; a corner panel centres on the player's cell. */
+    [[nodiscard]] int ClipLeft() const { return x - w / 2 + (corner != 0 ? 8 : 0); }
+
+    /** Returns the top edge of the mini map's clip. */
+    [[nodiscard]] int ClipTop() const { return y - h / 2 + (corner != 0 ? 8 : 0); }
+
     /**
      *
      * Takes the map, grid and cell size to draw, and finds the tile of each

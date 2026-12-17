@@ -21,6 +21,7 @@
 #include "automap.hpp"
 #include "dng_effect.hpp"
 #include "dng_main.hpp"
+#include "dungeon_minimap.hpp"
 #include "mainloop.hpp"
 #include "maintex.hpp"
 #include "map.hpp"
@@ -485,7 +486,21 @@ void CMiniMapSymbol::DrawSymbol(float *pos, int symbol) {
                 if (!left || !top) {
                     return;
                 }
+                if (corner != 0 && view.new_icons) {
+                    DrawMinimapIcon(prim, view, symbol, pos);
+                    return;
+                }
                 prim.Color(symbol_info->r, symbol_info->g, symbol_info->b, 0x80);
+                if (corner != 0) {
+                    // Retail's small art does not survive scaling, so the dots keep their size at any zoom.
+                    const MinimapPoint at = view.Project(pos[0], pos[2]);
+                    const auto         dot_x = PixelCoordinate(std::round(at.x) - symbol_info->w / 2);
+                    const auto         dot_y = PixelCoordinate(std::round(at.y) - symbol_info->h / 2);
+                    if (dot_x && dot_y) {
+                        prim.SetIStretch(*dot_x, *dot_y, symbol_info->w, symbol_info->w, 0xBA, 0xF6, 10, 10);
+                    }
+                    return;
+                }
                 prim.SetIStretch(*left, *top, symbol_info->w, symbol_info->w, 0xBA, 0xF6, 10, 10);
             }
 
@@ -2541,7 +2556,10 @@ std::span<const AUTOMAP_ROOM_INFO> CAutoMapGen::RoomInfoView() const {
 
 namespace {
 
-constexpr gfx::UiAnchor kMiniMapAnchor = gfx::UiAnchor::Side(1, -1, true);
+/** Retail's map keeps to the top right; a corner panel to its bottom corner. */
+constexpr gfx::UiAnchor MiniMapAnchor(const CMiniMapSymbol &map) {
+    return map.corner != 0 ? gfx::UiAnchor::Side(map.corner, 1, true) : gfx::UiAnchor::Side(1, -1, true);
+}
 
 /**
  * Part index and attribute of one cell of a room preset.
@@ -2700,15 +2718,31 @@ void CMiniMapSymbol::SetMapInfo(dc2::scene::MapView new_map, dc2::memory::ArenaB
     }
 }
 
+const CAutoMapParts *CMiniMapSymbol::CellAt(const float *position) const {
+    const auto cells = GridCells();
+    const auto point = GridPoint(position, cell_w, cell_d, grid_w, grid_h, false);
+    if (cells.empty() || !point) {
+        return nullptr;
+    }
+    return &cells[static_cast<std::size_t>(grid_w * (*point)[1] + (*point)[0])];
+}
+
 void CMiniMapSymbol::DrawSymbolOpen() {
     prim.Initialize(nullptr, nullptr);
     prim.Preset2D();
-    prim.Begin(MG_PRIM_SPRITE);
-    prim.Color(0x80, 0x80, 0x80, 0x60);
-    prim.Texture(TEX_SystenFrame);
-    prim.SetScirror(x - w / 2, y - h / 2, w, h);
+
+    if (corner != 0 && view.new_icons) {
+        prim.TextureMapEnable(0);
+        prim.Begin(MG_PRIM_TRIANGLE);
+    } else {
+        prim.Begin(MG_PRIM_SPRITE);
+        prim.Color(0x80, 0x80, 0x80, 0x60);
+        prim.Texture(TEX_SystenFrame);
+    }
+
+    prim.SetScirror(ClipLeft(), ClipTop(), w, h);
     // Symbols other objects draw between Open and Close are part of the map, so they stay anchored with it.
-    gfx::SetUiAnchor(kMiniMapAnchor);
+    gfx::SetUiAnchor(MiniMapAnchor(*this));
 }
 
 void CMiniMapSymbol::DrawSymbolClose() {
@@ -2724,7 +2758,7 @@ void CMiniMapSymbol::DrawSymbolClose() {
 }
 
 void CMiniMapSymbol::DrawSymbol_Chara(CCharacter2 *chara) {
-    gfx::UiAnchorScope anchor(kMiniMapAnchor);
+    gfx::UiAnchorScope anchor(MiniMapAnchor(*this));
 
     float pos[4];
     float rot[4];
@@ -2737,19 +2771,31 @@ void CMiniMapSymbol::DrawSymbol_Chara(CCharacter2 *chara) {
         return;
     }
 
+    if (corner != 0 && view.new_icons) {
+        DrawMinimapArrow(*this, *chara);
+        return;
+    }
+
     chara->GetPosition(pos);
     chara->GetRotation(rot);
     sceVu0SubVector(pos, pos, center);
-    int        screen_x = x + static_cast<int>(16.0f * (pos[0] / cell_w)) + 8;
-    int        screen_y = y + static_cast<int>(16.0f * (pos[2] / cell_d)) + 8;
-    float      angle = rot[1];
+    int   screen_x = x + static_cast<int>(16.0f * (pos[0] / cell_w)) + 8;
+    int   screen_y = y + static_cast<int>(16.0f * (pos[2] / cell_d)) + 8;
+    float angle = rot[1];
+
+    if (corner != 0) {
+        const MinimapPoint at = view.Project(pos[0] + center[0], pos[2] + center[2]);
+        screen_x = static_cast<int>(std::lround(at.x));
+        screen_y = static_cast<int>(std::lround(at.y));
+    }
+
     CPreSprite sprite;
     sprite.Initialize(nullptr, nullptr);
     sprite.Preset2D();
     sprite.Begin(MG_PRIM_TRIANGLE_STRIP);
     sprite.Color(0x80, 0x80, 0x80, 0x60);
     sprite.Texture(TEX_SystenFrame);
-    sprite.SetScirror(x - w / 2, y - h / 2, w, h);
+    sprite.SetScirror(ClipLeft(), ClipTop(), w, h);
     int off_x = static_cast<int>(-7.0f * sinf(angle) - -6.0f * cosf(angle));
     int off_y = static_cast<int>(-6.0f * sinf(angle) + -7.0f * cosf(angle));
     sprite.TextureCrd(0xC4, 0xF2);
@@ -2776,7 +2822,7 @@ void CMiniMapSymbol::Draw(float *pos) {
         return;
     }
 
-    gfx::UiAnchorScope anchor(kMiniMapAnchor);
+    gfx::UiAnchorScope anchor(MiniMapAnchor(*this));
 
     if (pos == nullptr || BattleAreaScene == nullptr ||
         !std::isfinite(cell_w) || !std::isfinite(cell_d) || cell_w <= 0.0f || cell_d <= 0.0f) {
@@ -2795,6 +2841,12 @@ void CMiniMapSymbol::Draw(float *pos) {
     }
 
     sceVu0CopyVector(center, pos);
+
+    if (corner != 0) {
+        DrawCornerMinimap(*this, center);
+        return;
+    }
+
     const bool dimmed = (BattleAreaScene->minimap_reveal & MINIMAP_REVEAL_ROOMS) != 0;
 
     CPreSprite sprite;
@@ -2806,7 +2858,7 @@ void CMiniMapSymbol::Draw(float *pos) {
     sprite.Begin(MG_PRIM_SPRITE);
     sprite.Texture(texture);
     sprite.Color(0x80, 0x80, 0x80, 0x60);
-    sprite.SetScirror(x - w / 2, y - h / 2, w, h);
+    sprite.SetScirror(ClipLeft(), ClipTop(), w, h);
 
     for (std::size_t i = 0; i < live_parts.size(); i++) {
         if (parts->name[0] != 0) {
