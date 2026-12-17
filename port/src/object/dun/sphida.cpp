@@ -11,6 +11,7 @@
 #include "cameracontrol.hpp"
 #include "collision.hpp"
 #include "dng_main.hpp"
+#include "dungeon_minimap.hpp"
 #include "event.hpp"
 #include "gamepad.hpp"
 #include "intersection.hpp"
@@ -962,6 +963,8 @@ void CSphida::Draw() {
         if (config->map != SV_CONFIG_MAP_OFF) {
             tex_man->ReloadTexture(0x66, (sceVif1Packet *) nullptr);
             CCharacter2 *player = DngMainScene->GetCharacter(0);
+            // The shot's map view is scrolled with the pad, so it keeps retail's place and map option.
+            AutoMapGen.mini_map.corner = 0;
 
             if (config->map == SV_CONFIG_MAP_SMALL) {
                 AutoMapGen.mini_map.x = 420;
@@ -1029,13 +1032,15 @@ void CSphida::Draw() {
     } else if (omake_mode == 1 && DngStatus.mode == DNG_STATUS_FIELD) {
         DNG_BATTLE_AREA *area = &DngMainScene->battle_area;
 
-        if (!area->script.running && !(area->pause_flag & DNG_PAUSE_MINIMAP) && config->map != SV_CONFIG_MAP_OFF) {
+        const bool corner_map = PlaceCornerMinimap(AutoMapGen.mini_map, ConfigGet());
+
+        if (!area->script.running && !(area->pause_flag & DNG_PAUSE_MINIMAP) && (corner_map ? !CornerMinimapHidden() : config->map != SV_CONFIG_MAP_OFF)) {
             float player_pos[4];
             tex_man->ReloadTexture(0x66, (sceVif1Packet *) nullptr);
             CCharacter2 *player = DngMainScene->GetCharacter(0);
             player->GetPosition(player_pos);
 
-            if (config->map == SV_CONFIG_MAP_SMALL) {
+            if (!corner_map && config->map == SV_CONFIG_MAP_SMALL) {
                 AutoMapGen.mini_map.large = 0;
                 AutoMapGen.mini_map.x = 436;
                 AutoMapGen.mini_map.y = 144;
@@ -1043,7 +1048,7 @@ void CSphida::Draw() {
                 AutoMapGen.mini_map.h = 112;
             }
 
-            if (config->map == SV_CONFIG_MAP_LARGE) {
+            if (!corner_map && config->map == SV_CONFIG_MAP_LARGE) {
                 AutoMapGen.mini_map.x = 336;
                 AutoMapGen.mini_map.y = 212;
                 AutoMapGen.mini_map.w = 320;

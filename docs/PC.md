@@ -712,6 +712,14 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | `game.spheda_handicap` | int | 0 | 0 to 5 | extra shots added to each Spheda hole's par as it is laid out; see "Spheda handicap" |
 | `game.skip_intro` | bool | false | | boot past the Sony Computer Entertainment text, the copyright notice and the Level-5 logo to the title screen |
 | `game.floor_info_monsters` | bool | false | | Triangle on a dungeon floor's information lists its monsters (spoilers); see "Floor monster list" |
+| `game.minimap_position` | string | original | original, bottom_left, bottom_right | where the dungeon minimap is drawn; see "Corner minimap" |
+| `game.minimap_mode` | string | full_floor | follow, full_floor | what the corner minimap shows |
+| `game.minimap_size` | string | medium | small, medium, large | side of the corner minimap |
+| `game.minimap_zoom` | int | 100 | 25 to 400 | scale of the corner minimap, in percent; `full_floor` stops at 100 |
+| `game.minimap_icons` | string | new | original, new | the corner minimap's symbols: retail's dots and arrow, or an icon for each kind |
+| `game.minimap_frame` | string | gold | none, thin, gold | border of the corner minimap |
+| `game.minimap_background` | int | 50 | 0 to 100 | opacity of the corner minimap's background, in percent |
+| `game.minimap_key` | string | M | an SDL key name, or empty for none | steps through the corner minimap's modes, then hides it |
 | `game.more_monsters` | bool | false | | a dungeon floor holds up to 60 monsters instead of 24, and every monster in range shows and acts; see "Dungeon monster limit" |
 | `video.vsync` | bool | true | true, false | V-Sync: FIFO presentation when on, immediate when off. An older `video.present_mode` is read as on for `fifo` and off otherwise |
 | `video.interpolation` | bool | true (false on iOS) | | interpolate display frames between ticks |
@@ -807,7 +815,7 @@ The **PC SETTINGS** entry and the page are drawn at the UI scale, or smaller whe
 | Display | Windowed/fullscreen, resolution, FIFO/mailbox/immediate, frame cap, interpolation, auto/4:3 aspect, UI scale, original/sharp text font, FPS counter |
 | Audio | Master volume and PS2/custom soundtrack |
 | Controls | Mouse sensitivity, Y inversion and capture; menu pointer speed and acceleration; stick sensitivity and X/Y inversion; button symbols and glyph style |
-| Game | Autosave, quick loadout title, skip intro, auto-use event items, floor monster list, more monsters, transformation stats, transformation EXP, shared badge EXP and debug mode |
+| Game | Autosave, quick loadout title, skip intro, auto-use event items, floor monster list, minimap position, mode, size, zoom, icons, frame, background and key, more monsters, transformation stats, transformation EXP, shared badge EXP and debug mode |
 | Keyboard | Keyboard and mouse bindings for pad buttons, movement, look, walking, FPS, developer and mode debug menus, and quick loadout |
 | Gamepad | Controller bindings for pad buttons, FPS, developer and mode debug menus, gyro hold and quick loadout |
 
@@ -1437,6 +1445,29 @@ The list is drawn on the materials list's board, opaque and up to 12 rows tall. 
 `tools/input/floor-monsters-deathtrap.input` (`--jump dungeon:4 --fast-load`) opens every floor with the menu debug
 mode and pages from Deathtrap's materials to its monsters; their comments give capture frames. Both need the setting
 on in the `config.json` beside the save root.
+
+### Corner minimap
+
+**Minimap position** (`game.minimap_position`, PC SETTINGS > Game, Original by default) draws the dungeon minimap in a
+panel in the bottom left or bottom right corner (`port/src/dungeon_minimap.cpp`). Original keeps retail's place, look
+and map option (off, small or large). In a corner the retail option is ignored and these settings apply:
+
+- **Minimap mode** (`game.minimap_mode`): Follow centres the map on the player, north up. Full floor scales the whole
+  floor to the panel and keeps it still, so only the symbols move; rooms not yet explored stay hidden as usual.
+- **Minimap size** (`game.minimap_size`): a side of 96, 128 or 176 units.
+- **Minimap zoom** (`game.minimap_zoom`): the map's scale, 25% to 200%. A whole floor fills its panel at 100%:
+  less shrinks the panel with it towards the corner, more changes nothing.
+- **Minimap icons** (`game.minimap_icons`): Original draws retail's coloured dots and arrow at
+  their own size, New the icons below, which shrink and grow a little with the map.
+- **Minimap frame** (`game.minimap_frame`) and **Minimap background** (`game.minimap_background`): the panel's look.
+- **Minimap key** (`game.minimap_key`, M by default): steps through Follow, Full floor and hidden during dungeon play. The mode is saved; hidden lasts until the key is pressed again or the game is closed.
+
+The new icons are a red diamond for a monster (with a gold middle when it carries the gate key), a
+chest, a yellow ring for a random circle, a pink crystal for the geostone, and a flag and ball for Spheda. What is shown
+and when follows retail's rules.
+
+The panel follows the screen's edge at any aspect. Scripts, `DNG_PAUSE_MINIMAP` and boss maps
+hide it as they hide retail's. The map view Spheda opens while aiming a shot keeps retail's place and option.
 
 ### Dungeon monster limit
 
