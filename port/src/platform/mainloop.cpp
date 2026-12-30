@@ -1565,6 +1565,8 @@ void InitSaveData() {
     GetSaveData()->Initialize();
     SaveSlotSetPendingSpawn(std::nullopt);
     PlayTimeReset();
+    mod_host::notes.clear();
+    mod_host::Fire(mod_host::Hook::SaveNew);
 }
 
 void PortDrawFrameBorder() {

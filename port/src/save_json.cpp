@@ -1078,6 +1078,9 @@ std::string SaveJsonWrite(const SaveDocument &document) {
         {"towns",          towns                         },
         {"pc",             pc                            }
     };
+    if (!document.mods.empty()) {
+        root["mods"] = document.mods;
+    }
     root["checksum"] = ChecksumText(Json(root).dump());
     return root.dump(2) + "\n";
 }
@@ -1115,6 +1118,15 @@ SaveJsonError SaveJsonRead(std::string_view text, SaveDocument &document) {
         if (const Json *pc = object.Find("pc")) {
             if (const Json *spawn = Reader(*pc).Find("spawn")) {
                 document.spawn = ReadSpawn(*spawn, image.unique_counter);
+            }
+        }
+
+        document.mods.clear();
+        if (const Json *mods = object.Find("mods"); mods != nullptr && mods->is_object()) {
+            for (const auto &[name, note] : mods->items()) {
+                if (note.is_string()) {
+                    document.mods[name] = note.get<std::string>();
+                }
             }
         }
         return SaveJsonError::None;

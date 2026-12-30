@@ -103,6 +103,9 @@ With `on` a module asks to be called at a named place of the game:
 | `game.ready` | All packs are loaded and their start scripts have run. Nothing of the game is there yet | |
 | `game.next` | The game goes to another part. Which one (`LOOP_MODE`), the map or dungeon, the floor, the event; -1 for none | |
 | `input` | Once in each tick, before the game looks at the controller. The buttons (`PadButton`), the left stick and the right one, each x and y from 0 to 255 with 128 at rest | |
+| `save.new` | The player's game is empty again: when the program starts, and before a new game | |
+| `save.read` | A save was loaded, with its notes | |
+| `save.write` | The game is about to note how it stands: for a save, or at the start of a floor for a later one | |
 | `event.start` | An event is about to run. Its number | It does not run |
 | `item.get` | The player is about to get an item. Its number and how many | The game puts nothing in the bag, but goes on as if it had |
 
@@ -131,6 +134,10 @@ static int hit(void *user, const CtValue *arguments, int count, CtValue *results
 /* in ct_mod_start: */
 host->on("hero.hit", hit, 0);
 ```
+
+With `keep` a module notes a text in the player's game, and with `note` it reads it. The game writes all notes into its
+saves, under `mods`, also those of packs that are not there any more, so nothing is lost when a pack is taken out for a
+while. A save without notes looks as it always did, and a game without this part still loads one with them.
 
 A place without handlers costs one comparison. `KZ_NO_DATAPACKS=1` starts the game without any pack.
 

@@ -66,6 +66,13 @@ typedef struct CtHost {
      * gets where the pack stands in load_order, from 0, and -1 for none.
      */
     const char *(*running)(int *place);
+    /* Returns what is noted under a name in the player's game, or 0. Valid until the next keep or until a game is loaded. */
+    const char *(*note)(const char *name);
+    /*
+     * Notes a text (UTF-8, at most 1 MB) under a name; the game writes it into every save from then on. No text takes the
+     * note away. Begin the name with the pack's, so packs do not meet. Returns 0 when the text cannot be kept.
+     */
+    int (*keep)(const char *name, const char *text);
 } CtHost;
 
 typedef int (*CtModStart)(const CtHost *host);

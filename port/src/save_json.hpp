@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -68,9 +69,10 @@ struct AutosaveSpawn {
  * A whole save: the retail image, the towns' layouts kept beside it, and the PC's own data.
  */
 struct SaveDocument {
-    SAVEDATA_FORMAT              image{}; /**< Header and save data; the edit data's layout arrays are unused. */
-    TownLayouts                  towns;   /**< Layout of each town's Georama, by edit data number. */
-    std::optional<AutosaveSpawn> spawn;   /**< Player spot of a town autosave. */
+    SAVEDATA_FORMAT                    image{}; /**< Header and save data; the edit data's layout arrays are unused. */
+    TownLayouts                        towns;   /**< Layout of each town's Georama, by edit data number. */
+    std::optional<AutosaveSpawn>       spawn;   /**< Player spot of a town autosave. */
+    std::map<std::string, std::string> mods;    /**< Notes of mods, by name. */
 };
 
 /**

@@ -64,10 +64,15 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(Hook::Count)> kH
     "hero.shoot",
     "hero.fall",
     "monster.hit",
+    "save.write",
+    "save.read",
+    "save.new",
 };
 
-constexpr std::size_t kMostValues = 5;  /**< Numbers a hook can tell. */
-constexpr std::size_t kMostAnswers = 5; /**< Numbers a handler can change. */
+constexpr std::size_t kMostValues = 5;                           /**< Numbers a hook can tell. */
+constexpr std::size_t kMostAnswers = 5;                          /**< Numbers a handler can change. */
+constexpr std::size_t kMostNote = std::size_t{1024} * 1024;      /**< Bytes of one note. */
+constexpr std::size_t kMostNotes = std::size_t{8} * 1024 * 1024; /**< Bytes of all notes; a save may have 64 MB. */
 
 /**
  * One handler of a hook.
@@ -216,6 +221,49 @@ int HostCall(int handle, const CtValue *arguments, int count, CtValue *results, 
                                       {results, static_cast<std::size_t>(std::max(capacity, 0))});
 }
 
+/**
+ * Reports whether a text is UTF-8, which is all that a save can hold.
+ */
+bool IsText(std::string_view text) {
+    const char *at = text.data();
+    std::size_t left = text.size();
+    while (left > 0) {
+        // What is broken reads as U+FFFD, but a text may also hold that one itself.
+        const bool replacement = std::string_view(at, left).starts_with("\xEF\xBF\xBD");
+        if (SDL_StepUTF8(&at, &left) == SDL_INVALID_UNICODE_CODEPOINT && !replacement) {
+            return false;
+        }
+    }
+    return true;
+}
+
+const char *HostNote(const char *name) {
+    const auto found = mod_host::notes.find(name != nullptr ? name : "");
+    return found == mod_host::notes.end() ? nullptr : found->second.c_str();
+}
+
+int HostKeep(const char *name, const char *text) {
+    const std::string_view key = name != nullptr ? name : "";
+    if (key.empty() || !IsText(key)) {
+        return 0;
+    }
+    if (text == nullptr) {
+        mod_host::notes.erase(std::string(key));
+        return 1;
+    }
+    const std::string_view value = text;
+    std::size_t            all = key.size() + value.size();
+    for (const auto &[other, noted] : mod_host::notes) {
+        all += other == key ? 0 : other.size() + noted.size();
+    }
+    if (value.size() > kMostNote || all > kMostNotes || !IsText(value)) {
+        CT_LOG_ERROR(Script, "mod: the note {} is too long or no text; not kept", key);
+        return 0;
+    }
+    mod_host::notes.insert_or_assign(std::string(key), std::string(value));
+    return 1;
+}
+
 constexpr CtHost kHost = {
     .size = sizeof(CtHost),
     .version = CT_MOD_API_VERSION,
@@ -225,6 +273,8 @@ constexpr CtHost kHost = {
     .call = HostCall,
     .on_first = HostOnFirst,
     .running = HostRunning,
+    .note = HostNote,
+    .keep = HostKeep,
 };
 
 /**
@@ -282,6 +332,7 @@ namespace mod_host {
 Alter alter = nullptr;
 Room  room;
 Solid solid = nullptr;
+Notes notes;
 
 void Start() {
     packs.clear();
@@ -372,6 +423,7 @@ void Stop() {
     alter = nullptr;
     room = {};
     solid = nullptr;
+    notes.clear();
     for (SDL_SharedObject *library : libraries) {
         SDL_UnloadObject(library);
     }

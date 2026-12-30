@@ -123,6 +123,25 @@ TEST(SaveJson, RandomImagesRoundTripByteForByte) {
     }
 }
 
+TEST(SaveJson, NotesOfModsAreKeptAndCostNothingWithout) {
+    const auto source = RandomDocument(5);
+    EXPECT_FALSE(Json::parse(SaveJsonWrite(*source)).contains("mods"));
+    source->mods = {
+        {"harbor/quest", "{\"step\":3}\n\u00e9"},
+        {"other",        ""                    }
+    };
+    const auto text = SaveJsonWrite(*source);
+    auto       read = std::make_unique<SaveDocument>();
+    read->mods["left"] = "over";
+    ASSERT_EQ(SaveJsonRead(text, *read), SaveJsonError::None);
+    EXPECT_EQ(read->mods, source->mods);
+    EXPECT_EQ(SaveJsonWrite(*read), text);
+    ASSERT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["mods"]["odd"] = 1; }), *read), SaveJsonError::None);
+    EXPECT_EQ(read->mods, source->mods);
+    ASSERT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["mods"] = 1; }), *read), SaveJsonError::None);
+    EXPECT_TRUE(read->mods.empty());
+}
+
 TEST(SaveJson, FileIsPrettyVersionedAndChecksummed) {
     const auto source = RandomDocument(4);
     const auto text = SaveJsonWrite(*source);

@@ -124,6 +124,30 @@ TEST_F(ModHost, AnItemCanBeKeptFromTheBag) {
     EXPECT_EQ(bag.GetItem(13, 7), 7);
 }
 
+TEST_F(ModHost, NotesAreKeptUnlessNoSaveCouldHoldThem) {
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    const auto keep = std::bit_cast<int (*)(const char *, const char *)>(SDL_LoadFunction(library, "fixture_keep"));
+    const auto note = std::bit_cast<const char *(*)(const char *)>(SDL_LoadFunction(library, "fixture_note"));
+    EXPECT_EQ(note("mod/step"), nullptr);
+    EXPECT_EQ(keep("mod/step", "3"), 1);
+    EXPECT_STREQ(note("mod/step"), "3");
+    EXPECT_EQ(keep("mod/step", "\xff"), 0);
+    EXPECT_EQ(keep("mod/mark", "\xEF\xBF\xBD"), 1);
+    EXPECT_EQ(keep("mod/mark", nullptr), 1);
+    EXPECT_EQ(keep("mod/step", std::string(1024 * 1024 + 1, 'a').c_str()), 0);
+    EXPECT_EQ(keep("", "3"), 0);
+    EXPECT_EQ(mod_host::notes, (mod_host::Notes{
+                                   {"mod/step", "3"}
+    }));
+    const std::string long_text(1024 * 1024, 'a');
+    for (int index = 0; index < 7; ++index) {
+        EXPECT_EQ(keep(("mod/" + std::to_string(index)).c_str(), long_text.c_str()), 1) << index;
+    }
+    EXPECT_EQ(keep("mod/7", long_text.c_str()), 0);
+    EXPECT_EQ(keep("mod/step", nullptr), 1);
+    EXPECT_EQ(note("mod/step"), nullptr);
+}
+
 TEST_F(ModHost, AModuleThePlayerDidNotAllowStaysOut) {
     Start(R"({"schema_version":1,"load_order":["mod"]})");
     EXPECT_TRUE(mod_host::Functions("mod").empty());

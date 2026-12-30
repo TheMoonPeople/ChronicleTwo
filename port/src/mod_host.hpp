@@ -3,6 +3,7 @@
 #include "mod_api.h"
 
 #include <functional>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>
@@ -56,6 +57,9 @@ enum class Hook {
     HeroShoot,    /**< "hero.shoot" */
     HeroFall,     /**< "hero.fall" */
     MonsterHit,   /**< "monster.hit" */
+    SaveWrite,    /**< "save.write" */
+    SaveRead,     /**< "save.read" */
+    SaveNew,      /**< "save.new" */
     Count,
 };
 
@@ -96,6 +100,12 @@ inline constexpr int kMoreMaps = 4;
  */
 using Solid = int (*)(CMap &map, int kind, CCPoly *polys, int count, const mgVu0FBOX &box, int max);
 extern Solid solid;
+
+/**
+ * What modules noted in the player's game, by name. Saves carry it, also for modules that do not run now.
+ */
+using Notes = std::map<std::string, std::string>;
+extern Notes notes;
 
 /**
  * One function a module gives to scripts.

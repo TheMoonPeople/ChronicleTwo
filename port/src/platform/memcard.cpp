@@ -2142,6 +2142,7 @@ dc2::memory::ArenaBuffer SubGameOmakeTempBuffer;
 
 #include "mainloop.hpp"
 #include "memcard.hpp"
+#include "mod_host.hpp"
 #include "play_time.hpp"
 #include "save_slots.hpp"
 #include "title.hpp"
@@ -2220,7 +2221,9 @@ u64 NewestCounter() {
 
 // The game as it stands: the retail image and the layouts the towns keep beside their records.
 std::unique_ptr<SaveDocument> BuildDocument(int program_loop_no, unsigned long long newest) {
+    mod_host::Fire(mod_host::Hook::SaveWrite);
     auto document = std::make_unique<SaveDocument>();
+    document->mods = mod_host::notes;
     BuildImage(document->image, program_loop_no, newest);
     const auto &save = *GetSaveData();
     for (std::size_t i = 0; i < document->towns.size(); ++i) {
@@ -2467,6 +2470,8 @@ int CMemoryCardManager::LoadFromMc(int row) {
         save->tour.base_day = 7;
     }
     PlayTimeReset();
+    mod_host::notes = std::move(document->mods);
+    mod_host::Fire(mod_host::Hook::SaveRead);
     total_transferred = transferred = sizeof(image);
     return MC_STEP_DONE;
 }

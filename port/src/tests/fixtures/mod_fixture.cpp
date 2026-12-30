@@ -112,6 +112,14 @@ EXPORT int fixture_frames() {
     return frames;
 }
 
+EXPORT int fixture_keep(const char *name, const char *text) {
+    return game->keep(name, text);
+}
+
+EXPORT const char *fixture_note(const char *name) {
+    return game->note(name);
+}
+
 EXPORT const char *fixture_asked() {
     return asked.c_str();
 }
