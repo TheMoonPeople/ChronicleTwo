@@ -229,6 +229,21 @@ TEST(CrashSymbols, RetainsRepeatedUnresolvedFrames) {
     }
 }
 
+#ifdef _WIN32
+TEST(CrashSymbols, PrefersTheSymbolTableToTheNameOfAnotherFunction) {
+    const auto address = reinterpret_cast<cpptrace::frame_ptr>(&CrashTestParse) + 1;
+    const auto name = [&](const char *given) {
+        const auto trace = crash_detail::ResolveFrames(cpptrace::raw_trace{{address}}, [&](const cpptrace::raw_trace &) {
+            return cpptrace::stacktrace{{{.raw_address = address, .object_address = 0, .line = {}, .column = {}, .filename = {}, .symbol = given, .is_inline = false}}};
+        });
+        return trace.frames.at(0).symbol;
+    };
+    EXPECT_TRUE(name("Z13CrashTestFire13CrashTestMode").starts_with("CrashTestParse("));
+    EXPECT_TRUE(name("").starts_with("CrashTestParse("));
+    EXPECT_EQ(name("CrashTestParse"), "CrashTestParse");
+}
+#endif
+
 TEST(CrashSymbols, AcceptsEmptyCapturesAndEmptyResolution) {
     for (const cpptrace::raw_trace &raw : {cpptrace::raw_trace{}, cpptrace::raw_trace{{42, 42, 84}}}) {
         unsigned   calls = 0;

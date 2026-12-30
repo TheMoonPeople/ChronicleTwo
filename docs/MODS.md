@@ -76,3 +76,18 @@ With `on` a module asks to be called at a named place of the game. There is one 
 | `frame` | A picture is about to be made, in every part of the game, also while it is paused |
 
 A place without handlers costs one comparison. `KZ_NO_DATAPACKS=1` starts the game without any pack.
+
+## The game's own functions
+
+`mod_api.h` stays small on purpose. A module that needs more can call the game's functions and use its variables
+directly: on Windows `darkchronicle.exe` offers them by name, all but those that belong to a single source file. The
+CMake option `CT_EXPORT_SYMBOLS` turns that off and makes the program 14 MB smaller. On other systems a module has
+`mod_api.h` and the places above, and nothing else. Such a module
+
+- is built with this repository's headers, its compiler and its flags, because it shares classes with the game;
+- links against an import library made from the program's export table, for example with `llvm-dlltool`;
+- fits one build of the game only. Nothing here promises that a function keeps its name, place or meaning, and no change
+  to the game has to wait for a mod. The module itself has to check that it runs in the build it was made for, for
+  example by the build id in the program's debug directory, and has to return something else than 0 otherwise.
+
+A module that stays with `mod_api.h` keeps working when the game changes.

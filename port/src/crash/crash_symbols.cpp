@@ -224,8 +224,16 @@ cpptrace::stacktrace ResolveFrames(const cpptrace::raw_trace                    
         }
         const auto                              after = std::next(frame);
         std::vector<cpptrace::stacktrace_frame> group(first, after);
-        if (group.back().symbol.empty()) {
-            group.back().symbol = crash_detail::SymbolTableName(frame->raw_address);
+        std::string                            &symbol = group.back().symbol;
+#ifdef _WIN32
+        // The program offers its functions by name (docs/MODS.md). Where the debug info has no name, dbghelp answers with
+        // the nearest one offered, which may be another function. The symbol table has them all.
+        if (std::string own = crash_detail::SymbolTableName(frame->raw_address); !own.empty() && !own.contains(symbol)) {
+            symbol = std::move(own);
+        }
+#endif
+        if (symbol.empty()) {
+            symbol = crash_detail::SymbolTableName(frame->raw_address);
         }
         groups.at(frame->raw_address) = std::move(group);
         first = after;
