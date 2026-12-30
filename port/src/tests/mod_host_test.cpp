@@ -88,6 +88,17 @@ TEST_F(ModHost, AnAllowedModuleRunsAndItsScriptIsCalledEachFrame) {
     EXPECT_EQ(Told(), 20);
 }
 
+TEST_F(ModHost, AHandlerChangesAnswersAndTakesOver) {
+    std::array answers = {40.0f, -1.0f};
+    EXPECT_FALSE(mod_host::Fire(mod_host::Hook::HeroHit, std::array{7.0f, 40.0f, 0.0f}, answers));
+    EXPECT_EQ(answers, (std::array{40.0f, -1.0f}));
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    EXPECT_FALSE(mod_host::Fire(mod_host::Hook::HeroHit, std::array{7.0f, 40.0f, 0.0f}, answers));
+    EXPECT_EQ(answers, (std::array{20.0f, 1.0f}));
+    EXPECT_TRUE(mod_host::Fire(mod_host::Hook::HeroHit, std::array{7.0f, 0.0f, 0.0f}, answers));
+    EXPECT_FALSE(mod_host::Fire(mod_host::Hook::HeroHurt));
+}
+
 TEST_F(ModHost, AModuleThePlayerDidNotAllowStaysOut) {
     Start(R"({"schema_version":1,"load_order":["mod"]})");
     EXPECT_TRUE(mod_host::Functions("mod").empty());
@@ -126,6 +137,32 @@ TEST_F(ModHost, EachPackRunsItsOwnStartScriptAndStartsOnce) {
     ASSERT_NE(library, nullptr) << SDL_GetError();
     EXPECT_EQ(Frames(), 1);
     EXPECT_EQ(Told(), 100);
+}
+
+TEST_F(ModHost, TheLastPackIsAskedFirst) {
+    const std::filesystem::path file = directory / "datapacks/other/fixture.dll";
+    Write("datapacks/other/datapack.json", R"({"schema_version":1,"module":"fixture.dll"})");
+    std::filesystem::copy_file(CT_MOD_FIXTURE, file);
+    Start(R"({"schema_version":1,"load_order":["mod","other"],"native":["mod","other"]})");
+    SDL_SharedObject *second = SDL_LoadObject(PathsDisplay(file).c_str());
+    ASSERT_NE(second, nullptr) << SDL_GetError();
+    const auto hits = [](SDL_SharedObject *of) { return std::bit_cast<int (*)()>(SDL_LoadFunction(of, "fixture_hits"))(); };
+    std::array answers = {40.0f, -1.0f};
+    EXPECT_FALSE(mod_host::Fire(mod_host::Hook::HeroHit, std::array{7.0f, 40.0f, 0.0f}, answers));
+    EXPECT_EQ(hits(library), 1);
+    EXPECT_EQ(hits(second), 1);
+    // The second one to be asked heard of the change.
+    EXPECT_EQ(answers, (std::array{10.0f, 1.0f}));
+    EXPECT_TRUE(mod_host::Fire(mod_host::Hook::HeroHit, std::array{7.0f, 0.0f, 0.0f}, answers));
+    EXPECT_EQ(hits(library), 1);
+    EXPECT_EQ(hits(second), 2);
+    SDL_UnloadObject(second);
+}
+
+TEST_F(ModHost, AModuleCanBeAskedBeforeAllPacks) {
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    mod_host::Fire(mod_host::Hook::HeroTouch);
+    EXPECT_STREQ(std::bit_cast<const char *(*)()>(SDL_LoadFunction(library, "fixture_asked"))(), "ab");
 }
 
 TEST_F(ModHost, WhoseCodeRunsIsKnown) {

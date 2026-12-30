@@ -2,6 +2,8 @@
 
 #include <libvu0.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -35,6 +37,7 @@
 #include "mg_math.hpp"
 #include "mg_memory.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "monster.hpp"
 #include "padcontrol.hpp"
 #include "runscript.hpp"
@@ -78,12 +81,28 @@ struct ThrowItemTable {
  *
  */
 static float old_angle;
-int          RockOn_TargetSel(CScene *scene, int index);
-int          DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist, int rank, int *out_rank);
-int          Check_LockOn(CScene *scene, float range, int index);
-void         HitEffectSet(CScene *scene, float *point);
-int          CheckAmuletAvoid(int item_no);
-int          CheckEquipSetItem(int item_no);
+
+namespace heroes {
+
+bool Falls(CBattleCharaInfo &battle) {
+    if (battle.GetNowHp_i() > 0) {
+        return false;
+    }
+    std::array health = {0.0f};
+    if (mod_host::Fire(mod_host::Hook::HeroFall, std::array{static_cast<float>(battle.chr_no), health[0]}, health)) {
+        battle.SetHpRate(std::clamp(health[0], 0.0f, 1.0f));
+    }
+    return battle.GetNowHp_i() <= 0;
+}
+
+} // namespace heroes
+
+int  RockOn_TargetSel(CScene *scene, int index);
+int  DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist, int rank, int *out_rank);
+int  Check_LockOn(CScene *scene, float range, int index);
+void HitEffectSet(CScene *scene, float *point);
+int  CheckAmuletAvoid(int item_no);
+int  CheckEquipSetItem(int item_no);
 
 void CActionChara::ResetAccele() {
     accele.accele[2] = 0;
@@ -1481,7 +1500,7 @@ void CActionChara::RockOn() {
         }
     }
 
-    if (PadCtrl.Btn(PAD_BTN_ACTION_CANCEL) != 0) {
+    if (PadCtrl.Btn(PAD_BTN_ACTION_CANCEL) != 0 && !mod_host::Fire(mod_host::Hook::LockButton)) {
         if (lock_on != 0) {
             if (target_dot < -0.2f) {
                 sndSePlay(SystemSND_ID, SYSTEM_SE_LOCK_OFF, 0);
@@ -2949,6 +2968,10 @@ int CActionChara::CheckDamage() {
         return false;
     }
 
+    if (mod_host::Fire(mod_host::Hook::HeroTouch)) {
+        return false;
+    }
+
     handled = false;
     hit = ColPrimMan.CheckHit(0);
 
@@ -2996,12 +3019,22 @@ int CActionChara::CheckDamage() {
         }
 
         guarded = guard_flag;
+        std::array answers = {damage, -1.0f};
 
-        if (guarded != 0) {
+        if (mod_host::Fire(mod_host::Hook::HeroHit, std::array{static_cast<float>(hit->id), damage, guarded != 0 ? 1.0f : 0.0f}, answers)) {
+            return false;
+        }
+
+        damage = answers[0];
+
+        if (answers[1] >= 0.0f) {
+            guarded = answers[1] != 0.0f;
+        } else if (guarded != 0) {
             damage *= 0.01f * hit->param->critical_rate;
         }
 
-        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0) {
+        // A module can say that even such a hit was guarded.
+        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0 && answers[1] <= 0.0f) {
             guard_flag = false;
             guarded = false;
         }
@@ -3071,7 +3104,9 @@ int CActionChara::CheckDamage() {
 
         if (battle->GetNowHp_i() <= 0) {
             if (CheckEquipSetItem(ITEM_ID_RESURRECTION_POWDER) == 0) {
-                reaction = ACTION_REACTION_DEAD;
+                if (heroes::Falls(*battle)) {
+                    reaction = ACTION_REACTION_DEAD;
+                }
             } else {
                 battle->SetHpRate(0.5f);
                 pallet[0].SetAnim(96, 180, 255, 1, 45, 0);
@@ -3266,6 +3301,7 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
     mgVu0FBOX     box{};
     menu_flag = false;
     dir_gun = false;
+    mod_host::Fire(mod_host::Hook::HeroDecide);
     history = action_info.chara->pad_history;
     history |= PadCtrl.Btn(PAD_BTN_ACTION_CONFIRM);
     action_info.chara->pad_history = history;
@@ -3319,10 +3355,17 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
         }
     }
 
+    const bool passes = mod_host::Fire(mod_host::Hook::HeroMove);
     GetPosition(position);
     GetRotation(rotation);
     sceVu0CopyVector(old_velocity, velocity);
-    CollisionCheck(position, old_velocity, adjusted_velocity);
+
+    if (passes) {
+        sceVu0CopyVector(adjusted_velocity, old_velocity);
+    } else {
+        CollisionCheck(position, old_velocity, adjusted_velocity);
+    }
+
     map = nowScene__2->GetMap(nowScene__2->active_map);
     box.max[0] = 40.0f + position[0];
     box.min[0] = position[0] - 40.0f;
@@ -3443,6 +3486,10 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
                 sword_effect[sword_no]->SetTexture(pallet_u * 64, pallet_v * 32, 64, 32);
             }
         }
+    }
+
+    if (mod_host::Fire(mod_host::Hook::ChooseTarget)) {
+        return;
     }
 
     if (area->lock_on_mode == DNG_LOCK_ON_SELECT) {

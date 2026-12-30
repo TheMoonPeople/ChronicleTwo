@@ -31,6 +31,22 @@ using mod_host::Hook;
 
 constexpr std::array<std::string_view, static_cast<std::size_t>(Hook::Count)> kHookNames = {
     "frame",
+    "hero.lock_button",
+    "hero.choose_target",
+    "hero.decide",
+    "hero.move",
+    "hero.think",
+    "hero.step",
+    "hero.touch",
+    "hero.hit",
+    "hero.hurt",
+    "monster.think",
+    "camera.move",
+    "camera.view",
+    "dungeon.reset",
+    "hero.shoot",
+    "hero.fall",
+    "monster.hit",
 };
 
 constexpr std::size_t kMostValues = 5;  /**< Numbers a hook can tell. */

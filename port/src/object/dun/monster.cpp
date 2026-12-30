@@ -7,6 +7,7 @@
 #include "common.h"
 #include "mw_runtime.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -42,6 +43,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "monster.hpp"
 #include "runscript_opcodes.hpp"
 #include "savedata.hpp"
@@ -2212,7 +2214,18 @@ void CMonsterMan::CheckDamage() {
                 guard = false;
             }
 
-            if (guard) {
+            std::array answers = {damage, -1.0f};
+
+            if (mod_host::Fire(mod_host::Hook::MonsterHit,
+                               std::array{static_cast<float>(i), static_cast<float>(prim->id), damage, guard ? 1.0f : 0.0f}, answers)) {
+                continue;
+            }
+
+            damage = answers[0];
+
+            if (answers[1] >= 0.0f) {
+                guard = answers[1] != 0.0f;
+            } else if (guard) {
                 damage *= 0.01f * static_cast<float>(prim->param->critical_rate);
             }
 
@@ -2784,7 +2797,10 @@ void CMonsterMan::ThinkHost() {
 
         {
             CT_PROFILE_ZONE("Monster script update");
-            RunScript(i);
+
+            if (!mod_host::Fire(mod_host::Hook::MonsterThink, std::array{static_cast<float>(i)})) {
+                RunScript(i);
+            }
         }
         if (bound_scene.Get() != scene) {
             return;

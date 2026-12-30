@@ -17,7 +17,9 @@ const CtHost *game = nullptr;
 int           each_frame = 0;
 int           frames = 0;
 double        told = 0;
+int           hits = 0;
 std::string   running;
+std::string   asked;
 
 int Frame(void *, const CtValue *, int, CtValue *, int) {
     ++frames;
@@ -31,6 +33,24 @@ int Frame(void *, const CtValue *, int, CtValue *, int) {
             told = answer.number;
         }
     }
+    return 0;
+}
+
+/** Halves the damage of a hit, says that it was guarded and leaves a hit of nothing out. */
+int Hit(void *, const CtValue *arguments, int count, CtValue *results, int capacity) {
+    ++hits;
+    if (count != 3 || capacity != 3) {
+        return 0;
+    }
+    results[0] = {.type = CT_BOOLEAN, .number = arguments[1].number <= 0 ? 1.0 : 0.0, .text = nullptr};
+    results[1] = {.type = CT_NUMBER, .number = arguments[1].number / 2, .text = nullptr};
+    results[2] = {.type = CT_BOOLEAN, .number = 1, .text = nullptr};
+    return 3;
+}
+
+/** Notes which of the two handlers of "hero.touch" is asked. */
+int Touch(void *user, const CtValue *, int, CtValue *, int) {
+    asked += user != nullptr ? 'a' : 'b';
     return 0;
 }
 
@@ -65,8 +85,16 @@ EXPORT int fixture_frames() {
     return frames;
 }
 
+EXPORT const char *fixture_asked() {
+    return asked.c_str();
+}
+
 EXPORT const char *fixture_running() {
     return running.c_str();
+}
+
+EXPORT int fixture_hits() {
+    return hits;
 }
 
 EXPORT double fixture_told() {
@@ -78,7 +106,8 @@ EXPORT int ct_mod_start(const CtHost *host) {
         return 1;
     }
     game = host;
-    if (host->on("frame", Frame, nullptr) != 1 ||
+    if (host->on("frame", Frame, nullptr) != 1 || host->on("hero.hit", Hit, nullptr) != 1 ||
+        host->on("hero.touch", Touch, nullptr) != 1 || host->on_first("hero.touch", Touch, &asked) != 1 ||
         host->on("no such place", Frame, nullptr) != 0 || host->on_first("no such place", Frame, nullptr) != 0) {
         return 2;
     }

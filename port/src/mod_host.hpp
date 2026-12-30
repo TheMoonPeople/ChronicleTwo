@@ -16,7 +16,23 @@ namespace mod_host {
  * The places where the game calls modules.
  */
 enum class Hook {
-    Frame, /**< "frame" */
+    Frame,        /**< "frame" */
+    LockButton,   /**< "hero.lock_button" */
+    ChooseTarget, /**< "hero.choose_target" */
+    HeroDecide,   /**< "hero.decide" */
+    HeroMove,     /**< "hero.move" */
+    HeroThink,    /**< "hero.think" */
+    HeroStep,     /**< "hero.step" */
+    HeroTouch,    /**< "hero.touch" */
+    HeroHit,      /**< "hero.hit" */
+    HeroHurt,     /**< "hero.hurt" */
+    MonsterThink, /**< "monster.think" */
+    CameraMove,   /**< "camera.move" */
+    CameraView,   /**< "camera.view" */
+    DungeonReset, /**< "dungeon.reset" */
+    HeroShoot,    /**< "hero.shoot" */
+    HeroFall,     /**< "hero.fall" */
+    MonsterHit,   /**< "monster.hit" */
     Count,
 };
 

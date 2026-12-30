@@ -4,6 +4,7 @@
 #include <libvu0.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -34,6 +35,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "monster.hpp"
 #include "object.hpp"
 #include "padcontrol.hpp"
@@ -2003,6 +2005,9 @@ int _SET_SHOT(dc2::script::RunArguments stack, int argc) {
         return false;
     }
     int chr_no = info->chr_no;
+
+    const std::array told = {static_cast<float>(chr_no), static_cast<float>(object_no), scale};
+
     sceVu0CopyVector(direction, action_info.chara->front_vec);
     sceVu0CopyVector(position, action_info.chara->object[object_no].pos);
 
@@ -2028,6 +2033,13 @@ int _SET_SHOT(dc2::script::RunArguments stack, int argc) {
                 }
 
                 action_info.chara->shot_wait = wait;
+            }
+
+            if (mod_host::Fire(mod_host::Hook::HeroShoot, told)) {
+                return true;
+            }
+
+            if (attack_type == WEAPON_ATTACK_GUN || attack_type == WEAPON_ATTACK_GUN_2) {
                 ShotNormalGun(position, direction);
             }
 
@@ -2069,7 +2081,7 @@ int _SET_SHOT(dc2::script::RunArguments stack, int argc) {
         action_info.chara->shot_wait = wait;
         info->GetNowWhp(1, magic_whp);
 
-        if (magic_whp[0] > 0) {
+        if (magic_whp[0] > 0 && !mod_host::Fire(mod_host::Hook::HeroShoot, told)) {
             ShotMonicaMagic(position, direction, scale);
         }
     }
@@ -2110,6 +2122,12 @@ int _SET_SPECIAL_SHOT(dc2::script::RunArguments stack, int argc) {
     }
 
     action_info.chara->shot_wait = 5;
+
+    if (mod_host::Fire(mod_host::Hook::HeroShoot, std::array{static_cast<float>(info->chr_no), -1.0f, 1.0f})) {
+        info->ClearMagicSwordPow();
+        return true;
+    }
+
     mgCFrame *object = action_info.chara->SearchObject(object_name);
 
     if (object == nullptr) {
@@ -2164,6 +2182,11 @@ int _SHOT(dc2::script::RunArguments stack, int argc) {
     }
 
     action_info.chara->shot_wait = 2;
+
+    if (mod_host::Fire(mod_host::Hook::HeroShoot, std::array{static_cast<float>(info->chr_no), static_cast<float>(left), 1.0f})) {
+        return true;
+    }
+
     int        attack_type = info->equip[0].GetAttackType();
     static int sw = 1;
     static int canon_slot = 0;

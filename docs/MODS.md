@@ -69,17 +69,53 @@ local example = require("@native/example")
 print(`{example.add(2, 3)}\n`)
 ```
 
-With `on` a module asks to be called at a named place of the game. There is one so far:
+With `on` a module asks to be called at a named place of the game:
 
 | Name | When, and what it tells | Taking over means |
 | --- | --- | --- |
 | `frame` | A picture is about to be made, in every part of the game, also while it is paused | |
+| `dungeon.reset` | The dungeon starts or ends; nothing of it may be used any more | |
+| `hero.lock_button` | The lock button was pressed | The game does not lock on |
+| `hero.choose_target` | Once in each tick, before the game chooses whom the hero turns to | The game does not choose |
+| `hero.decide` | The hero is about to read the controls | |
+| `hero.move` | The hero has chosen where to go | No enemy blocks the way |
+| `hero.think` | The hero has gone there | |
+| `hero.step` | The hero has moved. How strong the wind is, and where it blows: x, y, z | |
+| `hero.touch` | The game is about to look for a hit on the hero | There is none |
+| `hero.hit` | A hit was found. Its place in the list of attacks, its damage, whether the hero guards | The hit does nothing |
+| `hero.hurt` | The hero's hits are dealt out, those of monsters come next | |
+| `hero.shoot` | The hero or the Ridepod is about to shoot or to cast. Which hero, which part of them it comes from (below 0 for a charged sword), and how strong a cast is | The game does not shoot |
+| `hero.fall` | A hero has no health left, and no powder that helps. Which hero, and 0 for their health. Asked in each tick until they stand or the fall begins | They stay up, with the share of their health in the second result, 0 to 1 |
+| `monster.think` | A monster is about to decide. Its slot | It does nothing in this tick |
+| `monster.hit` | A hit on a monster was found. Its slot, the hit's place in the list of attacks, its damage, whether the monster guards | The hit does nothing more |
+| `camera.move` | The camera is about to follow the hero through the dungeon | It stays where it is |
+| `camera.view` | The dungeon is about to be drawn, and the camera has set its view | |
 
 The pack that comes last in `load_order` is asked first, as its files also win over those of the packs before it. A
 handler takes over by returning a true first result; the packs before it are not asked, and the log names both once. What
 a handler changes is what the next one hears.
 A module that others build on can use `on_first`: its handlers come before those of all packs. `running` says which pack
 the running code belongs to, and so does a crash report.
+
+On `hero.hit` and `monster.hit` a second result changes the damage, and with a third the module decides whether the hit
+was guarded. The game then does not lower its damage any more. This module halves all
+damage to the hero:
+
+```c
+static int hit(void *user, const CtValue *arguments, int count, CtValue *results, int capacity) {
+    if (count < 2 || capacity < 2) {
+        return 0;
+    }
+    results[0].type = CT_BOOLEAN;
+    results[0].number = 0;
+    results[1].type = CT_NUMBER;
+    results[1].number = arguments[1].number / 2;
+    return 2;
+}
+
+/* in ct_mod_start: */
+host->on("hero.hit", hit, 0);
+```
 
 A place without handlers costs one comparison. `KZ_NO_DATAPACKS=1` starts the game without any pack.
 

@@ -2,6 +2,7 @@
 #include "mw_runtime.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -37,6 +38,7 @@
 #include "gamedata.hpp"
 #include "gamepad.hpp"
 #include "helpmes.hpp"
+#include "heroes.hpp"
 #include "log/game_output.hpp"
 #include "mainloop.hpp"
 #include "maintex.hpp"
@@ -53,6 +55,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "monster.hpp"
 #include "nd_meswin.hpp"
 #include "nowload.hpp"
@@ -329,6 +332,7 @@ void memoryInit() {
     u_long128 *buffer1 = {};
     int        size = {};
 
+    mod_host::Fire(mod_host::Hook::DungeonReset);
     MainBuffer = GetMainStack();
     ResetDungeonMonsters();
     MainBuffer->stReset();
@@ -959,6 +963,7 @@ void EntryEventScript(int no) {
 }
 
 void FinishDungeonMain() {
+    mod_host::Fire(mod_host::Hook::DungeonReset);
     AutoMapGen.ClearRoomInfo();
     AutoMapGen.SetGridStorage({});
     AutoMapGen.mini_map.SetMapInfo({}, {}, 0, 0, 0.0f, 0.0f);
@@ -1175,6 +1180,7 @@ void DngMainDraw() {
     camera->GetPos(cam_pos);
     camera->GetRef(cam_ref);
     mgSetViewMatrix(view_mat, cam_pos);
+    mod_host::Fire(mod_host::Hook::CameraView);
     sceVu0SubVector(cam_ref, cam_ref, cam_pos);
     sndSetMicPos(cam_pos, cam_ref);
     config = &DngSaveData->config;
@@ -1816,6 +1822,7 @@ void DngStep() {
         }
 
         MainChara__2->Step();
+        mod_host::Fire(mod_host::Hook::HeroStep, std::array{power, wind[0], wind[1], wind[2]});
 
         if (MainChara__2->move_check.in_water) {
             static int water_cnt = 0;
@@ -2047,6 +2054,8 @@ void DngStep() {
         if (MainChara__2->CheckDamage()) {
             ResetEyeView(MainChara__2);
         }
+
+        mod_host::Fire(mod_host::Hook::HeroHurt);
     }
 
     ActiveMonster->CheckDamage();
@@ -2378,7 +2387,7 @@ int IsRunDeadEvent(CActionChara *chara) {
         }
     }
 
-    if (info->GetNowHp_i() <= 0) {
+    if (heroes::Falls(*info)) {
         chara->damage_req = ACTION_DAMAGE_REQ_DEAD;
         return true;
     }
@@ -2439,7 +2448,7 @@ void CheckStatusError() {
         }
     }
 
-    if (info->GetNowHp_i() <= 0) {
+    if (heroes::Falls(*info)) {
         MainChara__2->damage_req = ACTION_DAMAGE_REQ_DEAD;
     }
 }
@@ -2990,6 +2999,7 @@ int dc2::dungeon::MainKeyCore() {
     if (!DngStatus.eye_view) {
         if (!DebugPause && !(BattleAreaScene->pause_flag & DNG_PAUSE_PLAYER_CONTROL)) {
             MainChara__2->RunScript(DngMainScene, &ActionScriptEnv);
+            mod_host::Fire(mod_host::Hook::HeroThink);
         }
 
         if (MainChara__2->CheckReleaseTimming(-1)) {
@@ -3165,7 +3175,9 @@ int dc2::dungeon::MainKeyCore() {
                     return 0;
                 }
 
-                camera->MoveCamera(&PadCtrl, rot, poly, num);
+                if (!mod_host::Fire(mod_host::Hook::CameraMove)) {
+                    camera->MoveCamera(&PadCtrl, rot, poly, num);
+                }
             }
 
             if (DebugInfo.debug_camera == 1) {
