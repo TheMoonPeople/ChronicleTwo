@@ -52,6 +52,36 @@ const std::shared_ptr<const vfs::Mount> &Base();
 std::optional<vfs::Ref> Resolve(const std::filesystem::path &relative);
 
 /**
+ * What a pack needs of another one.
+ */
+struct PackNeed {
+    std::string id;    /**< Name of the other pack in the load order. */
+    std::string least; /**< Lowest version of it that will do, or empty. */
+};
+
+/**
+ * Describes one enabled pack, from its optional datapack.json.
+ */
+struct PackInfo {
+    std::string           id;       /**< Name the load order uses, without .zip. */
+    std::string           name;     /**< Name for people; the id when the pack gives none. */
+    std::string           version;  /**< Version text, such as "1.2.0", or empty. */
+    std::string           author;   /**< Author text, or empty. */
+    std::vector<PackNeed> needs;    /**< Packs without which this one is left out. */
+    std::filesystem::path location; /**< Pack folder or ZIP archive. */
+};
+
+/**
+ * Returns the enabled packs in increasing priority order.
+ */
+std::vector<PackInfo> Enabled();
+
+/**
+ * Lists the pack files whose names start with a folded prefix, only the highest-priority one of each name.
+ */
+std::vector<vfs::Ref> PackFiles(std::string_view prefix);
+
+/**
  * Returns the converted-data location given to Load.
  */
 const std::filesystem::path &Root();

@@ -41,6 +41,7 @@
 #include "luau_bindings.hpp"
 #include "luau_bytecode.hpp"
 #include "luau_runtime.hpp"
+#include "platform/datapacks.hpp"
 #include "platform/legacy_encoding.hpp"
 #include "platform/paths.hpp"
 #include "platform/vfs.hpp"
@@ -147,6 +148,7 @@ lua_State                                             *state = nullptr;
 bool                                                   codegen = false;
 std::optional<std::filesystem::path>                   root_override;
 std::unordered_map<std::string, std::filesystem::path> modules;
+std::unordered_map<std::string, vfs::Ref>              pack_modules; /**< Datapack files that supply modules, by diagnostic path. */
 bool                                                   modules_indexed = false;
 int                                                    module_cache_ref = LUA_NOREF;
 int                                                    required_ref = LUA_NOREF;
@@ -295,12 +297,60 @@ std::optional<std::filesystem::path> ScriptsRoot() {
 
 /**
  *
- * Rebuilds the index of .luau modules under the scripts directory, keyed by folded path without extension.
+ * Adds the .luau modules under scripts/ in the enabled datapacks, which replace the game's modules of the same name.
+ *
+ */
+void IndexPackModules() {
+    constexpr std::string_view prefix = "scripts/";
+    constexpr std::string_view extension = ".luau";
+    for (const vfs::Ref &ref : datapacks::PackFiles(prefix)) {
+        const std::string name = vfs::FoldKey(ref.Name());
+        // Declaration files (.d.luau) describe types for editors and are not modules.
+        if (!name.ends_with(extension) || name.ends_with(".d.luau")) {
+            continue;
+        }
+        const std::string           display = ref.Display();
+        const std::filesystem::path file(std::u8string(display.begin(), display.end()));
+        const std::string           module = name.substr(prefix.size(), name.size() - prefix.size() - extension.size());
+        CT_LOG_INFO(Script, "luau: {} comes from {}", module, PathsDisplay(file));
+        if (const auto candidates = datapacks::Candidates(ref.Name()); candidates.size() > 1) {
+            CT_LOG_WARN(Script, "luau: {} packs hold {}; the last in load_order is used", candidates.size(), module);
+        }
+        pack_modules.insert_or_assign(Utf8(file), ref);
+        modules.insert_or_assign(module, file);
+    }
+}
+
+/**
+ *
+ * Reads a module's source from its datapack, or from the scripts directory.
+ *
+ */
+std::optional<std::string> ReadSource(const std::filesystem::path &file) {
+    if (const auto found = pack_modules.find(Utf8(file)); found != pack_modules.end()) {
+        std::vector<std::uint8_t> bytes;
+        if (!vfs::Read(found->second, bytes, 16ull * 1024 * 1024)) {
+            return std::nullopt;
+        }
+        return std::string(bytes.begin(), bytes.end());
+    }
+    std::ifstream input(file, std::ios::binary);
+    if (!input) {
+        return std::nullopt;
+    }
+    return std::string((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+}
+
+/**
+ *
+ * Rebuilds the index of .luau modules under the scripts directory and in datapacks, keyed by folded path without extension.
  *
  */
 void BuildIndex() {
     modules.clear();
+    pack_modules.clear();
     modules_indexed = true;
+    IndexPackModules();
     const std::optional<std::filesystem::path> root = ScriptsRoot();
     if (!root) {
         return;
@@ -320,6 +370,7 @@ void BuildIndex() {
         }
         std::filesystem::path relative = file.lexically_relative(*root);
         relative.replace_extension();
+        // A module a datapack already supplied stays.
         modules.emplace(vfs::FoldKey(Utf8(relative)), file);
     }
 }
@@ -960,12 +1011,12 @@ bool PushModuleFunction(lua_State *lua, const std::filesystem::path &file, std::
     }
 #endif
 
-    std::ifstream input(file, std::ios::binary);
-    if (!input) {
+    const std::optional<std::string> read = ReadSource(file);
+    if (!read) {
         CT_LOG_ERROR(Script, "luau: {}: cannot read {}", label, PathsDisplay(file));
         return false;
     }
-    const std::string source((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    const std::string &source = *read;
 
     // A build with CT_LUAU_PRECOMPILE ships the bytecode beside the source; it serves while it matches the source.
     std::string                     precompiled;
@@ -1024,21 +1075,45 @@ bool PushModuleFunction(lua_State *lua, const std::filesystem::path &file, std::
 
 /**
  *
- * Lua global require, which loads "@lib/" modules once and caches what they return.
+ * Lua global require, which loads "@lib/" modules once and caches what they return. "@game/" runs the game's own copy of
+ * a module on every call, so a datapack's module of the same name can change what it returns.
  *
  */
 int Require(lua_State *lua) {
     const std::string          name = luaL_checkstring(lua, 1);
     constexpr std::string_view lib_prefix = "@lib/";
+    constexpr std::string_view game_prefix = "@game/";
+    if (std::string_view(name).starts_with(game_prefix)) {
+        const std::string                          module = name.substr(game_prefix.size());
+        const std::optional<std::filesystem::path> game_root = ScriptsRoot();
+        if (!game_root || !vfs::SafeRelative(module)) {
+            luaL_error(lua, "unsupported require path");
+        }
+        if (!PushModuleFunction(lua, *game_root / (module + ".luau"), name)) {
+            const std::string message = std::format("require: cannot load {}", name);
+            luaL_error(lua, "%s", message.c_str());
+        }
+        lua_clonefunction(lua, -1);
+        lua_remove(lua, -2);
+        lua_call(lua, 0, 1);
+        return 1;
+    }
     if (!std::string_view(name).starts_with(lib_prefix)) {
         luaL_error(lua, "unsupported require path");
     }
-    const std::optional<std::filesystem::path> root = ScriptsRoot();
-    if (!root) {
-        luaL_error(lua, "require: no scripts directory");
+    EnsureIndex();
+    std::filesystem::path file;
+    if (const auto found = modules.find(vfs::FoldKey("lib/" + name.substr(lib_prefix.size())));
+        found != modules.end() && pack_modules.contains(Utf8(found->second))) {
+        file = found->second;
+    } else {
+        const std::optional<std::filesystem::path> root = ScriptsRoot();
+        if (!root) {
+            luaL_error(lua, "require: no scripts directory");
+        }
+        file = *root / "lib" / (name.substr(lib_prefix.size()) + ".luau");
     }
-    const std::filesystem::path file = *root / "lib" / (name.substr(lib_prefix.size()) + ".luau");
-    const std::string           key = Utf8(file);
+    const std::string key = Utf8(file);
 
     lua_getref(lua, required_ref);
     lua_getfield(lua, -1, key.c_str());
@@ -1777,6 +1852,7 @@ void SetScriptsRoot(const std::filesystem::path &root) {
         root_override = root;
     }
     modules.clear();
+    pack_modules.clear();
     modules_indexed = false;
 }
 
@@ -1794,6 +1870,7 @@ void Shutdown() {
     module_cache_ref = LUA_NOREF;
     required_ref = LUA_NOREF;
     modules.clear();
+    pack_modules.clear();
     modules_indexed = false;
 }
 

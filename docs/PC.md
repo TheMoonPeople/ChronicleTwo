@@ -227,10 +227,55 @@ lists no members. A replacement texture JSON can reference a PNG present only
 in the same pack, using a path relative to the JSON under `textures/`. Pack
 files are trusted as found: symlinks in folder packs
 are followed and pack files are neither hashed nor checked against the pack. A
-pack holding paths that differ only by ASCII case disables the packs. Missing
-configuration leaves the retail assets active; invalid configuration disables
-the packs and prints a diagnostic. Restart the game after changing
-configuration or pack files.
+pack that cannot be opened, or that holds paths differing only by ASCII case, is
+skipped with a diagnostic and the other packs stay active. Archives compressed
+with Deflate, as Windows Explorer writes them, are not accepted; use `dc2data
+pack` or store the entries uncompressed. Missing configuration leaves the retail
+assets active; invalid configuration disables the packs and prints a diagnostic. Restart the
+game after changing configuration or pack files.
+
+#### Scripts in datapacks
+
+A pack may hold Luau scripts under `scripts/`, laid out like the game's own
+`scripts/` directory. `scripts/map/example.luau` in a pack replaces that module
+or adds it, and `scripts/lib/name.luau` answers `require("@lib/name")`. The
+last pack in `load_order` that holds a module wins; every other module still
+comes from the game. A pack module can start from the game's own copy with
+`require("@game/map/example")` and change only the programs it needs:
+
+```lua
+local script = require("@game/map/m/m01/m01_1")
+local talk = script[1000]
+script[1000] = function()
+    print("A villager is spoken to\n")
+    talk()
+end
+return script
+```
+
+Pack scripts run in the same sandbox and with the same
+instruction budget as the game's scripts.
+
+#### Describing a pack
+
+A pack may describe itself in an optional `datapack.json` at its root:
+
+```json
+{
+  "schema_version": 1,
+  "name": "Harbor tales",
+  "version": "1.2",
+  "author": "Someone",
+  "requires": ["Shared faces"]
+}
+```
+
+`requires` names other packs as `load_order` does, without `.zip`. A lowest
+version can follow, as in `"Shared faces 1.2+"`. A pack whose required pack is
+not enabled or older is skipped with a diagnostic, and so is a pack
+whose description is invalid; the other packs stay active. The log lists every
+enabled pack and every module a pack supplies. Set `KZ_NO_DATAPACKS=1` to start
+once without any pack.
 
 Texture packs made for the earlier `.img` bundle layout can be migrated with
 `tools/kazarov/scripts/migrate_texture_datapacks.py`. Pass the old v1

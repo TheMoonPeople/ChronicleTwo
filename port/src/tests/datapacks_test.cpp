@@ -161,6 +161,77 @@ TEST_F(DatapacksTest, LaterFoldersWinAndReorderingChangesWinner) {
     EXPECT_EQ(Decode().levels[1][0], 30);
 }
 
+TEST_F(DatapacksTest, DescriptionsNamePacksAndMissingNeedsSkipThem) {
+    const auto text = [&](const std::string &pack, const std::string &file, const std::string &value) {
+        std::filesystem::create_directories(Pack(pack, file).parent_path());
+        std::ofstream(Pack(pack, file)) << value;
+    };
+    Png(Pack("plain"), 3, 2, 80);
+    Png(Pack("base"), 3, 2, 120);
+    Png(Pack("child"), 3, 2, 160);
+    text("base", "datapack.json", R"({"schema_version":1,"name":"Base","version":"1.2","author":"Someone"})");
+    text("child", "datapack.json", R"({"schema_version":1,"name":"Child","requires":["Base"]})");
+
+    Config(R"({"schema_version":1,"load_order":["plain","base","child"]})");
+    auto enabled = datapacks::Enabled();
+    ASSERT_EQ(enabled.size(), 3u);
+    EXPECT_EQ(enabled[0].name, "plain");
+    EXPECT_EQ(enabled[1].name, "Base");
+    EXPECT_EQ(enabled[1].version, "1.2");
+    EXPECT_EQ(enabled[1].author, "Someone");
+    EXPECT_EQ(Decode().levels[0][0], 160);
+
+    // Without the pack it needs, only the child is skipped.
+    Config(R"({"schema_version":1,"load_order":["plain","child"]})");
+    enabled = datapacks::Enabled();
+    ASSERT_EQ(enabled.size(), 1u);
+    EXPECT_EQ(enabled[0].id, "plain");
+    EXPECT_EQ(Decode().levels[0][0], 80);
+
+    // The version it needs of that pack, or a later one.
+    const auto with = [&](const std::string &need) {
+        text("child", "datapack.json", R"({"schema_version":1,"requires":[")" + need + R"("]})");
+        Config(R"({"schema_version":1,"load_order":["base","child"]})");
+        return datapacks::Enabled().size();
+    };
+    EXPECT_EQ(with("base 1.2+"), 2u);
+    EXPECT_EQ(with("base 1.1.9+"), 2u);
+    EXPECT_EQ(with("base 1.10+"), 1u);
+    EXPECT_EQ(with("base 2+"), 1u);
+    EXPECT_EQ(with("base newest+"), 1u);
+    text("base", "datapack.json", R"({"schema_version":1,"name":"Base","version":"v1.2","author":"Someone"})");
+    EXPECT_EQ(with("base 1.2+"), 2u);
+    EXPECT_EQ(with("base 1.3+"), 1u);
+
+    // A pack that cannot be opened is skipped by itself.
+    std::ofstream(directory / "datapacks/broken.zip", std::ios::binary) << "not an archive";
+    Config(R"({"schema_version":1,"load_order":["plain","broken"]})");
+    ASSERT_EQ(datapacks::Enabled().size(), 1u);
+    EXPECT_EQ(Decode().levels[0][0], 80);
+
+    // A pack with a broken description is skipped by itself.
+    text("base", "datapack.json", "{");
+    Config(R"({"schema_version":1,"load_order":["plain","base"]})");
+    ASSERT_EQ(datapacks::Enabled().size(), 1u);
+    EXPECT_EQ(Decode().levels[0][0], 80);
+}
+
+TEST_F(DatapacksTest, PackFilesListsTheWinnerOfEachNameUnderAPrefix) {
+    for (const char *pack : {"low", "high"}) {
+        std::filesystem::create_directories(Pack(pack, "scripts/map"));
+        std::ofstream(Pack(pack, "scripts/map/shared.luau")) << pack;
+    }
+    std::ofstream(Pack("low", "scripts/map/only.luau")) << "low";
+    Config(R"({"schema_version":1,"load_order":["low","high"]})");
+    auto files = datapacks::PackFiles("scripts/");
+    ASSERT_EQ(files.size(), 2u);
+    std::ranges::sort(files, {}, &vfs::Ref::Name);
+    EXPECT_EQ(files[0].Name(), "scripts/map/only.luau");
+    std::vector<uint8_t> bytes;
+    ASSERT_TRUE(vfs::Read(files[1], bytes));
+    EXPECT_EQ(std::string(bytes.begin(), bytes.end()), "high");
+}
+
 TEST_F(DatapacksTest, CorruptAndInvalidScaleFallBackThroughLowerPacks) {
     Png(Pack("low"), 6, 4, 80);
     Png(Pack("high"), 9, 6, 160);

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <charconv>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -39,6 +40,7 @@ namespace {
 struct Pack {
     std::filesystem::path             location; /**< Pack folder or ZIP archive. */
     std::shared_ptr<const vfs::Mount> mount;    /**< Pack contents. */
+    PackInfo                          info;     /**< Description of the pack. */
 };
 
 /** Converted-data location given to Load. */
@@ -249,15 +251,15 @@ std::optional<Pack> OpenPack(const std::filesystem::path &directory, const std::
     std::error_code error;
     const auto      path = directory / name;
     if (vfs::FoldKey(Display(name)).ends_with(".zip") && std::filesystem::is_regular_file(path, error)) {
-        return Pack{.location = path, .mount = ArchiveMountOpen(path)};
+        return Pack{.location = path, .mount = ArchiveMountOpen(path), .info = {}};
     }
     auto archive = path;
     archive += ".zip";
     if (std::filesystem::is_regular_file(archive, error)) {
-        return Pack{.location = archive, .mount = ArchiveMountOpen(archive)};
+        return Pack{.location = archive, .mount = ArchiveMountOpen(archive), .info = {}};
     }
     if (std::filesystem::is_directory(path, error)) {
-        return Pack{.location = path, .mount = vfs::OpenDirectory(path, true)};
+        return Pack{.location = path, .mount = vfs::OpenDirectory(path, true), .info = {}};
     }
     return std::nullopt;
 }
@@ -267,6 +269,114 @@ std::optional<Pack> OpenPack(const std::filesystem::path &directory, const std::
  */
 void Diagnostic(const std::filesystem::path &path, const std::string &message) {
     CT_LOG_WARN(Data, "datapacks: {}: {}", Display(path), message);
+}
+
+/**
+ * Reads the numbers of a version such as "1.2.0" or "v1.2"; what follows them does not count.
+ */
+std::array<int, 4> VersionNumbers(std::string_view text) {
+    if (text.starts_with('v') || text.starts_with('V')) {
+        text.remove_prefix(1);
+    }
+    std::array<int, 4> numbers{};
+    const char        *at = text.data();
+    const char *const  end = at + text.size();
+    for (int &number : numbers) {
+        const auto [next, error] = std::from_chars(at, end, number);
+        if (error != std::errc{} || next == end || *next != '.') {
+            break;
+        }
+        at = next + 1;
+    }
+    return numbers;
+}
+
+/**
+ * Reads "name" or "name 1.2+", the name of a pack and the lowest version of it that will do.
+ */
+PackNeed ReadNeed(const std::string &text) {
+    const auto space = text.rfind(' ');
+    if (space == std::string::npos || !text.ends_with('+')) {
+        return {.id = text, .least = {}};
+    }
+    const std::string least = text.substr(space + 1, text.size() - space - 2);
+    if (least.empty() || least.find_first_not_of("0123456789.") != std::string::npos) {
+        return {.id = text, .least = {}};
+    }
+    return {.id = text.substr(0, space), .least = least};
+}
+
+/**
+ * Reads a pack's optional datapack.json; a pack without one is described by its id alone.
+ */
+PackInfo ReadInfo(const Pack &pack, std::string id) {
+    PackInfo   info{.id = id, .name = std::move(id), .version = {}, .author = {}, .needs = {}, .location = pack.location};
+    const auto file = vfs::Find(pack.mount, "datapack.json");
+    if (!file) {
+        return info;
+    }
+    std::vector<uint8_t> text;
+    if (!vfs::Read(file, text, 1024 * 1024)) {
+        throw std::runtime_error("datapack.json is unreadable or exceeds 1 MiB");
+    }
+    const auto root = nlohmann::json::parse(text);
+    if (!root.is_object() || !root.contains("schema_version") || !root["schema_version"].is_number_integer() ||
+        root["schema_version"] != 1) {
+        throw std::runtime_error("datapack.json: expected schema_version 1");
+    }
+    const auto field = [&](const char *key, std::string &out) {
+        if (!root.contains(key)) {
+            return;
+        }
+        if (!root[key].is_string()) {
+            throw std::runtime_error(std::string("datapack.json: ") + key + " must be text");
+        }
+        out = root[key].get<std::string>();
+    };
+    field("name", info.name);
+    field("version", info.version);
+    field("author", info.author);
+    if (root.contains("requires")) {
+        if (!root["requires"].is_array()) {
+            throw std::runtime_error("datapack.json: requires must be an array of pack names");
+        }
+        for (const auto &item : root["requires"]) {
+            if (!item.is_string()) {
+                throw std::runtime_error("datapack.json: requires must be an array of pack names");
+            }
+            info.needs.push_back(ReadNeed(item.get<std::string>()));
+        }
+    }
+    return info;
+}
+
+/**
+ * Drops packs whose required packs are not enabled, until every remaining pack has what it needs.
+ */
+void DropIncomplete(std::vector<Pack> &configured) {
+    for (bool dropped = true; dropped;) {
+        dropped = false;
+        for (auto pack = configured.begin(); pack != configured.end(); ++pack) {
+            const auto find = [&](const PackNeed &need) {
+                return std::ranges::find_if(configured, [&](const Pack &other) { return vfs::FoldKey(other.info.id) == vfs::FoldKey(need.id); });
+            };
+            const auto missing = std::ranges::find_if(pack->info.needs, [&](const PackNeed &need) {
+                const auto other = find(need);
+                return other == configured.end() || VersionNumbers(other->info.version) < VersionNumbers(need.least);
+            });
+            if (missing != pack->info.needs.end()) {
+                const auto other = find(*missing);
+                Diagnostic(pack->location,
+                           other == configured.end()
+                               ? "needs the pack \"" + missing->id + "\", which is not enabled; skipped"
+                               : "needs version " + missing->least + " or later of the pack \"" + missing->id + "\", which is " +
+                                     (other->info.version.empty() ? "without a version" : other->info.version) + "; skipped");
+                configured.erase(pack);
+                dropped = true;
+                break;
+            }
+        }
+    }
 }
 
 /**
@@ -464,6 +574,10 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
         Diagnostic(native_root, "cannot establish the converted-data location; packs disabled");
         return;
     }
+    if (const char *off = std::getenv("KZ_NO_DATAPACKS"); off != nullptr && std::string_view(off) == "1") {
+        CT_LOG_INFO(Data, "datapacks: off for this run (KZ_NO_DATAPACKS=1)");
+        return;
+    }
     const auto directory = retail_root.parent_path() / "datapacks";
     const auto config = directory / "datapacks.json";
     if (!std::filesystem::exists(config, error) && !error) {
@@ -489,13 +603,30 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
             if (!vfs::SafeRelative(folder) || std::distance(name.begin(), name.end()) != 1) {
                 throw std::runtime_error("load_order contains an unsafe pack name");
             }
-            auto pack = OpenPack(directory, name);
+            std::optional<Pack> pack;
+            try {
+                pack = OpenPack(directory, name);
+            } catch (const std::exception &exception) {
+                Diagnostic(directory / name, std::string(exception.what()) + "; skipped");
+                continue;
+            }
             if (!pack) {
                 Diagnostic(directory / name, "pack is missing; skipped");
                 continue;
             }
+            auto id = folder;
+            if (vfs::FoldKey(id).ends_with(".zip")) {
+                id.resize(id.size() - 4);
+            }
+            try {
+                pack->info = ReadInfo(*pack, std::move(id));
+            } catch (const std::exception &exception) {
+                Diagnostic(pack->location, std::string(exception.what()) + "; skipped");
+                continue;
+            }
             configured.push_back(std::move(*pack));
         }
+        DropIncomplete(configured);
         // One merged index resolves load_order once: each name maps to its replacements, highest priority first.
         std::unordered_map<std::string, std::vector<vfs::Ref>> merged;
         for (auto &pack : std::views::reverse(configured)) {
@@ -506,6 +637,10 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
         }
         packs = std::move(configured);
         overrides = std::move(merged);
+        for (const auto &pack : packs) {
+            CT_LOG_INFO(Data, "datapacks: enabled {}{}{} from {}", pack.info.name, pack.info.version.empty() ? "" : " ",
+                        pack.info.version, Display(pack.location));
+        }
     } catch (const std::exception &exception) {
         packs.clear();
         overrides.clear();
@@ -534,6 +669,25 @@ std::optional<vfs::Ref> Resolve(const std::filesystem::path &relative) {
 
 const std::filesystem::path &Root() {
     return retail_root;
+}
+
+std::vector<PackInfo> Enabled() {
+    std::vector<PackInfo> result;
+    result.reserve(packs.size());
+    for (const auto &pack : packs) {
+        result.push_back(pack.info);
+    }
+    return result;
+}
+
+std::vector<vfs::Ref> PackFiles(std::string_view prefix) {
+    std::vector<vfs::Ref> result;
+    for (const auto &[name, replacements] : overrides) {
+        if (name.starts_with(prefix)) {
+            result.push_back(replacements.front());
+        }
+    }
+    return result;
 }
 
 std::vector<vfs::Ref> Candidates(const std::filesystem::path &relative) {

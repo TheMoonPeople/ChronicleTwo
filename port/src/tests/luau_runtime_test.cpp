@@ -26,6 +26,7 @@
 #include "monster.hpp"
 #include "native_script_program.hpp"
 #include "platform/arena.hpp"
+#include "platform/datapacks.hpp"
 #include "runscript.hpp"
 #include "runscript_opcodes.hpp"
 #include "scoped_global_object.hpp"
@@ -245,6 +246,45 @@ protected:
 
     std::filesystem::path root;
 };
+
+TEST_F(LuauRuntime, DatapacksSupplyAndReplaceModulesAndLibraries) {
+    const auto game = root / "game";
+    const auto write = [&](const std::filesystem::path &file, std::string_view text) {
+        std::filesystem::create_directories((game / file).parent_path());
+        std::ofstream(game / file, std::ios::binary) << text;
+    };
+    std::filesystem::create_directories(game / "data");
+    std::filesystem::create_directories(root / "event_arg");
+    std::ofstream(root / "event_arg/replaced_arg.luau") << "return { { command = 1, args = {} } }";
+    std::ofstream(root / "event_arg/kept_arg.luau") << "return { { command = 3, args = {} } }";
+    write("datapacks/datapacks.json", R"({"schema_version":1,"load_order":["mod"]})");
+    write("datapacks/mod/scripts/lib/number.luau", "return { value = 7 }");
+    write("datapacks/mod/scripts/event_arg/replaced_arg.luau",
+          "local number = require(\"@lib/number\")\nreturn { { command = number.value, args = {} } }");
+    std::ofstream(root / "event_arg/extended_arg.luau") << "return { { command = 4, args = {} } }";
+    write("datapacks/mod/scripts/event_arg/extended_arg.luau",
+          "local actions = require(\"@game/event_arg/extended_arg\")\nactions[1].command += 20\nreturn actions");
+    write("datapacks/mod/scripts/event_arg/new_arg.luau", "return { { command = 9, args = {} } }");
+
+    const auto command = [](std::string_view module) {
+        const auto actions = luau_runtime::ReadEventArgData(module);
+        return actions && actions->size() == 1 ? actions->front().command : -1;
+    };
+    EXPECT_EQ(command("event_arg/replaced_arg"), 1);
+
+    datapacks::Load(game / "data");
+    luau_runtime::Shutdown();
+    EXPECT_EQ(command("event_arg/replaced_arg"), 7);
+    EXPECT_EQ(command("event_arg/new_arg"), 9);
+    // Each read starts from a fresh copy of the game's module.
+    EXPECT_EQ(command("event_arg/extended_arg"), 24);
+    EXPECT_EQ(command("event_arg/extended_arg"), 24);
+    EXPECT_EQ(command("event_arg/kept_arg"), 3);
+
+    datapacks::Clear();
+    luau_runtime::Shutdown();
+    EXPECT_EQ(command("event_arg/replaced_arg"), 1);
+}
 
 TEST(ScriptExecutionValidation, NestedTargetsRestoreAndOtherThreadsRemainIndependent) {
     CRunScript first;
