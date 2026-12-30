@@ -46,6 +46,8 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(Hook::Count)> kH
     "hero.change",
     "hero.reload",
     "monster.think",
+    "display.draw",
+    "display.drawn",
     "camera.move",
     "camera.view",
     "dungeon.reset",
@@ -267,6 +269,8 @@ bool StartModule(const datapacks::PackInfo &pack) {
 
 namespace mod_host {
 
+Alter alter = nullptr;
+
 void Start() {
     packs.clear();
     for (const datapacks::PackInfo &pack : datapacks::Enabled()) {
@@ -352,6 +356,7 @@ void Stop() {
     owners.clear();
     packs.clear();
     published.clear();
+    alter = nullptr;
     for (SDL_SharedObject *library : libraries) {
         SDL_UnloadObject(library);
     }

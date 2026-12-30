@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 
+#include "gfx/gfx.hpp"
+
 /**
  * Starts the native modules and start scripts of datapacks and calls modules at named places of the game (docs/MODS.md).
  */
@@ -32,6 +34,8 @@ enum class Hook {
     HeroChange,   /**< "hero.change" */
     HeroReload,   /**< "hero.reload" */
     MonsterThink, /**< "monster.think" */
+    DisplayDraw,  /**< "display.draw" */
+    DisplayDrawn, /**< "display.drawn" */
     CameraMove,   /**< "camera.move" */
     CameraView,   /**< "camera.view" */
     DungeonReset, /**< "dungeon.reset" */
@@ -40,6 +44,23 @@ enum class Hook {
     MonsterHit,   /**< "monster.hit" */
     Count,
 };
+
+/**
+ * What "display.draw" and "display.drawn" tell of.
+ */
+enum class Display {
+    Status,  /**< Health, items and weapons of the hero in front. */
+    Loadout, /**< The panel of the quick loadout. */
+};
+
+/**
+ * Looks at the corners of a flat picture that is about to be drawn and returns those to draw in their place, or none to
+ * leave it out. They have to last until its next call. A module sets it on "display.draw" and takes it away on
+ * "display.drawn"; mgPortDraw2D asks it.
+ */
+using Alter = std::span<const gfx::Vertex2D> (*)(gfx::Primitive primitive, std::span<const gfx::Vertex2D> vertices,
+                                                 const gfx::TextureBinding &texture);
+extern Alter alter;
 
 /**
  * One function a module gives to scripts.

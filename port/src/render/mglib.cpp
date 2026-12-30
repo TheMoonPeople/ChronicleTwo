@@ -1693,6 +1693,13 @@ void mgPortDraw2D(gfx::Primitive primitive, std::span<const gfx::Vertex2D> verti
         return;
     }
 
+    if (mod_host::alter != nullptr) {
+        vertices = mod_host::alter(primitive, vertices, texture);
+        if (vertices.empty()) {
+            return;
+        }
+    }
+
     const float source_scale = TextureScale(texture.texture);
     const float target_scale = TextureScale(current_target);
     if (source_scale == 1.0f && target_scale == 1.0f) {

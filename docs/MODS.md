@@ -92,6 +92,7 @@ With `on` a module asks to be called at a named place of the game:
 | `hero.fall` | A hero has no health left, and no powder that helps. Which hero, and 0 for their health. Asked in each tick until they stand or the fall begins | They stay up, with the share of their health in the second result, 0 to 1 |
 | `monster.think` | A monster is about to decide. Its slot | It does nothing in this tick |
 | `monster.hit` | A hit on a monster was found. Its slot, the hit's place in the list of attacks, its damage, whether the monster guards | The hit does nothing more |
+| `display.draw`, `display.drawn` | A part of the display comes next, or is done: 0 for health, items and weapons, 1 for the quick loadout. How far the display is on the screen, 0 to 1 | |
 | `camera.move` | The camera is about to follow the hero through the dungeon | It stays where it is |
 | `camera.view` | The dungeon is about to be drawn, and the camera has set its view | |
 
@@ -139,5 +140,6 @@ CMake option `CT_EXPORT_SYMBOLS` turns that off and makes the program 14 MB smal
 These parts of the game are there for such modules:
 
 - `heroes` ([heroes.hpp](../port/include/heroes.hpp)): whose turn it is, and the hero beside the one in front.
+- `mod_host::alter` ([mod_host.hpp](../port/src/mod_host.hpp)): replaces the corners of flat pictures, or leaves them out.
 
 A module that stays with `mod_api.h` keeps working when the game changes.
