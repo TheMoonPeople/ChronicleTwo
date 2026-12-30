@@ -9,6 +9,10 @@
 
 #include "gfx/gfx.hpp"
 
+class CMap;
+struct CCPoly;
+struct mgVu0FBOX;
+
 /**
  * Starts the native modules and start scripts of datapacks and calls modules at named places of the game (docs/MODS.md).
  */
@@ -39,6 +43,11 @@ enum class Hook {
     CameraMove,   /**< "camera.move" */
     CameraView,   /**< "camera.view" */
     DungeonReset, /**< "dungeon.reset" */
+    PlaceReady,   /**< "place.ready" */
+    PlaceLeave,   /**< "place.leave" */
+    PlacePart,    /**< "place.part" */
+    PlaceWalk,    /**< "place.walk" */
+    PlaceDraw,    /**< "place.draw" */
     HeroShoot,    /**< "hero.shoot" */
     HeroFall,     /**< "hero.fall" */
     MonsterHit,   /**< "monster.hit" */
@@ -61,6 +70,27 @@ enum class Display {
 using Alter = std::span<const gfx::Vertex2D> (*)(gfx::Primitive primitive, std::span<const gfx::Vertex2D> vertices,
                                                  const gfx::TextureBinding &texture);
 extern Alter alter;
+
+/**
+ * What modules need beyond the room the game makes for itself. They add to it when they start; a place is entered with
+ * what it says then.
+ */
+struct Room {
+    int blocks = 0;   /**< Blocks of textures after the game's 221. */
+    int textures = 0; /**< Textures in them. */
+};
+
+extern Room room;
+
+/** Maps a scene can have after the game's four, when a module raises CScene::map_num. */
+inline constexpr int kMoreMaps = 4;
+
+/**
+ * Looks at what is solid of a map inside a box, for people (kind 1) or for the camera (kind 3), and may add to it or take
+ * away. Returns how many there are then, at most max. A module sets it, and calls the one that was there before.
+ */
+using Solid = int (*)(CMap &map, int kind, CCPoly *polys, int count, const mgVu0FBOX &box, int max);
+extern Solid solid;
 
 /**
  * One function a module gives to scripts.

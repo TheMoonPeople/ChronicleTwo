@@ -1,9 +1,11 @@
 #include "common.h"
 
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "actionchara.hpp"
 #include "cameracontrol.hpp"
@@ -36,6 +38,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "nd_meswin.hpp"
 #include "nowload.hpp"
 #include "object/world/data_packets.hpp"
@@ -608,7 +611,7 @@ void EditInit(INIT_LOOP_ARG arg) {
     read_buffer_end = read_buffer + 260000;
     WorkBuffer.stSetChildBuffer(*main_stack, main_stack->stAlloc64(10000 * static_cast<int>(sizeof(mgSORT_PACKET)) / 16), 10000 * static_cast<int>(sizeof(mgSORT_PACKET)) / 16);
     textures = &mgTexManager;
-    textures->SetTableBuffer(350, 221, &TotalDataBuff);
+    textures->SetTableBuffer(350 + mod_host::room.textures, 221 + mod_host::room.blocks, &TotalDataBuff);
     textures->Initialize(GetVramTopAddress(), -1);
     ConfigureDataPackets(dc2::world::DataPacketMode::Bootstrap);
 
@@ -1125,7 +1128,10 @@ int EditLoop() {
 
     map_name = MainScene->GetMapName(MainScene->active_map);
 
-    while (LoopCounter > 2 && LoopMode == EDIT_LOOP_WALK && map_name != nullptr && strcmp(map_name, "m01") == 0) {
+    const bool walked = LoopCounter > 2 && LoopMode == EDIT_LOOP_WALK && InInterior() == 0 &&
+                        mod_host::Fire(mod_host::Hook::PlaceWalk, std::array{static_cast<float>(GetMainMapNo())});
+
+    while (!walked && LoopCounter > 2 && LoopMode == EDIT_LOOP_WALK && map_name != nullptr && strcmp(map_name, "m01") == 0) {
         chara = MainScene->GetCharacter(MainScene->player_chara);
 
         if (chara != nullptr) {
@@ -2294,6 +2300,7 @@ int EditMapJump(int map_no) {
 
     MapJump(MainScene, &load_info, map_no);
     EditMapInitEvent(map_no, static_cast<CEditMap *>(MainScene->GetMap(0)));
+    mod_host::Fire(mod_host::Hook::PlaceReady, std::array{static_cast<float>(map_no)});
     main_data = &MainDataBuff;
     ResetNpcTalkMes();
 
@@ -2743,6 +2750,7 @@ int EditDrawCore() {
         camera->GetPos(camera_pos);
         camera->GetDir(camera_dir);
         mgSetViewMatrix(view_matrix, camera_pos);
+        mod_host::Fire(mod_host::Hook::CameraView);
         sndSetMicPos(camera_pos, camera_dir);
         MainScene->FixCameraPartsOnOff(camera_pos);
     }
@@ -2796,13 +2804,13 @@ int EditDrawCore() {
 
     WorkBuffer.stClearUsed();
     WorkBuffer.stSetLocked(false);
-    int texture_order[65];
+    std::vector<int> texture_order(65 + mod_host::room.blocks);
 
-    for (int block_index = 0; block_index < 64; block_index++) {
-        texture_order[block_index] = block_index;
+    for (int block_index = 0; block_index < 64 + mod_host::room.blocks; block_index++) {
+        texture_order[block_index] = block_index < 64 ? block_index : 221 + block_index - 64;
     }
 
-    texture_order[64] = -1;
+    texture_order.back() = -1;
     mgBeginDraw(&WorkBuffer, texture_order, nullptr);
 
     if (map_draw != 0) {
@@ -2840,6 +2848,7 @@ int EditDrawCore() {
         }
 
         mgPreEndDraw(nullptr);
+        mod_host::Fire(mod_host::Hook::PlaceDraw, std::array{0.0f});
         int texture_blocks[128];
 
         for (texture_group = 0; texture_group < 6; texture_group++) {
@@ -2859,6 +2868,7 @@ int EditDrawCore() {
 
         mgSetPkTextureRepeat(0);
         sgDrawSubGameMap();
+        mod_host::Fire(mod_host::Hook::PlaceDraw, std::array{1.0f});
         map = MainScene->GetMap(MainScene->active_map);
 
         if (map != nullptr) {

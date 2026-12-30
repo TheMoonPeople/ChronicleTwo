@@ -1,5 +1,6 @@
 #include "common.h"
 
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <format>
@@ -17,6 +18,7 @@
 #include "mg_math.hpp"
 #include "mg_memory.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "savedata.hpp"
 #include "scene.hpp"
 #include "sceneload.hpp"
@@ -194,6 +196,7 @@ int PreLoadSync() {
 }
 
 void dc2::world::DeleteMapJumpMaps(CScene &scene) {
+    mod_host::Fire(mod_host::Hook::PlaceLeave);
     scene.DeleteMap(SubMapInfo.map_no, 1);
     scene.DeleteMap(MainMapInfo.map_no, 1);
 }
@@ -335,8 +338,11 @@ int LoadSubMap(CScene *scene, int sub_map_no, int flag) {
         return 0;
     }
 
-    mgWaitFrame();
-    scene->DeleteMap(SubMapInfo.map_no, 1);
+    const bool there = mod_host::Fire(mod_host::Hook::PlacePart, std::array{static_cast<float>(sub_map_no)});
+    if (!there) {
+        mgWaitFrame();
+        scene->DeleteMap(SubMapInfo.map_no, 1);
+    }
     scene->DeleteSubVillager();
     SCN_LOADMAP_INFO2 info;
     info.tex_block = SubMapInfo.tex_block;
@@ -360,7 +366,7 @@ int LoadSubMap(CScene *scene, int sub_map_no, int flag) {
     dc2::text::Copy(info.files[0].efp_name, file_name);
     dc2::text::Copy(info.name, file_name);
 
-    if (scene->LoadMap(SubMapInfo.map_no, &info, flag) < 0) {
+    if (!there && scene->LoadMap(SubMapInfo.map_no, &info, flag) < 0) {
         return 0;
     }
 

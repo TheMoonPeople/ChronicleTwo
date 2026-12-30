@@ -51,9 +51,9 @@ struct CopyEventWords {
 static sceVu0FVECTOR at_1013__4 = {0.0f, 0.0f, 0.0f, 78.0f};
 
 void CScene::UpDateMapInfo() {
-    CMap             *active_maps[4];
+    CMap             *active_maps[8];
     CMapLightingInfo *lighting = {};
-    int               count = GetActiveMap(active_maps, 4);
+    int               count = GetActiveMap(active_maps, 8);
     int               i = {};
 
     for (i = 0; i < count; i++) {
@@ -94,8 +94,8 @@ void CScene::UpDateMapInfo() {
 }
 
 int CScene::GetColPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
-    CMap *maps[4];
-    int   count = GetActiveMap(maps, 4);
+    CMap *maps[8];
+    int   count = GetActiveMap(maps, 8);
     int   total = 0;
     int   i = {};
 
@@ -114,8 +114,8 @@ int CScene::GetColPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
 }
 
 int CScene::GetCameraPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
-    CMap *maps[4];
-    int   count = GetActiveMap(maps, 4);
+    CMap *maps[8];
+    int   count = GetActiveMap(maps, 8);
     int   total = 0;
     int   i = {};
 
@@ -150,10 +150,10 @@ void CScene::RunEvent(int requested_event_no, CSceneEventData *data) {
 }
 
 int CScene::GetMapEvent(float *position, int check_type, CSceneEventData *event) {
-    CMap        *maps[4];
+    CMap        *maps[8];
     MapEventInfo result{};
     int          flag_no = {};
-    int          count = GetActiveMap(maps, 4);
+    int          count = GetActiveMap(maps, 8);
     int          i = {};
     flag_no = 0;
 
@@ -211,12 +211,12 @@ int CScene::GetMapEvent(float *position, int check_type, CSceneEventData *event)
 
 int CScene::GetFixCameraPos(float *position, float *out_camera) {
     float lifted[4];
-    CMap *maps[4];
+    CMap *maps[8];
     int   count = {};
     int   i = {};
     std::memmove(lifted, position, sizeof(float) * 4);
     lifted[1] += 1.0f;
-    count = GetActiveMap(maps, 4);
+    count = GetActiveMap(maps, 8);
 
     for (i = 0; i < count; i++) {
         if (maps[i]->GetFixCameraPos(lifted, out_camera) != 0) {
@@ -228,8 +228,8 @@ int CScene::GetFixCameraPos(float *position, float *out_camera) {
 }
 
 void CScene::FixCameraPartsOnOff(float *pos) {
-    CMap *maps[4];
-    int   count = GetActiveMap(maps, 4);
+    CMap *maps[8];
+    int   count = GetActiveMap(maps, 8);
 
     for (int index = 0; index < count; ++index) {
         maps[index]->FixCameraPartsOnOff(pos);
@@ -237,8 +237,8 @@ void CScene::FixCameraPartsOnOff(float *pos) {
 }
 
 void CScene::EyeViewDrawOnOff(int on) {
-    CMap *maps[4];
-    int   count = GetActiveMap(maps, 4);
+    CMap *maps[8];
+    int   count = GetActiveMap(maps, 8);
 
     for (int index = 0; index < count; ++index) {
         CPartsGroup *shown = maps[index]->SearchPartsGroup("eyeview_on");
@@ -332,8 +332,8 @@ void CScene::DrawLensFlare(int flare_type, char *texture, char *alpha_texture) {
 }
 
 void CScene::EffectStep() {
-    CMap *maps[4];
-    int   count = GetActiveMap(maps, 4);
+    CMap *maps[8];
+    int   count = GetActiveMap(maps, 8);
 
     for (int index = 0; index < count; ++index) {
         maps[index]->EffectStep();
@@ -343,10 +343,10 @@ void CScene::EffectStep() {
 }
 
 void CScene::DrawEffect(int tex_block) {
-    CMap              *maps[4];
+    CMap              *maps[8];
     mgCTextureManager *tex_manager = &mgTexManager;
     mgCTexture        *fire_texture = {};
-    int                count = GetActiveMap(maps, 4);
+    int                count = GetActiveMap(maps, 8);
     int                i = {};
     int                j = {};
     int                k = {};

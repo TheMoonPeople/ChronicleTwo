@@ -94,7 +94,12 @@ With `on` a module asks to be called at a named place of the game:
 | `monster.hit` | A hit on a monster was found. Its slot, the hit's place in the list of attacks, its damage, whether the monster guards | The hit does nothing more |
 | `display.draw`, `display.drawn` | A part of the display comes next, or is done: 0 for health, items and weapons, 1 for the quick loadout. How far the display is on the screen, 0 to 1 | |
 | `camera.move` | The camera is about to follow the hero through the dungeon | It stays where it is |
-| `camera.view` | The dungeon is about to be drawn, and the camera has set its view | |
+| `camera.view` | The dungeon or a town is about to be drawn, and the camera has set its view | |
+| `place.ready` | The main map of a town or another place outside of dungeons was loaded. Its number | |
+| `place.leave` | The maps of a place are about to go | |
+| `place.part` | A part of a place is about to be loaded beside its main map. Its number | The module has put it there |
+| `place.walk` | Once in each tick in which the hero may walk outdoors. The number of the main map | The game does not look for a border to the next part |
+| `place.draw` | A place is being drawn: 0 before what is solid, 1 before what one can see through | |
 
 The pack that comes last in `load_order` is asked first, as its files also win over those of the packs before it. A
 handler takes over by returning a true first result; the packs before it are not asked, and the log names both once. What
@@ -141,5 +146,7 @@ These parts of the game are there for such modules:
 
 - `heroes` ([heroes.hpp](../port/include/heroes.hpp)): whose turn it is, and the hero beside the one in front.
 - `mod_host::alter` ([mod_host.hpp](../port/src/mod_host.hpp)): replaces the corners of flat pictures, or leaves them out.
+- `mod_host::room`: more textures for a place; `CScene::map_num` can go up to eight maps.
+- `mod_host::solid`: adds solid ground to a map, or takes it away.
 
 A module that stays with `mod_api.h` keeps working when the game changes.

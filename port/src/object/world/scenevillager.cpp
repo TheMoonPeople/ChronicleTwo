@@ -197,7 +197,7 @@ int CScene::DrawChara(int index, int pass) {
     float              light_dir[4][4];
     float              light_color[4][4];
     float              ambient[4];
-    CMap              *maps[4];
+    CMap              *maps[8];
     mgCTextureManager *tex_man = &mgTexManager;
     CCharacter2       *chara = GetCharacter(index);
     int                use_parts = {};
@@ -238,7 +238,7 @@ int CScene::DrawChara(int index, int pass) {
             use_parts = 1;
         }
 
-        int        map_num = GetActiveMap(maps, 4);
+        int        map_num = GetActiveMap(maps, 8);
         int        light_num = 0;
         CFuncPoint points[2];
 

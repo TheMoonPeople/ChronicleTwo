@@ -942,11 +942,11 @@ void CScene::StopSeSrc() {
 }
 
 void CScene::PlayMapSeSrc() {
-    CMap *active_maps[4];
+    CMap *active_maps[8];
     int   keys[0x40];
     float volumes[0x40];
     float pans[0x40];
-    int   active_map_count = GetActiveMap(active_maps, 4);
+    int   active_map_count = GetActiveMap(active_maps, 8);
 
     for (int i = 0; i < active_map_count; i++) {
         CMap *map = active_maps[i];

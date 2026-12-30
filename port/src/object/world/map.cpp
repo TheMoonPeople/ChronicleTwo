@@ -27,6 +27,7 @@
 #include "mg_sprite.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "object.hpp"
 #include "text/bounded.hpp"
 #include "water.hpp"
@@ -1456,11 +1457,13 @@ int CMap::GetPoly(int kind, CCPoly *polys, mgVu0FBOX &box, int max) {
 }
 
 int CMap::GetColPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
-    return GetPoly(1, polys, box, max);
+    const int count = GetPoly(1, polys, box, max);
+    return mod_host::solid != nullptr ? mod_host::solid(*this, 1, polys, count, box, max) : count;
 }
 
 int CMap::GetCameraPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
-    return GetPoly(3, polys, box, max);
+    const int count = GetPoly(3, polys, box, max);
+    return mod_host::solid != nullptr ? mod_host::solid(*this, 3, polys, count, box, max) : count;
 }
 
 int CMap::GetTrBoxColPoly(CCPoly *polys, float *param, int max) {

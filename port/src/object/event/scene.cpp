@@ -2,6 +2,7 @@
 #include "mw_runtime.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
@@ -27,11 +28,19 @@
 #include "mg_memory.hpp"
 #include "mg_tanime.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "nd_meswin.hpp"
 #include "savedata.hpp"
 #include "scene.hpp"
 #include "scenesnd.hpp"
 #include "text/bounded.hpp"
+
+// The game's four maps are part of the scene. A module can raise map_num for more, in one scene at a time.
+static std::array<CSceneMap, mod_host::kMoreMaps> more_maps;
+
+static CSceneMap &MapSlot(CScene &scene, int index) {
+    return index < 4 ? scene.map[index] : more_maps[static_cast<std::size_t>(index - 4)];
+}
 
 float f_rand(float min_value, float max_value) {
     return min_value + (((max_value - min_value) * (float) rand()) / 2147483648.0f);
@@ -1120,6 +1129,10 @@ void CScene::Initialize() {
         message[index].Initialize();
     }
 
+    for (index = 4; index < std::min(map_num, 4 + mod_host::kMoreMaps); index++) {
+        MapSlot(*this, index).Initialize();
+    }
+
     map_num = 4;
 
     for (index = 0; index < map_num; index++) {
@@ -1202,7 +1215,8 @@ void RetireSceneResources(CScene &scene, const mgCMemory &memory, dc2::memory::A
     bool retired;
     do {
         retired = false;
-        for (auto &slot : scene.map) {
+        for (int index = 0; index < 4 + mod_host::kMoreMaps; index++) {
+            auto &slot = MapSlot(scene, index);
             if ((slot.map != nullptr || slot.resource_lifetime.HasValue()) &&
                 (!slot.ResourcesLive() || slot.ResourcesWouldRetireOnReset(memory, kind))) {
                 slot.Initialize();
@@ -1283,10 +1297,10 @@ CSceneCharacter *CScene::GetSceneCharacter(int index) {
 }
 
 CSceneMap *CScene::GetSceneMap(int index) {
-    if (index < 0 || index >= map_num || static_cast<std::size_t>(index) >= std::size(map)) {
+    if (index < 0 || index >= map_num || index >= 4 + mod_host::kMoreMaps) {
         return nullptr;
     }
-    auto &slot = map[index];
+    auto &slot = MapSlot(*this, index);
     if ((slot.map != nullptr || slot.resource_lifetime.HasValue()) && !slot.ResourcesLive()) {
         slot.Initialize();
     }
