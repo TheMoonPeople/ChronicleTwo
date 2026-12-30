@@ -158,6 +158,8 @@ These parts of the game are there for such modules:
 
 - `heroes` ([heroes.hpp](../port/include/heroes.hpp)): whose turn it is, and the hero beside the one in front.
 - `mod_host::alter` ([mod_host.hpp](../port/src/mod_host.hpp)): replaces the corners of flat pictures, or leaves them out.
+- `ITEM_COMMON_DATA_MAX` and the two after it ([gamedata.hpp](../port/include/gamedata.hpp)): packs can bring 80 more items, 44 of them
+  weapons and 32 that can be used, in `comdat.cfg.json` and the files beside it.
 - `mod_host::room`: more textures for a place; `CScene::map_num` can go up to eight maps.
 - `mod_host::solid`: adds solid ground to a map, or takes it away.
 

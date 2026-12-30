@@ -223,8 +223,10 @@ enum ITEM_TARGET_FLAG {
  *
  */
 enum {
-    ITEM_NO_MAX = 0x200,        /**< Item numbers the item number conversion table covers. */
-    ITEM_COMMON_DATA_MAX = 432, /**< Entries of the common item data. */
+    ITEM_NO_MAX = 0x200,                /**< Item numbers the item number conversion table covers. */
+    ITEM_COMMON_DATA_MAX = ITEM_NO_MAX, /**< Entries of the common item data; retail has 432. */
+    ITEM_WEAPON_DATA_MAX = 160,         /**< Entries of the weapon data; retail has 116. */
+    ITEM_USABLE_DATA_MAX = 194,         /**< Entries of the usable item data; retail has 162. */
 };
 
 /**
