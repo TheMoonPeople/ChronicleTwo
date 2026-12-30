@@ -41,6 +41,7 @@
 #include "luau_bindings.hpp"
 #include "luau_bytecode.hpp"
 #include "luau_runtime.hpp"
+#include "mod_host.hpp"
 #include "platform/datapacks.hpp"
 #include "platform/legacy_encoding.hpp"
 #include "platform/paths.hpp"
@@ -1075,6 +1076,93 @@ bool PushModuleFunction(lua_State *lua, const std::filesystem::path &file, std::
 
 /**
  *
+ * Reads a script value for a native module; a function becomes a handle that stays valid while the game runs.
+ *
+ */
+CtValue NativeValue(lua_State *lua, int index) {
+    switch (lua_type(lua, index)) {
+        case LUA_TNUMBER:
+            return {.type = CT_NUMBER, .number = lua_tonumberx(lua, index, nullptr), .text = nullptr};
+        case LUA_TBOOLEAN:
+            return {.type = CT_BOOLEAN, .number = static_cast<double>(lua_toboolean(lua, index)), .text = nullptr};
+        case LUA_TSTRING:
+            return {.type = CT_TEXT, .number = 0, .text = lua_tostring(lua, index)};
+        case LUA_TFUNCTION:
+            return {.type = CT_FUNCTION, .number = static_cast<double>(lua_ref(lua, index)), .text = nullptr};
+        default:
+            return {.type = CT_NIL, .number = 0, .text = nullptr};
+    }
+}
+
+/**
+ *
+ * Pushes a value of a native module onto lua.
+ *
+ */
+void PushNativeValue(lua_State *lua, const CtValue &value) {
+    switch (value.type) {
+        case CT_NUMBER:
+            lua_pushnumber(lua, value.number);
+            break;
+        case CT_BOOLEAN:
+            lua_pushboolean(lua, value.number != 0);
+            break;
+        case CT_TEXT:
+            lua_pushstring(lua, value.text != nullptr ? value.text : "");
+            break;
+        default:
+            lua_pushnil(lua);
+            break;
+    }
+}
+
+/**
+ *
+ * Calls the native module's function in the closure's upvalues.
+ *
+ */
+int CallNative(lua_State *lua) {
+    std::array<CtValue, 48> arguments{};
+    std::array<CtValue, 48> results{};
+    const int               count = lua_gettop(lua);
+    if (count > static_cast<int>(arguments.size())) {
+        luaL_error(lua, "too many arguments");
+    }
+    const auto function = reinterpret_cast<CtFunction>(lua_tolightuserdata(lua, lua_upvalueindex(1)));
+    void      *user = lua_tolightuserdata(lua, lua_upvalueindex(2));
+    for (int index = 0; index < count; ++index) {
+        arguments[static_cast<std::size_t>(index)] = NativeValue(lua, index + 1);
+    }
+    const int written = function(user, arguments.data(), count, results.data(), static_cast<int>(results.size()));
+    if (written < 0) {
+        luaL_error(lua, "%s", results[0].type == CT_TEXT && results[0].text != nullptr ? results[0].text : "the native function failed");
+    }
+    const int given = std::min(written, static_cast<int>(results.size()));
+    luaL_checkstack(lua, given, "too many results");
+    for (int index = 0; index < given; ++index) {
+        PushNativeValue(lua, results[static_cast<std::size_t>(index)]);
+    }
+    return given;
+}
+
+/**
+ *
+ * Pushes a read-only table of the functions a datapack's native module added.
+ *
+ */
+void PushNativeFunctions(lua_State *lua, std::span<const mod_host::Function> functions) {
+    lua_createtable(lua, 0, static_cast<int>(functions.size()));
+    for (const mod_host::Function &entry : functions) {
+        lua_pushlightuserdata(lua, reinterpret_cast<void *>(entry.function));
+        lua_pushlightuserdata(lua, entry.user);
+        lua_pushcclosure(lua, CallNative, entry.name.c_str(), 2);
+        lua_setfield(lua, -2, entry.name.c_str());
+    }
+    lua_setreadonly(lua, -1, 1);
+}
+
+/**
+ *
  * Lua global require, which loads "@lib/" modules once and caches what they return. "@game/" runs the game's own copy of
  * a module on every call, so a datapack's module of the same name can change what it returns.
  *
@@ -1083,6 +1171,16 @@ int Require(lua_State *lua) {
     const std::string          name = luaL_checkstring(lua, 1);
     constexpr std::string_view lib_prefix = "@lib/";
     constexpr std::string_view game_prefix = "@game/";
+    constexpr std::string_view native_prefix = "@native/";
+    if (std::string_view(name).starts_with(native_prefix)) {
+        const auto functions = mod_host::Functions(std::string_view(name).substr(native_prefix.size()));
+        if (functions.empty()) {
+            const std::string message = std::format("{}: that pack is not enabled before this one, or its program code does not run", name);
+            luaL_error(lua, "%s", message.c_str());
+        }
+        PushNativeFunctions(lua, functions);
+        return 1;
+    }
     if (std::string_view(name).starts_with(game_prefix)) {
         const std::string                          module = name.substr(game_prefix.size());
         const std::optional<std::filesystem::path> game_root = ScriptsRoot();
@@ -1843,6 +1941,76 @@ bool HasProgram(const CRunScript *script, int no) {
     const bool found = PushProgram(state, *instance, no);
     lua_settop(state, top);
     return found;
+}
+
+bool RunStartScript(std::string_view pack, std::string_view module) {
+    if (EnsureState() == nullptr) {
+        return false;
+    }
+    EnsureIndex();
+    const vfs::Ref ref = datapacks::PackFile(pack, "scripts/" + std::string(module) + ".luau");
+    if (!ref) {
+        CT_LOG_ERROR(Script, "luau: {}: the pack {} has no such script", module, pack);
+        return false;
+    }
+    const std::string           display = ref.Display();
+    const std::filesystem::path file(std::u8string(display.begin(), display.end()));
+    pack_modules.insert_or_assign(Utf8(file), ref);
+    // The thread's globals belong to the functions the module hands out, so it is kept.
+    lua_State *thread = lua_newthread(state);
+    luaL_sandboxthread(thread);
+    static_cast<void>(lua_ref(state, -1));
+    lua_pop(state, 1);
+    if (!PushModuleFunction(thread, file, module)) {
+        return false;
+    }
+    lua_clonefunction(thread, -1);
+    lua_pushvalue(thread, LUA_GLOBALSINDEX);
+    lua_setfenv(thread, -2);
+    remaining = budget;
+    if (lua_pcall(thread, 0, 0, 0) != LUA_OK) {
+        const char *raw = lua_tostring(thread, -1);
+        CT_LOG_ERROR(Script, "luau: {}: {}", module, raw != nullptr ? raw : "unknown error");
+        return false;
+    }
+    return true;
+}
+
+int CallFunction(int handle, std::span<const CtValue> arguments, std::span<CtValue> results) {
+    if (state == nullptr || handle <= 0) {
+        return -1;
+    }
+    static std::array<std::string, 16> texts;
+    const int                          top = lua_gettop(state);
+    if (lua_checkstack(state, static_cast<int>(arguments.size()) + 1) == 0) {
+        return -1;
+    }
+    lua_getref(state, handle);
+    for (const CtValue &argument : arguments) {
+        PushNativeValue(state, argument);
+    }
+    // A script may be running that led here; it keeps what is left of its own budget.
+    const std::int64_t before = remaining;
+    remaining = budget;
+    const int status = lua_pcall(state, static_cast<int>(arguments.size()), LUA_MULTRET, 0);
+    remaining = before;
+    if (status != LUA_OK) {
+        const char *raw = lua_tostring(state, -1);
+        CT_LOG_ERROR(Script, "luau: {}", raw != nullptr ? raw : "unknown error");
+        lua_settop(state, top);
+        return -1;
+    }
+    const int written = std::min({lua_gettop(state) - top, static_cast<int>(results.size()), static_cast<int>(texts.size())});
+    for (int index = 0; index < written; ++index) {
+        CtValue &value = results[static_cast<std::size_t>(index)];
+        value = NativeValue(state, top + 1 + index);
+        if (value.type == CT_TEXT) {
+            texts[static_cast<std::size_t>(index)] = value.text;
+            value.text = texts[static_cast<std::size_t>(index)].c_str();
+        }
+    }
+    lua_settop(state, top);
+    return written;
 }
 
 void SetScriptsRoot(const std::filesystem::path &root) {

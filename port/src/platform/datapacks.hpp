@@ -63,18 +63,26 @@ struct PackNeed {
  * Describes one enabled pack, from its optional datapack.json.
  */
 struct PackInfo {
-    std::string           id;       /**< Name the load order uses, without .zip. */
-    std::string           name;     /**< Name for people; the id when the pack gives none. */
-    std::string           version;  /**< Version text, such as "1.2.0", or empty. */
-    std::string           author;   /**< Author text, or empty. */
-    std::vector<PackNeed> needs;    /**< Packs without which this one is left out. */
-    std::filesystem::path location; /**< Pack folder or ZIP archive. */
+    std::string           id;                     /**< Name the load order uses, without .zip. */
+    std::string           name;                   /**< Name for people; the id when the pack gives none. */
+    std::string           version;                /**< Version text, such as "1.2.0", or empty. */
+    std::string           author;                 /**< Author text, or empty. */
+    std::vector<PackNeed> needs;                  /**< Packs without which this one is left out. */
+    std::string           start;                  /**< Script module that runs when the game starts, or empty. */
+    std::string           module;                 /**< File name of the pack's program code, or empty. */
+    bool                  module_allowed = false; /**< Whether datapacks.json lets that program code run. */
+    std::filesystem::path location;               /**< Pack folder or ZIP archive. */
 };
 
 /**
  * Returns the enabled packs in increasing priority order.
  */
 std::vector<PackInfo> Enabled();
+
+/**
+ * Finds a file of one enabled pack, whatever others replace; empty when it has none of that name.
+ */
+vfs::Ref PackFile(std::string_view id, std::string_view relative);
 
 /**
  * Lists the pack files whose names start with a folded prefix, only the highest-priority one of each name.

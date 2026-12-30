@@ -31,6 +31,7 @@
 #include "kazarov/data_version.hpp"
 #include "log/log.hpp"
 #include "mainloop.hpp"
+#include "mod_host.hpp"
 #include "platform/clock.hpp"
 #include "platform/config.hpp"
 #include "platform/display.hpp"
@@ -479,6 +480,7 @@ int Run(int argc, const char **argv) {
     IosTouchOverlayStart();
 #endif
     InitCDFile();
+    mod_host::Start();
     if (!options.headless) {
         GameSetDataIcon();
     }

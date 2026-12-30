@@ -161,6 +161,22 @@ TEST_F(DatapacksTest, LaterFoldersWinAndReorderingChangesWinner) {
     EXPECT_EQ(Decode().levels[1][0], 30);
 }
 
+TEST_F(DatapacksTest, OnlyThePlayersListAllowsProgramCode) {
+    const auto text = [&](const std::string &pack, const std::string &value) {
+        std::filesystem::create_directories(Pack(pack, "datapack.json").parent_path());
+        std::ofstream(Pack(pack, "datapack.json")) << value;
+    };
+    text("one", R"({"schema_version":1,"module":"one.dll","start":"mods/one"})");
+    text("two", R"({"schema_version":1,"module":"two.dll","native":["two"]})");
+    text("away", R"({"schema_version":1,"module":"../away.dll"})");
+    Config(R"({"schema_version":1,"load_order":["one","two","away"],"native":["ONE","away"]})");
+    const auto enabled = datapacks::Enabled();
+    ASSERT_EQ(enabled.size(), 2u);
+    EXPECT_TRUE(enabled[0].module_allowed);
+    EXPECT_EQ(enabled[0].start, "mods/one");
+    EXPECT_FALSE(enabled[1].module_allowed);
+}
+
 TEST_F(DatapacksTest, DescriptionsNamePacksAndMissingNeedsSkipThem) {
     const auto text = [&](const std::string &pack, const std::string &file, const std::string &value) {
         std::filesystem::create_directories(Pack(pack, file).parent_path());

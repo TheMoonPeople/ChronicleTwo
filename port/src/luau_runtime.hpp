@@ -1,5 +1,7 @@
 #pragma once
 
+#include "mod_api.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -119,6 +121,24 @@ void Skip(CRunScript *script);
  *
  */
 bool HasProgram(const CRunScript *script, int no);
+
+/**
+ *
+ * Runs a datapack's start script once in its own sandbox; false when it is missing or fails.
+ *
+ * @param pack Id of the pack. Another pack may have a script of the same name.
+ * @param module Name of the script below scripts/, without extension.
+ *
+ */
+bool RunStartScript(std::string_view pack, std::string_view module);
+
+/**
+ *
+ * Calls a script function a native module holds, returning how many results it wrote or -1 after an error, which is
+ * logged. Text in the results is valid until the next call.
+ *
+ */
+int CallFunction(int handle, std::span<const CtValue> arguments, std::span<CtValue> results);
 
 /**
  *

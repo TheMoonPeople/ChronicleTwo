@@ -1,0 +1,78 @@
+# Start scripts and native modules
+
+Datapacks ([PC.md](PC.md)) replace files and scripts. Two more fields of a pack's `datapack.json` let it take part in
+the running game:
+
+```json
+{
+  "schema_version": 1,
+  "name": "Example",
+  "start": "mods/example",
+  "module": "example"
+}
+```
+
+- `start` runs the script `scripts/mods/example.luau` of the pack once when the game starts, in load order and in its
+  own sandbox.
+- `module` loads program code from the pack's folder, before its start script runs: `example.dll` on Windows,
+  `example.dylib` on macOS and `example.so` elsewhere, so one pack can bring all three. A name with an extension is
+  taken as it is.
+
+**Program code is not sandboxed and can do anything the player can.** So nothing in a pack can turn it on: the player's
+own `datapacks/datapacks.json` has to name the pack.
+
+```json
+{
+  "schema_version": 1,
+  "load_order": ["example"],
+  "native": ["example"]
+}
+```
+
+A module that is not named there, is in a ZIP archive, cannot be loaded or does not start is left out together with the
+pack's start script, and the log says why. The rest of the pack stays, and so do the other packs.
+
+## Writing a module
+
+A module needs only [mod_api.h](../port/include/mod_api.h), a plain C interface, so any compiler will do. What is in
+there stays; additions raise its version, and a module runs in every game that has at least the version it was built
+with. It exports `ct_mod_start`, which the game calls once:
+
+```c
+#include "mod_api.h"
+
+static int add(void *user, const CtValue *arguments, int count, CtValue *results, int capacity) {
+    if (count < 2 || capacity < 1) {
+        return 0;
+    }
+    results[0].type = CT_NUMBER;
+    results[0].number = arguments[0].number + arguments[1].number;
+    return 1;
+}
+
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+int ct_mod_start(const CtHost *host) {
+    if (host->version < CT_MOD_API_VERSION) {
+        return 1;
+    }
+    host->add_function("add", add, 0);
+    return 0;
+}
+```
+
+Scripts of this pack and of the packs after it reach those functions by the name of the pack in `load_order`:
+
+```lua
+local example = require("@native/example")
+print(`{example.add(2, 3)}\n`)
+```
+
+With `on` a module asks to be called at a named place of the game. There is one so far:
+
+| Name | When |
+| --- | --- |
+| `frame` | A picture is about to be made, in every part of the game, also while it is paused |
+
+A place without handlers costs one comparison. `KZ_NO_DATAPACKS=1` starts the game without any pack.

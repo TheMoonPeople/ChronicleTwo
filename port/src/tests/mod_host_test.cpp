@@ -1,0 +1,139 @@
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
+
+#include <bit>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <string_view>
+#include <system_error>
+
+#include "luau_runtime.hpp"
+#include "mod_host.hpp"
+#include "platform/datapacks.hpp"
+#include "platform/paths.hpp"
+#include "platform_fixture.hpp"
+
+namespace {
+
+/** A game folder with one pack, whose module is fixtures/mod_fixture.cpp. */
+class ModHost : public ::testing::Test {
+protected:
+    std::filesystem::path directory = std::filesystem::temp_directory_path() /
+                                      ("ct_mods_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::path module = directory / "datapacks/mod/fixture.dll";
+    SDL_SharedObject     *library = nullptr;
+
+    void SetUp() override {
+        std::filesystem::create_directories(directory / "data");
+        std::filesystem::create_directories(directory / "scripts");
+        Write("datapacks/mod/datapack.json", R"({"schema_version":1,"start":"mods/mod","module":"fixture.dll"})");
+        Write("datapacks/mod/scripts/mods/mod.luau", R"(
+            local mod = require("@native/MOD")
+            assert(select("#", mod.many(40)) == 40)
+            assert(select(40, mod.many(40)) == 40)
+            local fine, reason = pcall(mod.many, 1000)
+            assert(not fine and string.find(reason, "room"))
+            assert(not pcall(function() mod.many = nil end))
+            mod.each_frame(function(count: number) return count * 10 end)
+        )");
+        std::filesystem::copy_file(CT_MOD_FIXTURE, module);
+        luau_runtime::Shutdown();
+        luau_runtime::SetScriptsRoot(directory / "scripts");
+    }
+
+    void TearDown() override {
+        dc::test::SetEnv("CT_MOD_FIXTURE_FAIL", "", 1);
+        SDL_UnloadObject(library);
+        mod_host::Stop();
+        datapacks::Clear();
+        luau_runtime::Shutdown();
+        luau_runtime::SetScriptsRoot({});
+        std::error_code ignored;
+        std::filesystem::remove_all(directory, ignored);
+    }
+
+    void Write(const char *file, std::string_view text) const {
+        std::filesystem::create_directories((directory / file).parent_path());
+        std::ofstream(directory / file, std::ios::binary) << text;
+    }
+
+    void Start(std::string_view config) {
+        Write("datapacks/datapacks.json", config);
+        datapacks::Load(directory / "data");
+        mod_host::Start();
+        // The game's own copy of the library, when it has one.
+        library = SDL_LoadObject(PathsDisplay(module).c_str());
+        ASSERT_NE(library, nullptr) << SDL_GetError();
+    }
+
+    int Frames() const {
+        return std::bit_cast<int (*)()>(SDL_LoadFunction(library, "fixture_frames"))();
+    }
+
+    double Told() const {
+        return std::bit_cast<double (*)()>(SDL_LoadFunction(library, "fixture_told"))();
+    }
+};
+
+TEST_F(ModHost, AnAllowedModuleRunsAndItsScriptIsCalledEachFrame) {
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    EXPECT_EQ(mod_host::Functions("Mod").size(), 2u);
+    mod_host::Fire(mod_host::Hook::Frame);
+    mod_host::Fire(mod_host::Hook::Frame);
+    EXPECT_EQ(Frames(), 2);
+    EXPECT_EQ(Told(), 20);
+}
+
+TEST_F(ModHost, AModuleThePlayerDidNotAllowStaysOut) {
+    Start(R"({"schema_version":1,"load_order":["mod"]})");
+    EXPECT_TRUE(mod_host::Functions("mod").empty());
+    mod_host::Fire(mod_host::Hook::Frame);
+    EXPECT_EQ(Frames(), 0);
+}
+
+TEST_F(ModHost, AModuleThatDoesNotStartIsNeverCalled) {
+    dc::test::SetEnv("CT_MOD_FIXTURE_FAIL", "1", 1);
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    EXPECT_TRUE(mod_host::Functions("mod").empty());
+    mod_host::Fire(mod_host::Hook::Frame);
+    EXPECT_EQ(Frames(), 0);
+}
+
+TEST_F(ModHost, EachPackRunsItsOwnStartScriptAndStartsOnce) {
+#if defined(_WIN32)
+    const std::filesystem::path file = directory / "datapacks/other/code.dll";
+#elif defined(__APPLE__)
+    const std::filesystem::path file = directory / "datapacks/other/code.dylib";
+#else
+    const std::filesystem::path file = directory / "datapacks/other/code.so";
+#endif
+    // The same script name as in the first pack, and a module without an extension.
+    Write("datapacks/other/datapack.json", R"({"schema_version":1,"start":"mods/mod","module":"code"})");
+    Write("datapacks/other/scripts/mods/mod.luau", R"(
+        require("@native/other").each_frame(function(count: number) return count * 100 end)
+    )");
+    std::filesystem::copy_file(CT_MOD_FIXTURE, file);
+    Start(R"({"schema_version":1,"load_order":["mod","other","mod"],"native":["mod","other"]})");
+    mod_host::Fire(mod_host::Hook::Frame);
+    EXPECT_EQ(Frames(), 1);
+    EXPECT_EQ(Told(), 10);
+    SDL_UnloadObject(library);
+    library = SDL_LoadObject(PathsDisplay(file).c_str());
+    ASSERT_NE(library, nullptr) << SDL_GetError();
+    EXPECT_EQ(Frames(), 1);
+    EXPECT_EQ(Told(), 100);
+}
+
+TEST_F(ModHost, AFileThatIsNoModuleLeavesTheGameRunning) {
+    std::filesystem::remove(module);
+    Write("datapacks/mod/fixture.dll", "not a library");
+    Write("datapacks/datapacks.json", R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    datapacks::Load(directory / "data");
+    mod_host::Start();
+    EXPECT_TRUE(mod_host::Functions("mod").empty());
+    mod_host::Fire(mod_host::Hook::Frame);
+}
+
+} // namespace

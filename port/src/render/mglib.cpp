@@ -44,6 +44,7 @@
 #include "mg_texture.hpp"
 #include "mg_visual.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "photo_hd.hpp"
 #include "platform/clock.hpp"
 #include "platform/config.hpp"
@@ -1984,6 +1985,7 @@ void mgSetRenderInfo(float fov, float clip_near, float clip_far) {
 
 void mgBeginFrame(mgCDrawManager *manager) {
     CT_PROFILE_REFRESH();
+    mod_host::Fire(mod_host::Hook::Frame);
     if (manager == nullptr) {
         manager = &mgDrawManager;
     }

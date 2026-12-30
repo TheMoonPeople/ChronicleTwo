@@ -310,7 +310,7 @@ PackNeed ReadNeed(const std::string &text) {
  * Reads a pack's optional datapack.json; a pack without one is described by its id alone.
  */
 PackInfo ReadInfo(const Pack &pack, std::string id) {
-    PackInfo   info{.id = id, .name = std::move(id), .version = {}, .author = {}, .needs = {}, .location = pack.location};
+    PackInfo   info{.id = id, .name = std::move(id), .version = {}, .author = {}, .needs = {}, .start = {}, .module = {}, .location = pack.location};
     const auto file = vfs::Find(pack.mount, "datapack.json");
     if (!file) {
         return info;
@@ -336,6 +336,12 @@ PackInfo ReadInfo(const Pack &pack, std::string id) {
     field("name", info.name);
     field("version", info.version);
     field("author", info.author);
+    field("start", info.start);
+    field("module", info.module);
+    if ((!info.start.empty() && !vfs::SafeRelative(info.start)) ||
+        (!info.module.empty() && (!vfs::SafeRelative(info.module) || info.module.contains('/')))) {
+        throw std::runtime_error("datapack.json: start and module must name something in the pack");
+    }
     if (root.contains("requires")) {
         if (!root["requires"].is_array()) {
             throw std::runtime_error("datapack.json: requires must be an array of pack names");
@@ -593,6 +599,18 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
             root["schema_version"] != 1 || !root.contains("load_order") || !root["load_order"].is_array()) {
             throw std::runtime_error("expected schema_version 1 and a load_order array");
         }
+        // Program code can do anything on the computer, so the player's own configuration has to name its pack.
+        std::vector<std::string> native;
+        if (root.contains("native")) {
+            if (!root["native"].is_array()) {
+                throw std::runtime_error("native must be an array of pack names");
+            }
+            for (const auto &item : root["native"]) {
+                if (item.is_string()) {
+                    native.push_back(vfs::FoldKey(item.get<std::string>()));
+                }
+            }
+        }
         std::vector<Pack> configured;
         for (const auto &item : root["load_order"]) {
             if (!item.is_string()) {
@@ -620,9 +638,15 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
             }
             try {
                 pack->info = ReadInfo(*pack, std::move(id));
+                pack->info.module_allowed = std::ranges::contains(native, vfs::FoldKey(pack->info.id));
             } catch (const std::exception &exception) {
                 Diagnostic(pack->location, std::string(exception.what()) + "; skipped");
                 continue;
+            }
+            // A module must not start twice, so a pack counts once, where it is named last.
+            const auto same = [&](const Pack &other) { return vfs::FoldKey(other.info.id) == vfs::FoldKey(pack->info.id); };
+            if (std::erase_if(configured, same) != 0) {
+                Diagnostic(pack->location, "is named more than once in load_order; only the last one counts");
             }
             configured.push_back(std::move(*pack));
         }
@@ -678,6 +702,11 @@ std::vector<PackInfo> Enabled() {
         result.push_back(pack.info);
     }
     return result;
+}
+
+vfs::Ref PackFile(std::string_view id, std::string_view relative) {
+    const auto pack = std::ranges::find_if(packs, [&](const Pack &other) { return vfs::FoldKey(other.info.id) == vfs::FoldKey(id); });
+    return pack == packs.end() ? vfs::Ref{} : vfs::Find(pack->mount, relative);
 }
 
 std::vector<vfs::Ref> PackFiles(std::string_view prefix) {

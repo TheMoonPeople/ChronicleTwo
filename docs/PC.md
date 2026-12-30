@@ -277,6 +277,9 @@ whose description is invalid; the other packs stay active. The log lists every
 enabled pack and every module a pack supplies. Set `KZ_NO_DATAPACKS=1` to start
 once without any pack.
 
+A pack can also run a script when the game starts, or bring program code that the player has to allow. See
+[MODS.md](MODS.md).
+
 Texture packs made for the earlier `.img` bundle layout can be migrated with
 `tools/kazarov/scripts/migrate_texture_datapacks.py`. Pass the old v1
 `port_data/catalog.json`, the new unified `data/` root containing direct v3
