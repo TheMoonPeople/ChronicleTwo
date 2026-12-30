@@ -47,8 +47,8 @@ typedef struct CtHost {
     void (*log)(const char *text);
 
     /*
-     * Calls handler at a named place of the game. Returns 0 when this game has no such place.
-     *   "frame"  A picture is about to be made, in every part of the game, also while it is paused.
+     * Calls handler at a named place of the game (docs/MODS.md lists them). The pack that comes last in load_order is
+     * asked first, until one takes over by returning a true first result. Returns 0 when this game has no such place.
      */
     int (*on)(const char *hook, CtFunction handler, void *user);
 
@@ -56,6 +56,16 @@ typedef struct CtHost {
     void (*add_function)(const char *name, CtFunction function, void *user);
     /* Calls a script function. A negative number means it failed; the game has written the reason to the log. */
     int (*call)(int handle, const CtValue *arguments, int count, CtValue *results, int capacity);
+    /*
+     * The same as on, but before the handlers of all packs that used on. For a module that others build on, which has to
+     * prepare something for them.
+     */
+    int (*on_first)(const char *hook, CtFunction handler, void *user);
+    /*
+     * Returns the id of the pack whose module or script runs now, in lower case; empty when none does. place may be 0, or
+     * gets where the pack stands in load_order, from 0, and -1 for none.
+     */
+    const char *(*running)(int *place);
 } CtHost;
 
 typedef int (*CtModStart)(const CtHost *host);

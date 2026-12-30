@@ -1,6 +1,7 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
+#include <array>
 #include <bit>
 #include <chrono>
 #include <filesystem>
@@ -14,6 +15,7 @@
 #include "platform/datapacks.hpp"
 #include "platform/paths.hpp"
 #include "platform_fixture.hpp"
+#include "runscript.hpp"
 
 namespace {
 
@@ -79,7 +81,7 @@ protected:
 
 TEST_F(ModHost, AnAllowedModuleRunsAndItsScriptIsCalledEachFrame) {
     Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
-    EXPECT_EQ(mod_host::Functions("Mod").size(), 2u);
+    EXPECT_EQ(mod_host::Functions("Mod").size(), 3u);
     mod_host::Fire(mod_host::Hook::Frame);
     mod_host::Fire(mod_host::Hook::Frame);
     EXPECT_EQ(Frames(), 2);
@@ -124,6 +126,40 @@ TEST_F(ModHost, EachPackRunsItsOwnStartScriptAndStartsOnce) {
     ASSERT_NE(library, nullptr) << SDL_GetError();
     EXPECT_EQ(Frames(), 1);
     EXPECT_EQ(Told(), 100);
+}
+
+TEST_F(ModHost, WhoseCodeRunsIsKnown) {
+    // The module belongs to one pack, the script function it calls to another.
+    Write("datapacks/other/datapack.json", R"({"schema_version":1,"start":"mods/other","requires":["mod"]})");
+    Write("datapacks/other/scripts/mods/other.luau", R"(
+        local mod = require("@native/mod")
+        assert(mod.who() == "other")
+        mod.each_frame(function() return if mod.who() == "other" then 7 else 0 end)
+    )");
+    Start(R"({"schema_version":1,"load_order":["mod","other"],"native":["mod"]})");
+    mod_host::Fire(mod_host::Hook::Frame);
+    EXPECT_STREQ(std::bit_cast<const char *(*)()>(SDL_LoadFunction(library, "fixture_running"))(), "mod 0");
+    EXPECT_EQ(Told(), 7);
+}
+
+TEST_F(ModHost, AScriptOfTheGameThatAPackReplacesBelongsToThatPack) {
+    Write("datapacks/other/scripts/map/scene.luau", R"(
+        local mod = require("@native/mod")
+        local loaded = mod.who()
+        return { [1] = function() return if loaded == "other" and mod.who() == "other" then 5 else 6 end }
+    )");
+    Write("scripts/map/plain.luau", R"(return { [1] = function() return if require("@native/mod").who() == "" then 5 else 6 end })");
+    Start(R"({"schema_version":1,"load_order":["mod","other"],"native":["mod"]})");
+    for (const auto *name : {"map/scene", "map/plain"}) {
+        std::string                  handle = luau_runtime::MakeHandle(name);
+        std::array<RS_STACKDATA, 64> slots{};
+        std::array<RS_CALLDATA, 16>  calls{};
+        CRunScript                   script;
+        ASSERT_TRUE(script.load({reinterpret_cast<u8 *>(handle.data()), handle.size()}, slots, calls));
+        script.run(1);
+        EXPECT_EQ(script.result, 5) << name;
+        script.DeleteProgram();
+    }
 }
 
 TEST_F(ModHost, AFileThatIsNoModuleLeavesTheGameRunning) {

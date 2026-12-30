@@ -71,9 +71,15 @@ print(`{example.add(2, 3)}\n`)
 
 With `on` a module asks to be called at a named place of the game. There is one so far:
 
-| Name | When |
-| --- | --- |
-| `frame` | A picture is about to be made, in every part of the game, also while it is paused |
+| Name | When, and what it tells | Taking over means |
+| --- | --- | --- |
+| `frame` | A picture is about to be made, in every part of the game, also while it is paused | |
+
+The pack that comes last in `load_order` is asked first, as its files also win over those of the packs before it. A
+handler takes over by returning a true first result; the packs before it are not asked, and the log names both once. What
+a handler changes is what the next one hears.
+A module that others build on can use `on_first`: its handlers come before those of all packs. `running` says which pack
+the running code belongs to, and so does a crash report.
 
 A place without handlers costs one comparison. `KZ_NO_DATAPACKS=1` starts the game without any pack.
 

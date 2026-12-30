@@ -17,6 +17,7 @@ enum class CrashKey : std::uint8_t {
     Scene,
     LastAsset,
     Fiber,
+    Mod,
     Count,
 };
 

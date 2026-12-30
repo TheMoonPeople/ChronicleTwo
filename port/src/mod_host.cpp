@@ -5,8 +5,11 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <format>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -14,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "crash/crash.hpp"
 #include "log/log.hpp"
 #include "luau_runtime.hpp"
 #include "platform/datapacks.hpp"
@@ -29,13 +33,22 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(Hook::Count)> kH
     "frame",
 };
 
+constexpr std::size_t kMostValues = 5;  /**< Numbers a hook can tell. */
+constexpr std::size_t kMostAnswers = 5; /**< Numbers a handler can change. */
+
 /**
  * One handler of a hook.
  */
 struct Handler {
-    CtFunction function = nullptr; /**< Function of the module. */
-    void      *user = nullptr;     /**< Value the module wants back. */
+    CtFunction  function = nullptr; /**< Function of the module. */
+    void       *user = nullptr;     /**< Value the module wants back. */
+    int         pack = -1;          /**< Whose it is, by place in the load order. */
+    int         order = -1;         /**< Those with a higher one are asked first. */
+    std::string label;              /**< What a crash report says while it runs. */
+    bool        passed = false;     /**< The log has said that another pack took over before it. */
 };
+
+constexpr int kFirst = std::numeric_limits<int>::max(); /**< Order of handlers that come before those of all packs. */
 
 using Handlers = std::array<std::vector<Handler>, kHookNames.size()>;
 
@@ -44,6 +57,68 @@ std::unordered_map<std::string, std::vector<Function>> published;            /**
 std::vector<Function>                                 *publishing = nullptr; /**< Functions of the module that starts. */
 
 std::vector<SDL_SharedObject *> libraries; /**< The modules that run. */
+
+/**
+ * A pack that takes part in the running game.
+ */
+struct Taking {
+    std::string id;   /**< Name of its folder, folded, so that it stays the same however the player writes it. */
+    std::string name; /**< Name for people. */
+};
+
+std::vector<Taking>                          packs;      /**< In load order. */
+std::unordered_map<int, int>                 owners;     /**< Packs of script functions, by handle. */
+int                                          now = -1;   /**< Pack whose code runs, or -1. */
+std::string_view                             label;      /**< What a crash report says about it. */
+int                                          firing = 0; /**< Hooks whose handlers are being called. */
+std::vector<std::pair<std::size_t, Handler>> added;      /**< Handlers that came while others were called. */
+
+/**
+ * Says whose code runs, for as long as it lives.
+ */
+class Turn {
+public:
+    Turn(int pack, std::string_view text) : before_pack(now), before_label(label) {
+        now = pack;
+        label = text;
+        CrashContextSet(CrashKey::Mod, label);
+    }
+
+    ~Turn() {
+        now = before_pack;
+        label = before_label;
+        CrashContextSet(CrashKey::Mod, label);
+    }
+
+    Turn(const Turn &) = delete;
+    Turn &operator=(const Turn &) = delete;
+
+private:
+    int              before_pack;
+    std::string_view before_label;
+};
+
+std::string_view NameOf(int pack) { return pack >= 0 ? std::string_view(packs[static_cast<std::size_t>(pack)].name) : "the game"; }
+
+void Insert(std::size_t hook, Handler handler) {
+    std::vector<Handler> &list = handlers[hook];
+    const auto            place = std::ranges::find_if(list, [&](const Handler &other) { return other.order < handler.order; });
+    list.insert(place, std::move(handler));
+}
+
+/**
+ * Tells once for each handler that was not asked which other pack took over.
+ */
+void TellPassed(std::span<Handler> list, std::size_t taker, std::string_view hook) {
+    const Handler &winner = list[taker];
+    for (Handler &other : list.subspan(taker + 1)) {
+        if (!other.passed && other.pack != winner.pack && winner.order != kFirst) {
+            other.passed = true;
+            CT_LOG_WARN(Script, "mod: {} took over {}, so {} was not asked; the pack that comes later in load_order goes first (said once)", NameOf(winner.pack), hook,
+                        NameOf(other.pack));
+        }
+    }
+}
 
 /**
  * Returns the file of a pack's module. A name without an extension gets the one of the system the game runs on, so one
@@ -68,13 +143,30 @@ void HostLog(const char *text) {
     CT_LOG_INFO(Script, "mod: {}", text != nullptr ? text : "");
 }
 
-int HostOn(const char *hook, CtFunction handler, void *user) {
+int Add(const char *hook, CtFunction function, void *user, int order) {
     const auto found = std::ranges::find(kHookNames, std::string_view(hook != nullptr ? hook : ""));
-    if (found == kHookNames.end() || handler == nullptr) {
+    if (found == kHookNames.end() || function == nullptr) {
         return 0;
     }
-    handlers[static_cast<std::size_t>(found - kHookNames.begin())].push_back({handler, user});
+    const auto place = static_cast<std::size_t>(found - kHookNames.begin());
+    Handler    handler{.function = function, .user = user, .pack = now, .order = order, .label = std::format("{} at {}", NameOf(now), *found)};
+    if (firing > 0) {
+        added.emplace_back(place, std::move(handler));
+    } else {
+        Insert(place, std::move(handler));
+    }
     return 1;
+}
+
+int HostOn(const char *hook, CtFunction handler, void *user) { return Add(hook, handler, user, now); }
+
+int HostOnFirst(const char *hook, CtFunction handler, void *user) { return Add(hook, handler, user, kFirst); }
+
+const char *HostRunning(int *place) {
+    if (place != nullptr) {
+        *place = now;
+    }
+    return now >= 0 ? packs[static_cast<std::size_t>(now)].id.c_str() : "";
 }
 
 void HostAddFunction(const char *name, CtFunction function, void *user) {
@@ -84,6 +176,9 @@ void HostAddFunction(const char *name, CtFunction function, void *user) {
 }
 
 int HostCall(int handle, const CtValue *arguments, int count, CtValue *results, int capacity) {
+    const auto owner = owners.find(handle);
+    const int  pack = owner == owners.end() ? now : owner->second;
+    const Turn turn(pack, pack == now ? label : NameOf(pack));
     return luau_runtime::CallFunction(handle, {arguments, static_cast<std::size_t>(std::max(count, 0))},
                                       {results, static_cast<std::size_t>(std::max(capacity, 0))});
 }
@@ -95,7 +190,16 @@ constexpr CtHost kHost = {
     .on = HostOn,
     .add_function = HostAddFunction,
     .call = HostCall,
+    .on_first = HostOnFirst,
+    .running = HostRunning,
 };
+
+/**
+ * Reports whether a handler gave a number that the game can use.
+ */
+bool IsNumber(const CtValue &value) {
+    return (value.type == CT_NUMBER || value.type == CT_BOOLEAN) && std::isfinite(value.number);
+}
 
 /**
  * Loads a pack's module when the player's configuration allows it; false when it does not run.
@@ -143,7 +247,14 @@ bool StartModule(const datapacks::PackInfo &pack) {
 namespace mod_host {
 
 void Start() {
+    packs.clear();
     for (const datapacks::PackInfo &pack : datapacks::Enabled()) {
+        packs.push_back({.id = vfs::FoldKey(pack.id), .name = pack.name});
+    }
+    int index = -1;
+    for (const datapacks::PackInfo &pack : datapacks::Enabled()) {
+        ++index;
+        const Turn turn(index, packs[static_cast<std::size_t>(index)].name);
         if (!pack.module.empty() && !StartModule(pack)) {
             continue;
         }
@@ -153,14 +264,49 @@ void Start() {
     }
 }
 
-void Fire(Hook hook) {
-    const std::vector<Handler> &list = handlers[static_cast<std::size_t>(hook)];
-    // By index, because a handler may add another.
-    for (std::size_t index = 0; index < list.size(); ++index) {
-        const Handler          handler = list[index];
-        std::array<CtValue, 1> results{};
-        handler.function(handler.user, nullptr, 0, results.data(), static_cast<int>(results.size()));
+bool Fire(Hook hook, std::span<const float> values, std::span<float> answers) {
+    std::vector<Handler> &list = handlers[static_cast<std::size_t>(hook)];
+    if (list.empty()) {
+        return false;
     }
+    std::array<CtValue, kMostValues> given{};
+    const std::size_t                count = std::min(values.size(), given.size());
+    for (std::size_t index = 0; index < count; ++index) {
+        given[index] = {.type = CT_NUMBER, .number = values[index], .text = nullptr};
+    }
+    const std::size_t asked = std::min({answers.size(), kMostAnswers, count});
+
+    // What a handler adds has its turn from the next time on.
+    struct Firing {
+        Firing() { ++firing; }
+
+        ~Firing() {
+            if (--firing == 0) {
+                for (auto &[place, handler] : std::exchange(added, {})) {
+                    Insert(place, std::move(handler));
+                }
+            }
+        }
+    } const counting;
+
+    for (std::size_t index = 0; index < list.size(); ++index) {
+        const Handler                        &handler = list[index];
+        const Turn                            turn(handler.pack, handler.label);
+        std::array<CtValue, kMostAnswers + 1> results{};
+        const int                             written = handler.function(handler.user, given.data(), static_cast<int>(count), results.data(), static_cast<int>(asked + 1));
+        for (std::size_t answer = 0; answer < asked; ++answer) {
+            if (std::cmp_greater(written, answer + 1) && IsNumber(results[answer + 1])) {
+                answers[answer] = static_cast<float>(results[answer + 1].number);
+                // What can be answered stands at the end of what is told, and the next handler hears of the change.
+                given[count - asked + answer].number = answers[answer];
+            }
+        }
+        if (written > 0 && IsNumber(results[0]) && results[0].number != 0) {
+            TellPassed(list, index, kHookNames[static_cast<std::size_t>(hook)]);
+            return true;
+        }
+    }
+    return false;
 }
 
 std::span<const Function> Functions(std::string_view pack) {
@@ -168,8 +314,22 @@ std::span<const Function> Functions(std::string_view pack) {
     return found == published.end() ? std::span<const Function>{} : std::span<const Function>(found->second);
 }
 
+void As(int pack, const std::function<void()> &work) {
+    if (packs.empty()) {
+        work();
+        return;
+    }
+    const bool known = std::cmp_less(pack, packs.size()) && pack >= 0;
+    const Turn turn(known ? pack : -1, known ? std::string_view(packs[static_cast<std::size_t>(pack)].name) : std::string_view());
+    work();
+}
+
+void Own(int handle) { owners.insert_or_assign(handle, now); }
+
 void Stop() {
     handlers = {};
+    owners.clear();
+    packs.clear();
     published.clear();
     for (SDL_SharedObject *library : libraries) {
         SDL_UnloadObject(library);

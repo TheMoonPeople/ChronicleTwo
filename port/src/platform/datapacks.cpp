@@ -709,6 +709,11 @@ vfs::Ref PackFile(std::string_view id, std::string_view relative) {
     return pack == packs.end() ? vfs::Ref{} : vfs::Find(pack->mount, relative);
 }
 
+int PackOf(const vfs::Ref &file) {
+    const auto pack = std::ranges::find_if(packs, [&](const Pack &other) { return file && other.mount == file.mount(); });
+    return pack == packs.end() ? -1 : static_cast<int>(pack - packs.begin());
+}
+
 std::vector<vfs::Ref> PackFiles(std::string_view prefix) {
     std::vector<vfs::Ref> result;
     for (const auto &[name, replacements] : overrides) {

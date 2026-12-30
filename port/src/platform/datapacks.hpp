@@ -85,6 +85,11 @@ std::vector<PackInfo> Enabled();
 vfs::Ref PackFile(std::string_view id, std::string_view relative);
 
 /**
+ * Returns the place in Enabled of the pack that a file comes from, or -1 when it is one of the game's.
+ */
+int PackOf(const vfs::Ref &file);
+
+/**
  * Lists the pack files whose names start with a folded prefix, only the highest-priority one of each name.
  */
 std::vector<vfs::Ref> PackFiles(std::string_view prefix);

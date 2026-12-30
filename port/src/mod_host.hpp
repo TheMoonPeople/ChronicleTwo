@@ -2,6 +2,7 @@
 
 #include "mod_api.h"
 
+#include <functional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -39,13 +40,24 @@ void Stop();
 void Start();
 
 /**
- * Calls the handlers of a hook. Costs one comparison without handlers.
+ * Calls the handlers of a hook with up to five numbers; true when one of them took over. A handler can change up to five
+ * answers, and the last one that does has its way. Costs one comparison without handlers.
  */
-void Fire(Hook hook);
+bool Fire(Hook hook, std::span<const float> values = {}, std::span<float> answers = {});
 
 /**
  * Returns the functions the module of a pack added, or nothing when no module of that name runs.
  */
 std::span<const Function> Functions(std::string_view pack);
+
+/**
+ * Does something in the name of a pack, by its place in the load order; -1 for the game itself.
+ */
+void As(int pack, const std::function<void()> &work);
+
+/**
+ * Notes that a script function handed to a module belongs to the pack that runs now.
+ */
+void Own(int handle);
 
 } // namespace mod_host

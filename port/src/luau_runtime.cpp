@@ -249,6 +249,7 @@ struct Instance {
     int                                     script_ref = LUA_NOREF; /**< Registry ref to the script table the module returned. */
     int                                     thread_ref = LUA_NOREF; /**< Registry ref to the coroutine of the running program. */
     int                                     running_no = 0;         /**< Program number the coroutine of the running program was started for. */
+    int                                     pack = -1;              /**< Datapack the module comes from, by place in the load order, or -1. */
     bool                                    broken = false;         /**< Whether the module failed to load and has no handlers. */
 
     ~Instance() {
@@ -1131,7 +1132,11 @@ int CallNative(lua_State *lua) {
     const auto function = reinterpret_cast<CtFunction>(lua_tolightuserdata(lua, lua_upvalueindex(1)));
     void      *user = lua_tolightuserdata(lua, lua_upvalueindex(2));
     for (int index = 0; index < count; ++index) {
-        arguments[static_cast<std::size_t>(index)] = NativeValue(lua, index + 1);
+        CtValue &argument = arguments[static_cast<std::size_t>(index)];
+        argument = NativeValue(lua, index + 1);
+        if (argument.type == CT_FUNCTION) {
+            mod_host::Own(static_cast<int>(argument.number));
+        }
     }
     const int written = function(user, arguments.data(), count, results.data(), static_cast<int>(results.size()));
     if (written < 0) {
@@ -1502,7 +1507,8 @@ bool PushProgram(lua_State *lua, const Instance &instance, int no) {
 void Step(CRunScript *script, Instance &instance, lua_State *co, int nargs) {
     const CurrentGuard guard(script);
     remaining = budget;
-    const int status = lua_resume(co, nullptr, nargs);
+    int status = LUA_OK;
+    mod_host::As(instance.pack, [&] { status = lua_resume(co, nullptr, nargs); });
     if (!dc2::script::ExecutionValid(script)) {
         instance.broken = true;
         ReleaseRef(instance.thread_ref);
@@ -1550,7 +1556,12 @@ void StartInstance(CRunScript *script, Instance &instance, const std::filesystem
     {
         const CurrentGuard guard(script);
         remaining = budget;
-        if (lua_pcall(thread, 0, 1, 0) != LUA_OK) {
+        if (const auto found = pack_modules.find(Utf8(file)); found != pack_modules.end()) {
+            instance.pack = datapacks::PackOf(found->second);
+        }
+        int status = LUA_OK;
+        mod_host::As(instance.pack, [&] { status = lua_pcall(thread, 0, 1, 0); });
+        if (status != LUA_OK) {
             const char       *raw = lua_tostring(thread, -1);
             const std::string message = raw != nullptr ? raw : "unknown error";
             CT_LOG_ERROR(Script, "luau: {}: {}", ScriptLabel(instance.module), message);
