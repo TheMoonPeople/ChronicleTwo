@@ -84,6 +84,10 @@ With `on` a module asks to be called at a named place of the game:
 | `hero.touch` | The game is about to look for a hit on the hero | There is none |
 | `hero.hit` | A hit was found. Its place in the list of attacks, its damage, whether the hero guards | The hit does nothing |
 | `hero.hurt` | The hero's hits are dealt out, those of monsters come next | |
+| `hero.draw`, `hero.effect` | The hero, or their effects, were drawn | |
+| `hero.shadow` | The hero's shadow was drawn. Four numbers, the light | |
+| `hero.change` | The player asks for the other hero (0) or the one to ride (1) | The game does not change |
+| `hero.reload` | A hero's model is about to be replaced: 0 by the menus, 1 by an event | |
 | `hero.shoot` | The hero or the Ridepod is about to shoot or to cast. Which hero, which part of them it comes from (below 0 for a charged sword), and how strong a cast is | The game does not shoot |
 | `hero.fall` | A hero has no health left, and no powder that helps. Which hero, and 0 for their health. Asked in each tick until they stand or the fall begins | They stay up, with the share of their health in the second result, 0 to 1 |
 | `monster.think` | A monster is about to decide. Its slot | It does nothing in this tick |
@@ -131,5 +135,9 @@ CMake option `CT_EXPORT_SYMBOLS` turns that off and makes the program 14 MB smal
 - fits one build of the game only. Nothing here promises that a function keeps its name, place or meaning, and no change
   to the game has to wait for a mod. The module itself has to check that it runs in the build it was made for, for
   example by the build id in the program's debug directory, and has to return something else than 0 otherwise.
+
+These parts of the game are there for such modules:
+
+- `heroes` ([heroes.hpp](../port/include/heroes.hpp)): whose turn it is, and the hero beside the one in front.
 
 A module that stays with `mod_api.h` keeps working when the game changes.

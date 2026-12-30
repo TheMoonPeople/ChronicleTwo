@@ -1029,7 +1029,7 @@ int LoopDungeonMain() {
 
                 stack.stSetChildBuffer(*MainBuffer, BuffReadData, 260000);
                 MenuArg.stack = &stack;
-                MenuArg.chara_stack = &BuffCharacter;
+                MenuArg.chara_stack = DngMainScene->GetStack(0);
                 LoopSoundManager(0);
                 MenuMainInit(&MenuArg);
             }
@@ -1317,6 +1317,8 @@ void DngMainDraw() {
             MainChara__2->ShadowStep();
             MainChara__2->DrawShadowDirect();
         }
+
+        mod_host::Fire(mod_host::Hook::HeroShadow, std::span<const float>(dir, 4));
     }
     {
         sceVu0FMATRIX ld;
@@ -1388,9 +1390,11 @@ void DngMainDraw() {
                 }
             }
 
-            tex_man->ReloadTexture(16, (sceVif1Packet *) nullptr);
+            tex_man->ReloadTexture(DngMainScene->chara_texb, (sceVif1Packet *) nullptr);
             MainChara__2->DrawDirect();
         }
+
+        mod_host::Fire(mod_host::Hook::HeroDraw);
 
         for (int c = 0; c < DNG_CHARA_EVENT_NUM; c++) {
             if (DngMainScene->CheckDrawChara(c + DNG_CHARA_SLOT_EVENT) && DngMainScene->GetType(SCENE_DATA_CHARA, c + DNG_CHARA_SLOT_EVENT) != SCENE_CHARA_TYPE_EFFECT) {
@@ -1539,6 +1543,8 @@ void DngMainDraw() {
     if (DngMainScene->CheckDrawChara(0)) {
         MainChara__2->DrawEffect();
     }
+
+    mod_host::Fire(mod_host::Hook::HeroEffect);
 
     for (int c = 0; c < DNG_CHARA_EVENT_NUM; c++) {
         if (DngMainScene->CheckDrawChara(c + DNG_CHARA_SLOT_EVENT) && DngMainScene->GetType(SCENE_DATA_CHARA, c + DNG_CHARA_SLOT_EVENT) != SCENE_CHARA_TYPE_EFFECT) {
@@ -2905,6 +2911,14 @@ int dc2::dungeon::MainKeyCore() {
 
     if (GamePad__2.Down(PAD_R3)) {
         unit = DNG_CHANGE_UNIT_RIDE;
+    }
+
+    if (unit >= 0 && !dead && mod_host::Fire(mod_host::Hook::HeroChange, std::array{unit == DNG_CHANGE_UNIT_PARTNER ? 0.0f : 1.0f})) {
+        // The trail still hangs on the weapon of the hero who left.
+        SwordLuminous.root_frame = nullptr;
+        SwordLuminous.tip_frame = nullptr;
+        SwordLuminous.mode = SWORD_LUMINOUS_OFF;
+        return 0;
     }
 
     if (MainChara__2->CheckRunEvent() && unit >= 0 && !dead) {

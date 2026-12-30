@@ -24,6 +24,7 @@
 #include "effscript.hpp"
 #include "event_func.hpp"
 #include "gamepad.hpp"
+#include "heroes.hpp"
 #include "log/game_output.hpp"
 #include "mainloop.hpp"
 #include "maintex.hpp"
@@ -1757,7 +1758,7 @@ void ShotMonicaMagic(float *position, float *direction, float scale) {
     char *unused_name = {};
     int   effect_power = {};
     GetBattleCharaInfo()->equip[CHARA_EQUIP_SUB].GetEffectReadType(&effect_name, &unused_name, &effect_power);
-    action_info.chara->effect_man->CreateEffSpt(effect_name, 0, 0);
+    action_info.chara->effect_man->CreateEffSpt(effect_name, heroes::acting, 0);
     action_info.chara->effect_man->SetScriptVect1(position, 0, -1);
     action_info.chara->effect_man->SetScriptVect2(direction, 0, -1);
     float tint = (float) effect_power / 255.0f;
@@ -2138,7 +2139,7 @@ int _SET_SPECIAL_SHOT(dc2::script::RunArguments stack, int argc) {
     object->GetWorldPosition0(position);
     sceVu0CopyVector(direction, action_info.chara->front_vec);
     char *effects[4] = {"\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x89\xCE", "\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x95X", "\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x97\x8B", "\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x95\x97"};
-    action_info.chara->effect_man->CreateEffSpt(effects[info->GetMagicSwordElem()], 0, 0);
+    action_info.chara->effect_man->CreateEffSpt(effects[info->GetMagicSwordElem()], heroes::acting, 0);
     action_info.chara->effect_man->SetScriptVect1(position, 0, -1);
     action_info.chara->effect_man->SetScriptVect2(direction, 0, -1);
     action_info.chara->effect_man->SetValue(0, 0.0f, -1, -1);
@@ -2843,7 +2844,7 @@ static int _ESM_CREATE(dc2::script::RunArguments stack, int argc) {
 
     switch (argc) {
         case 1:
-            action_info.chara->effect_man->CreateEffSpt(name, 0, 0);
+            action_info.chara->effect_man->CreateEffSpt(name, heroes::acting, 0);
             break;
         case 2: {
             int id = action_info.chara->effect_man->CreateEffSpt(name, 0, 1);

@@ -30,6 +30,7 @@
 #include "dngfloor.hpp"
 #include "effscript.hpp"
 #include "gameutil.hpp"
+#include "heroes.hpp"
 #include "mainloop.hpp"
 #include "maintex.hpp"
 #include "map.hpp"
@@ -1989,6 +1990,10 @@ void CMonsterMan::CheckDamage() {
                 continue;
             }
 
+            // Rewards, drained life and the push belong to the hero who landed the hit.
+            const bool second = heroes::companion.battle != nullptr && prim->attacker == heroes::companion.number;
+            player = static_cast<CActionChara *>(now_scene->GetCharacter(second ? heroes::companion.slot : 0));
+            chara_info = second ? heroes::companion.battle : GetBattleCharaInfo();
             monster->att_type = prim->param->kind;
             MONSTER_REACT *react = react_tbl;
 

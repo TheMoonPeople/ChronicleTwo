@@ -26,6 +26,11 @@ enum class Hook {
     HeroTouch,    /**< "hero.touch" */
     HeroHit,      /**< "hero.hit" */
     HeroHurt,     /**< "hero.hurt" */
+    HeroDraw,     /**< "hero.draw" */
+    HeroShadow,   /**< "hero.shadow" */
+    HeroEffect,   /**< "hero.effect" */
+    HeroChange,   /**< "hero.change" */
+    HeroReload,   /**< "hero.reload" */
     MonsterThink, /**< "monster.think" */
     CameraMove,   /**< "camera.move" */
     CameraView,   /**< "camera.view" */

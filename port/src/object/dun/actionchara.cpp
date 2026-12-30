@@ -24,6 +24,7 @@
 #include "effscript.hpp"
 #include "gamedata.hpp"
 #include "gameutil.hpp"
+#include "heroes.hpp"
 #include "log/game_output.hpp"
 #include "mainloop.hpp"
 #include "maintex.hpp"
@@ -80,9 +81,12 @@ struct ThrowItemTable {
  * Previous stick direction used by character movement.
  *
  */
-static float old_angle;
+float old_angle;
 
 namespace heroes {
+
+int       acting = 0;
+Companion companion;
 
 bool Falls(CBattleCharaInfo &battle) {
     if (battle.GetNowHp_i() > 0) {
@@ -703,8 +707,8 @@ int CActionChara::UsedItemAction() {
                         pallet[0].SetAnim(0xFF, 0xDC, 0x40, 1, 0x2D, 0);
                     }
 
-                    effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", 0, 0);
-                    effect_man->SetScriptTargetId(0, -1, -1);
+                    effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", heroes::acting, 0);
+                    effect_man->SetScriptTargetId(heroes::acting, -1, -1);
                     effect_man->SetValue(0, effect_kind, 0, -1);
                 }
             }
@@ -1267,7 +1271,7 @@ int DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist,
     int             tmp_id = {};
     float           tmp_dist = {};
 
-    player = static_cast<CActionChara *>(scene->GetCharacter(0));
+    player = static_cast<CActionChara *>(scene->GetCharacter(heroes::acting));
     direction[3] = 1.0f;
     best_dist = range;
     player->GetPosition(own_pos);
@@ -1363,7 +1367,7 @@ int Check_LockOn(CScene *scene, float range, int index) {
     CActiveMonster *target = {};
     int             out_of_range = {};
 
-    player = static_cast<CActionChara *>(scene->GetCharacter(0));
+    player = static_cast<CActionChara *>(scene->GetCharacter(heroes::acting));
     player->GetPosition(own_pos);
     target = static_cast<CActiveMonster *>(scene->GetCharacter(index));
 
@@ -2973,7 +2977,7 @@ int CActionChara::CheckDamage() {
     }
 
     handled = false;
-    hit = ColPrimMan.CheckHit(0);
+    hit = ColPrimMan.CheckHit(heroes::acting);
 
     if (hit != nullptr) {
         immobilized = false;
@@ -3110,8 +3114,8 @@ int CActionChara::CheckDamage() {
             } else {
                 battle->SetHpRate(0.5f);
                 pallet[0].SetAnim(96, 180, 255, 1, 45, 0);
-                effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", 0, 0);
-                effect_man->SetScriptTargetId(0, -1, -1);
+                effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", heroes::acting, 0);
+                effect_man->SetScriptTargetId(heroes::acting, -1, -1);
                 effect_man->SetValue(0, 0, 0, -1);
                 sndSePlay(SystemSND_ID, SYSTEM_SE_RECOVER, 0);
             }
@@ -3155,7 +3159,7 @@ int CActionChara::CheckDamage() {
                 HitEffectSet(nowScene__2, hit->hit_pos);
                 pallet[0].SetAnim(255, 128, 128, 1, 45, 0);
                 shake.time = 6;
-                DamageScore2.SetValue(0, damage_points, 0.0f);
+                DamageScore2.SetValue(heroes::acting, damage_points, 0.0f);
                 damage_time = hit->param->stun_time * 2;
                 GamePad__2.SetVibration(0, 96, 6);
             } else {
@@ -3180,7 +3184,7 @@ int CActionChara::CheckDamage() {
 
             sndSePlay(battle_sound, 0x16, 0);
             HitEffectSet(nowScene__2, hit->hit_pos);
-            DamageScore2.SetValue(0, damage_points, body_height);
+            DamageScore2.SetValue(heroes::acting, damage_points, body_height);
         }
 
         switch (reaction) {

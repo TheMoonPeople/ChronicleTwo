@@ -63,6 +63,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "monster.hpp"
 #include "movie.hpp"
 #include "nameregi.hpp"
@@ -18131,6 +18132,7 @@ static int _DNG_SETUP_MAIN_UNIT(dc2::script::RunArguments stack) {
         return false;
     }
 
+    mod_host::Fire(mod_host::Hook::HeroReload, std::array{1.0f});
     ColPrimMan.Delete(0);
     manager = &mgTexManager;
 

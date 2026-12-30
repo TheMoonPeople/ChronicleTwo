@@ -32,6 +32,7 @@
 #include "mg_math.hpp"
 #include "mg_memory.hpp"
 #include "mglib.hpp"
+#include "mod_host.hpp"
 #include "savedata.hpp"
 #include "scene.hpp"
 #include "sceneload.hpp"
@@ -531,6 +532,7 @@ void dc2::character::RepartitionUnitStorage(CScene &scene, mgCMemory *memory, mg
     if (memory == nullptr || stacks == nullptr || unit < USER_CHARA_MAX || unit >= USER_CHARA_NUM) {
         throw std::invalid_argument("party reload requires storage, part workspaces and a valid unit");
     }
+    mod_host::Fire(mod_host::Hook::HeroReload, std::array{0.0f});
     PrepareUnitReload(scene);
     if (GetCharaMemAllocPtr(memory, stacks, unit, town) == 0) {
         throw std::length_error("party reload could not allocate the replacement workspaces");
