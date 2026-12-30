@@ -17,6 +17,7 @@ const CtHost *game = nullptr;
 int           each_frame = 0;
 int           frames = 0;
 double        told = 0;
+int           ready = 0;
 int           hits = 0;
 std::string   running;
 std::string   asked;
@@ -46,6 +47,32 @@ int Hit(void *, const CtValue *arguments, int count, CtValue *results, int capac
     results[1] = {.type = CT_NUMBER, .number = arguments[1].number / 2, .text = nullptr};
     results[2] = {.type = CT_BOOLEAN, .number = 1, .text = nullptr};
     return 3;
+}
+
+int Ready(void *, const CtValue *, int, CtValue *, int) {
+    ++ready;
+    return 0;
+}
+
+/** Raises each number by one. */
+int Input(void *, const CtValue *arguments, int count, CtValue *results, int capacity) {
+    if (count != 5 || capacity != 6) {
+        return 0;
+    }
+    results[0] = {.type = CT_NIL, .number = 0, .text = nullptr};
+    for (int index = 0; index < count; ++index) {
+        results[index + 1] = {.type = CT_NUMBER, .number = arguments[index].number + 1, .text = nullptr};
+    }
+    return count + 1;
+}
+
+/** Leaves out event 13 and item 13. */
+int Unlucky(void *, const CtValue *arguments, int count, CtValue *results, int) {
+    if (count == 0 || arguments[0].number != 13) {
+        return 0;
+    }
+    results[0] = {.type = CT_BOOLEAN, .number = 1, .text = nullptr};
+    return 1;
 }
 
 /** Notes which of the two handlers of "hero.touch" is asked. */
@@ -97,6 +124,10 @@ EXPORT int fixture_hits() {
     return hits;
 }
 
+EXPORT int fixture_ready() {
+    return ready;
+}
+
 EXPORT double fixture_told() {
     return told;
 }
@@ -107,6 +138,8 @@ EXPORT int ct_mod_start(const CtHost *host) {
     }
     game = host;
     if (host->on("frame", Frame, nullptr) != 1 || host->on("hero.hit", Hit, nullptr) != 1 ||
+        host->on("game.ready", Ready, nullptr) != 1 || host->on("input", Input, nullptr) != 1 ||
+        host->on("event.start", Unlucky, nullptr) != 1 || host->on("item.get", Unlucky, nullptr) != 1 ||
         host->on("hero.touch", Touch, nullptr) != 1 || host->on_first("hero.touch", Touch, &asked) != 1 ||
         host->on("no such place", Frame, nullptr) != 0 || host->on_first("no such place", Frame, nullptr) != 0) {
         return 2;

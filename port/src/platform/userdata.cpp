@@ -2,6 +2,7 @@
 #include "mw_runtime.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -16,6 +17,7 @@
 #include "menuchr.hpp"
 #include "menucls1.hpp"
 #include "menucommon.hpp"
+#include "mod_host.hpp"
 #include "monster.hpp"
 #include "npccfg.hpp"
 #include "pal_timing.hpp"
@@ -4010,6 +4012,14 @@ int CUserDataManager::GetItem(int item_no, int count) {
     int          fit = {};
     int          over = {};
     CDataCommon *common = {};
+    std::array   given = {static_cast<float>(item_no), static_cast<float>(count)};
+
+    if (mod_host::Fire(mod_host::Hook::ItemGet, given, given)) {
+        return count;
+    }
+
+    item_no = static_cast<int>(given[0]);
+    count = static_cast<int>(given[1]);
     fit = GetItemNotOver(item_no, count);
     over = count - fit;
     common = GetCommonItemData(item_no);

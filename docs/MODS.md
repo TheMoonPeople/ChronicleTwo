@@ -100,6 +100,11 @@ With `on` a module asks to be called at a named place of the game:
 | `place.part` | A part of a place is about to be loaded beside its main map. Its number | The module has put it there |
 | `place.walk` | Once in each tick in which the hero may walk outdoors. The number of the main map | The game does not look for a border to the next part |
 | `place.draw` | A place is being drawn: 0 before what is solid, 1 before what one can see through | |
+| `game.ready` | All packs are loaded and their start scripts have run. Nothing of the game is there yet | |
+| `game.next` | The game goes to another part. Which one (`LOOP_MODE`), the map or dungeon, the floor, the event; -1 for none | |
+| `input` | Once in each tick, before the game looks at the controller. The buttons (`PadButton`), the left stick and the right one, each x and y from 0 to 255 with 128 at rest | |
+| `event.start` | An event is about to run. Its number | It does not run |
+| `item.get` | The player is about to get an item. Its number and how many | The game puts nothing in the bag, but goes on as if it had |
 
 The pack that comes last in `load_order` is asked first, as its files also win over those of the packs before it. A
 handler takes over by returning a true first result; the packs before it are not asked, and the log names both once. What
@@ -108,8 +113,8 @@ A module that others build on can use `on_first`: its handlers come before those
 the running code belongs to, and so does a crash report.
 
 On `hero.hit` and `monster.hit` a second result changes the damage, and with a third the module decides whether the hit
-was guarded. The game then does not lower its damage any more. This module halves all
-damage to the hero:
+was guarded. The game then does not lower its damage any more. On `game.next`, `input`, `event.start` and `item.get` the
+results after the first replace what the hook tells, in the same order. This module halves all damage to the hero:
 
 ```c
 static int hit(void *user, const CtValue *arguments, int count, CtValue *results, int capacity) {

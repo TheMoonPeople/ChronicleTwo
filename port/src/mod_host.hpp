@@ -48,6 +48,11 @@ enum class Hook {
     PlacePart,    /**< "place.part" */
     PlaceWalk,    /**< "place.walk" */
     PlaceDraw,    /**< "place.draw" */
+    GameReady,    /**< "game.ready" */
+    GameNext,     /**< "game.next" */
+    Input,        /**< "input" */
+    EventStart,   /**< "event.start" */
+    ItemGet,      /**< "item.get" */
     HeroShoot,    /**< "hero.shoot" */
     HeroFall,     /**< "hero.fall" */
     MonsterHit,   /**< "monster.hit" */

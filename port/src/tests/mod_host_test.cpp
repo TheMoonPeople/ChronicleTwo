@@ -10,12 +10,14 @@
 #include <string_view>
 #include <system_error>
 
+#include "event.hpp"
 #include "luau_runtime.hpp"
 #include "mod_host.hpp"
 #include "platform/datapacks.hpp"
 #include "platform/paths.hpp"
 #include "platform_fixture.hpp"
 #include "runscript.hpp"
+#include "userdata.hpp"
 
 namespace {
 
@@ -74,6 +76,10 @@ protected:
         return std::bit_cast<int (*)()>(SDL_LoadFunction(library, "fixture_frames"))();
     }
 
+    int Ready() const {
+        return std::bit_cast<int (*)()>(SDL_LoadFunction(library, "fixture_ready"))();
+    }
+
     double Told() const {
         return std::bit_cast<double (*)()>(SDL_LoadFunction(library, "fixture_told"))();
     }
@@ -97,6 +103,25 @@ TEST_F(ModHost, AHandlerChangesAnswersAndTakesOver) {
     EXPECT_EQ(answers, (std::array{20.0f, 1.0f}));
     EXPECT_TRUE(mod_host::Fire(mod_host::Hook::HeroHit, std::array{7.0f, 0.0f, 0.0f}, answers));
     EXPECT_FALSE(mod_host::Fire(mod_host::Hook::HeroHurt));
+}
+
+TEST_F(ModHost, AHandlerCanChangeAllFiveNumbers) {
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    std::array input = {16.0f, 128.0f, 127.0f, 0.0f, 255.0f};
+    EXPECT_FALSE(mod_host::Fire(mod_host::Hook::Input, input, input));
+    EXPECT_EQ(input, (std::array{17.0f, 129.0f, 128.0f, 1.0f, 256.0f}));
+    EXPECT_EQ(Ready(), 1);
+}
+
+TEST_F(ModHost, AnEventCanBeSwappedOrLeftOut) {
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    EXPECT_EQ(RunEvent(13, nullptr), 0);
+}
+
+TEST_F(ModHost, AnItemCanBeKeptFromTheBag) {
+    Start(R"({"schema_version":1,"load_order":["mod"],"native":["mod"]})");
+    CUserDataManager bag;
+    EXPECT_EQ(bag.GetItem(13, 7), 7);
 }
 
 TEST_F(ModHost, AModuleThePlayerDidNotAllowStaysOut) {

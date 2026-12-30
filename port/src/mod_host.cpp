@@ -56,6 +56,11 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(Hook::Count)> kH
     "place.part",
     "place.walk",
     "place.draw",
+    "game.ready",
+    "game.next",
+    "input",
+    "event.start",
+    "item.get",
     "hero.shoot",
     "hero.fall",
     "monster.hit",
@@ -294,6 +299,7 @@ void Start() {
             CT_LOG_INFO(Script, "mod: {} started {}", pack.name, pack.start);
         }
     }
+    Fire(Hook::GameReady);
 }
 
 bool Fire(Hook hook, std::span<const float> values, std::span<float> answers) {
