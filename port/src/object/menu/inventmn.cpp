@@ -1779,7 +1779,6 @@ int CheckInventItem(int item_id) {
     CInventDataManage manage{};
     int               file_size = {};
     char              align_buffer[0x7800];
-    // stSetBuffer requires 16-byte alignment; a char array on the stack has none (sp + 0x18 in the iOS build).
     u_long128         teigi_buffer[0x400];
     char             *buffer = {};
     INVENT_DATA_INFO *recipe = {};
@@ -1850,7 +1849,6 @@ int CheckItemTable(int item_id, int *neta_ids) {
     CInventDataManage manage{};
     int               file_size = {};
     char              align_buffer[0x7800];
-    // stSetBuffer requires 16-byte alignment; a char array on the stack has none (sp + 0x18 in the iOS build).
     u_long128         teigi_buffer[0x400];
     char             *buffer = {};
     INVENT_DATA_INFO *recipe = {};
