@@ -16,6 +16,11 @@
 void DataReadIndex(const std::filesystem::path &root);
 
 /**
+ * Indexes the open data again after the enabled datapacks changed.
+ */
+void DataReadRefresh();
+
+/**
  * Returns the bounded byte count of a buffer filled by a native file read.
  */
 std::size_t DataReadBufferSize(const void *buffer);

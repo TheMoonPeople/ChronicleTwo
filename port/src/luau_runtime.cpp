@@ -41,6 +41,8 @@
 #include "luau_bindings.hpp"
 #include "luau_bytecode.hpp"
 #include "luau_runtime.hpp"
+#include "mods/host.hpp"
+#include "platform/datapacks.hpp"
 #include "platform/legacy_encoding.hpp"
 #include "platform/paths.hpp"
 #include "platform/vfs.hpp"
@@ -147,6 +149,7 @@ lua_State                                             *state = nullptr;
 bool                                                   codegen = false;
 std::optional<std::filesystem::path>                   root_override;
 std::unordered_map<std::string, std::filesystem::path> modules;
+std::unordered_map<std::string, vfs::Ref>              pack_modules; /**< Datapack files that supply modules, by diagnostic path. */
 bool                                                   modules_indexed = false;
 int                                                    module_cache_ref = LUA_NOREF;
 int                                                    required_ref = LUA_NOREF;
@@ -169,6 +172,15 @@ void ReleaseRef(int &ref) {
     }
     ref = LUA_NOREF;
 }
+
+/**
+ * Keeps a temporary Luau thread alive until its script finishes loading.
+ */
+struct ThreadReference {
+    int ref; /**< Registry reference to the thread. */
+
+    ~ThreadReference() { ReleaseRef(ref); }
+};
 
 /**
  *
@@ -246,6 +258,7 @@ struct Instance {
     int                                     script_ref = LUA_NOREF; /**< Registry ref to the script table the module returned. */
     int                                     thread_ref = LUA_NOREF; /**< Registry ref to the coroutine of the running program. */
     int                                     running_no = 0;         /**< Program number the coroutine of the running program was started for. */
+    int                                     pack = -1;              /**< Number of the datapack the module comes from, or -1. */
     bool                                    broken = false;         /**< Whether the module failed to load and has no handlers. */
 
     ~Instance() {
@@ -295,12 +308,60 @@ std::optional<std::filesystem::path> ScriptsRoot() {
 
 /**
  *
- * Rebuilds the index of .luau modules under the scripts directory, keyed by folded path without extension.
+ * Adds the .luau modules under scripts/ in the enabled datapacks, which replace the game's modules of the same name.
+ *
+ */
+void IndexPackModules() {
+    constexpr std::string_view prefix = "scripts/";
+    constexpr std::string_view extension = ".luau";
+    for (const vfs::Ref &ref : datapacks::PackFiles(prefix)) {
+        const std::string name = vfs::FoldKey(ref.Name());
+        // Declaration files (.d.luau) describe types for editors and are not modules.
+        if (!name.ends_with(extension) || name.ends_with(".d.luau")) {
+            continue;
+        }
+        const std::string           display = ref.Display();
+        const std::filesystem::path file(std::u8string(display.begin(), display.end()));
+        const std::string           module = name.substr(prefix.size(), name.size() - prefix.size() - extension.size());
+        CT_LOG_INFO(Script, "luau: {} comes from {}", module, PathsDisplay(file));
+        if (const auto candidates = datapacks::Candidates(ref.Name()); candidates.size() > 1) {
+            CT_LOG_WARN(Script, "luau: {} packs hold {}; the last in load_order is used", candidates.size(), module);
+        }
+        pack_modules.insert_or_assign(Utf8(file), ref);
+        modules.insert_or_assign(module, file);
+    }
+}
+
+/**
+ *
+ * Reads a module's source from its datapack, or from the scripts directory.
+ *
+ */
+std::optional<std::string> ReadSource(const std::filesystem::path &file) {
+    if (const auto found = pack_modules.find(Utf8(file)); found != pack_modules.end()) {
+        std::vector<std::uint8_t> bytes;
+        if (!vfs::Read(found->second, bytes, 16ull * 1024 * 1024)) {
+            return std::nullopt;
+        }
+        return std::string(bytes.begin(), bytes.end());
+    }
+    std::ifstream input(file, std::ios::binary);
+    if (!input) {
+        return std::nullopt;
+    }
+    return std::string((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+}
+
+/**
+ *
+ * Rebuilds the index of .luau modules under the scripts directory and in datapacks, keyed by folded path without extension.
  *
  */
 void BuildIndex() {
     modules.clear();
+    pack_modules.clear();
     modules_indexed = true;
+    IndexPackModules();
     const std::optional<std::filesystem::path> root = ScriptsRoot();
     if (!root) {
         return;
@@ -320,6 +381,7 @@ void BuildIndex() {
         }
         std::filesystem::path relative = file.lexically_relative(*root);
         relative.replace_extension();
+        // A module a datapack already supplied stays.
         modules.emplace(vfs::FoldKey(Utf8(relative)), file);
     }
 }
@@ -852,6 +914,10 @@ int CallExt(lua_State *lua) {
  *
  */
 std::vector<std::filesystem::path> PrecompiledFiles(const std::filesystem::path &file) {
+    // Luau trusts bytecode. A pack controls both the source and any adjacent cache header.
+    if (pack_modules.contains(Utf8(file))) {
+        return {};
+    }
     std::filesystem::path beside = file;
     beside += "c";
     std::vector<std::filesystem::path>         files{beside};
@@ -960,12 +1026,12 @@ bool PushModuleFunction(lua_State *lua, const std::filesystem::path &file, std::
     }
 #endif
 
-    std::ifstream input(file, std::ios::binary);
-    if (!input) {
+    const std::optional<std::string> read = ReadSource(file);
+    if (!read) {
         CT_LOG_ERROR(Script, "luau: {}: cannot read {}", label, PathsDisplay(file));
         return false;
     }
-    const std::string source((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    const std::string &source = *read;
 
     // A build with CT_LUAU_PRECOMPILE ships the bytecode beside the source; it serves while it matches the source.
     std::string                     precompiled;
@@ -1024,21 +1090,160 @@ bool PushModuleFunction(lua_State *lua, const std::filesystem::path &file, std::
 
 /**
  *
- * Lua global require, which loads "@lib/" modules once and caches what they return.
+ * Reads a script value for a native module; a function becomes a handle that stays valid while the game runs.
+ *
+ */
+CtValue NativeValue(lua_State *lua, int index) {
+    switch (lua_type(lua, index)) {
+        case LUA_TNUMBER:
+            return {.type = CT_NUMBER, .number = lua_tonumberx(lua, index, nullptr), .text = nullptr};
+        case LUA_TBOOLEAN:
+            return {.type = CT_BOOLEAN, .number = static_cast<double>(lua_toboolean(lua, index)), .text = nullptr};
+        case LUA_TSTRING:
+            return {.type = CT_TEXT, .number = 0, .text = lua_tostring(lua, index)};
+        case LUA_TFUNCTION: {
+            const int handle = lua_ref(lua, index);
+            dc2::mods::OwnFunction(handle);
+            return {.type = CT_FUNCTION, .number = static_cast<double>(handle), .text = nullptr};
+        }
+        default:
+            return {.type = CT_NIL, .number = 0, .text = nullptr};
+    }
+}
+
+/**
+ *
+ * Pushes a value of a native module onto lua.
+ *
+ */
+void PushNativeValue(lua_State *lua, const CtValue &value) {
+    switch (value.type) {
+        case CT_NUMBER:
+            lua_pushnumber(lua, value.number);
+            break;
+        case CT_BOOLEAN:
+            lua_pushboolean(lua, value.number != 0);
+            break;
+        case CT_TEXT:
+            lua_pushstring(lua, value.text != nullptr ? value.text : "");
+            break;
+        default:
+            lua_pushnil(lua);
+            break;
+    }
+}
+
+/**
+ *
+ * Calls the native module's function in the closure's upvalues.
+ *
+ */
+int CallNative(lua_State *lua) {
+    std::array<CtValue, 48> arguments{};
+    std::array<CtValue, 48> results{};
+    const int               count = lua_gettop(lua);
+    if (std::cmp_greater(count, arguments.size())) {
+        luaL_error(lua, "too many arguments");
+    }
+    const auto function = reinterpret_cast<CtFunction>(lua_tolightuserdata(lua, lua_upvalueindex(1)));
+    void      *user = lua_tolightuserdata(lua, lua_upvalueindex(2));
+    for (int index = 0; index < count; ++index) {
+        // The C interface represents text as a null-terminated string.
+        if (lua_type(lua, index + 1) == LUA_TSTRING && !std::cmp_equal(std::strlen(lua_tostring(lua, index + 1)), lua_objlen(lua, index + 1))) {
+            luaL_error(lua, "native text cannot contain a null byte");
+        }
+        arguments[static_cast<std::size_t>(index)] = NativeValue(lua, index + 1);
+    }
+    const int written = function(user, arguments.data(), count, results.data(), static_cast<int>(results.size()));
+    if (written < 0) {
+        luaL_error(lua, "%s", results[0].type == CT_TEXT && results[0].text != nullptr ? results[0].text : "the native function failed");
+    }
+    const int given = std::min(written, static_cast<int>(results.size()));
+    luaL_checkstack(lua, given, "too many results");
+    for (int index = 0; index < given; ++index) {
+        PushNativeValue(lua, results[static_cast<std::size_t>(index)]);
+    }
+    return given;
+}
+
+/**
+ *
+ * Pushes a read-only table of the functions a datapack's native module added.
+ *
+ */
+void PushNativeFunctions(lua_State *lua, std::span<const dc2::mods::Function> functions) {
+    lua_createtable(lua, 0, static_cast<int>(functions.size()));
+    for (const dc2::mods::Function &entry : functions) {
+        lua_pushlightuserdata(lua, reinterpret_cast<void *>(entry.function));
+        lua_pushlightuserdata(lua, entry.user);
+        lua_pushcclosure(lua, CallNative, entry.name.c_str(), 2);
+        lua_setfield(lua, -2, entry.name.c_str());
+    }
+    lua_setreadonly(lua, -1, 1);
+}
+
+/**
+ *
+ * Lua global require, which loads "@lib/" modules once and caches what they return. "@game/" runs the game's own copy of
+ * a module on every call, so a datapack's module of the same name can change what it returns. "@native/" returns the
+ * functions of a pack's module and "@mod" those the game offers to packs.
  *
  */
 int Require(lua_State *lua) {
-    const std::string          name = luaL_checkstring(lua, 1);
+    std::size_t                length = 0;
+    const char                *path = luaL_checklstring(lua, 1, &length);
+    const std::string          name(path, length);
     constexpr std::string_view lib_prefix = "@lib/";
-    if (!std::string_view(name).starts_with(lib_prefix)) {
+    constexpr std::string_view game_prefix = "@game/";
+    constexpr std::string_view native_prefix = "@native/";
+    if (name == "@mod") {
+        const auto functions = dc2::mods::ScriptFunctions();
+        if (functions.empty()) {
+            luaL_error(lua, "@mod is only there for the scripts of datapacks");
+        }
+        PushNativeFunctions(lua, functions);
+        return 1;
+    }
+    if (name.starts_with(native_prefix)) {
+        const auto functions = dc2::mods::Functions(std::string_view(name).substr(native_prefix.size()));
+        if (functions.empty()) {
+            const std::string message = std::format("{}: that pack is not enabled before this one, or its program code does not run", name);
+            luaL_error(lua, "%s", message.c_str());
+        }
+        PushNativeFunctions(lua, functions);
+        return 1;
+    }
+    if (name.starts_with(game_prefix)) {
+        const std::string                          module = name.substr(game_prefix.size());
+        const std::optional<std::filesystem::path> game_root = ScriptsRoot();
+        if (!game_root || !vfs::SafeRelative(module)) {
+            luaL_error(lua, "unsupported require path");
+        }
+        if (!PushModuleFunction(lua, *game_root / (module + ".luau"), name)) {
+            const std::string message = std::format("require: cannot load {}", name);
+            luaL_error(lua, "%s", message.c_str());
+        }
+        lua_clonefunction(lua, -1);
+        lua_remove(lua, -2);
+        lua_call(lua, 0, 1);
+        return 1;
+    }
+    if (!name.starts_with(lib_prefix) || !vfs::SafeRelative(std::string_view(name).substr(lib_prefix.size()))) {
         luaL_error(lua, "unsupported require path");
     }
-    const std::optional<std::filesystem::path> root = ScriptsRoot();
-    if (!root) {
-        luaL_error(lua, "require: no scripts directory");
+    EnsureIndex();
+    std::filesystem::path file;
+    if (const auto found = modules.find(vfs::FoldKey("lib/" + name.substr(lib_prefix.size())));
+        found != modules.end() && pack_modules.contains(Utf8(found->second))) {
+        file = found->second;
+    } else {
+        const std::optional<std::filesystem::path> root = ScriptsRoot();
+        if (!root) {
+            luaL_error(lua, "require: no scripts directory");
+        }
+        file = *root / "lib" / (name.substr(lib_prefix.size()) + ".luau");
     }
-    const std::filesystem::path file = *root / "lib" / (name.substr(lib_prefix.size()) + ".luau");
-    const std::string           key = Utf8(file);
+    const std::string key = Utf8(file);
 
     lua_getref(lua, required_ref);
     lua_getfield(lua, -1, key.c_str());
@@ -1329,7 +1534,8 @@ bool PushProgram(lua_State *lua, const Instance &instance, int no) {
 void Step(CRunScript *script, Instance &instance, lua_State *co, int nargs) {
     const CurrentGuard guard(script);
     remaining = budget;
-    const int status = lua_resume(co, nullptr, nargs);
+    int status = LUA_OK;
+    dc2::mods::RunAs(instance.pack, [&] { status = lua_resume(co, nullptr, nargs); });
     if (!dc2::script::ExecutionValid(script)) {
         instance.broken = true;
         ReleaseRef(instance.thread_ref);
@@ -1377,7 +1583,12 @@ void StartInstance(CRunScript *script, Instance &instance, const std::filesystem
     {
         const CurrentGuard guard(script);
         remaining = budget;
-        if (lua_pcall(thread, 0, 1, 0) != LUA_OK) {
+        if (const auto found = pack_modules.find(Utf8(file)); found != pack_modules.end()) {
+            instance.pack = dc2::mods::FindPack(datapacks::PackOf(found->second));
+        }
+        int status = LUA_OK;
+        dc2::mods::RunAs(instance.pack, [&] { status = lua_pcall(thread, 0, 1, 0); });
+        if (status != LUA_OK) {
             const char       *raw = lua_tostring(thread, -1);
             const std::string message = raw != nullptr ? raw : "unknown error";
             CT_LOG_ERROR(Script, "luau: {}: {}", ScriptLabel(instance.module), message);
@@ -1617,14 +1828,7 @@ std::optional<std::vector<EventArgAction>> ReadEventArgData(std::string_view mod
     // The data module runs on a throwaway sandboxed thread, released when the read ends.
     lua_State *thread = lua_newthread(state);
 
-    struct ThreadReference {
-        int ref;
-
-        ~ThreadReference() {
-            ReleaseRef(ref);
-        }
-    } thread_reference{lua_ref(state, -1)};
-
+    const ThreadReference thread_reference{lua_ref(state, -1)};
     luaL_sandboxthread(thread);
     lua_pop(state, 1);
 
@@ -1770,14 +1974,90 @@ bool HasProgram(const CRunScript *script, int no) {
     return found;
 }
 
+bool RunStartScript(std::string_view pack, std::string_view module) {
+    if (EnsureState() == nullptr) {
+        return false;
+    }
+    EnsureIndex();
+    const vfs::Ref ref = datapacks::PackFile(pack, "scripts/" + std::string(module) + ".luau");
+    if (!ref) {
+        CT_LOG_ERROR(Script, "luau: {}: the pack {} has no such script", module, pack);
+        return false;
+    }
+    const std::string           display = ref.Display();
+    const std::filesystem::path file(std::u8string(display.begin(), display.end()));
+    pack_modules.insert_or_assign(Utf8(file), ref);
+    // Registered closures retain their environment. Keep the thread rooted only during startup.
+    lua_State *thread = lua_newthread(state);
+    luaL_sandboxthread(thread);
+    const ThreadReference thread_reference{lua_ref(state, -1)};
+    lua_pop(state, 1);
+    if (!PushModuleFunction(thread, file, module)) {
+        return false;
+    }
+    lua_clonefunction(thread, -1);
+    lua_pushvalue(thread, LUA_GLOBALSINDEX);
+    lua_setfenv(thread, -2);
+    remaining = budget;
+    if (lua_pcall(thread, 0, 0, 0) != LUA_OK) {
+        const char *raw = lua_tostring(thread, -1);
+        CT_LOG_ERROR(Script, "luau: {}: {}", module, raw != nullptr ? raw : "unknown error");
+        return false;
+    }
+    return true;
+}
+
+int CallFunction(int handle, std::span<const CtValue> arguments, std::span<CtValue> results) {
+    if (state == nullptr || handle <= 0) {
+        return -1;
+    }
+    static std::vector<std::string> texts;
+    const int                       top = lua_gettop(state);
+    if (lua_checkstack(state, static_cast<int>(arguments.size()) + 1) == 0) {
+        return -1;
+    }
+    lua_getref(state, handle);
+    for (const CtValue &argument : arguments) {
+        PushNativeValue(state, argument);
+    }
+    // A script may be running that led here; it keeps what is left of its own budget.
+    const std::int64_t before = remaining;
+    remaining = budget;
+    const int status = lua_pcall(state, static_cast<int>(arguments.size()), LUA_MULTRET, 0);
+    remaining = before;
+    if (status != LUA_OK) {
+        const char *raw = lua_tostring(state, -1);
+        CT_LOG_ERROR(Script, "luau: {}", raw != nullptr ? raw : "unknown error");
+        lua_settop(state, top);
+        return -1;
+    }
+    const int written = std::min(lua_gettop(state) - top, static_cast<int>(results.size()));
+    texts.resize(static_cast<std::size_t>(written));
+    for (int index = 0; index < written; ++index) {
+        CtValue &value = results[static_cast<std::size_t>(index)];
+        value = NativeValue(state, top + 1 + index);
+        if (value.type == CT_TEXT) {
+            texts[static_cast<std::size_t>(index)] = value.text;
+            value.text = texts[static_cast<std::size_t>(index)].c_str();
+        }
+    }
+    lua_settop(state, top);
+    return written;
+}
+
+void ForgetModules() {
+    modules.clear();
+    pack_modules.clear();
+    modules_indexed = false;
+}
+
 void SetScriptsRoot(const std::filesystem::path &root) {
     if (root.empty()) {
         root_override.reset();
     } else {
         root_override = root;
     }
-    modules.clear();
-    modules_indexed = false;
+    ForgetModules();
 }
 
 void SetInterruptBudget(std::int64_t interrupts) {
@@ -1793,8 +2073,7 @@ void Shutdown() {
     codegen = false;
     module_cache_ref = LUA_NOREF;
     required_ref = LUA_NOREF;
-    modules.clear();
-    modules_indexed = false;
+    ForgetModules();
 }
 
 } // namespace luau_runtime

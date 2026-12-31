@@ -31,6 +31,7 @@
 #include "kazarov/data_version.hpp"
 #include "log/log.hpp"
 #include "mainloop.hpp"
+#include "mods/host.hpp"
 #include "platform/clock.hpp"
 #include "platform/config.hpp"
 #include "platform/display.hpp"
@@ -478,7 +479,9 @@ int Run(int argc, const char **argv) {
     // After the launcher, which the on-screen gamepad would cover.
     IosTouchOverlayStart();
 #endif
+    dc2::mods::SkipCrashedPack();
     InitCDFile();
+    dc2::mods::Start();
     if (!options.headless) {
         GameSetDataIcon();
     }

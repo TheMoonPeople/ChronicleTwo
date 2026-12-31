@@ -1,9 +1,13 @@
 #include "common.h"
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
+#include <numeric>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "actionchara.hpp"
 #include "cameracontrol.hpp"
@@ -36,6 +40,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "nd_meswin.hpp"
 #include "nowload.hpp"
 #include "object/world/data_packets.hpp"
@@ -472,6 +477,11 @@ void EditModeChgStep(CScene *scene) {
 }
 
 namespace {
+
+constexpr int    kWorldTextureBlocks = 221; /**< Texture blocks reserved for the world. */
+constexpr int    kDrawTextureBlocks = 64;   /**< World texture blocks drawn before mod textures. */
+std::vector<int> texture_order;             /**< Draw order for the current texture table, terminated by -1. */
+
 /**
  * Publishes bounded native packet storage without resetting persistent character producers.
  */
@@ -608,7 +618,13 @@ void EditInit(INIT_LOOP_ARG arg) {
     read_buffer_end = read_buffer + 260000;
     WorkBuffer.stSetChildBuffer(*main_stack, main_stack->stAlloc64(10000 * static_cast<int>(sizeof(mgSORT_PACKET)) / 16), 10000 * static_cast<int>(sizeof(mgSORT_PACKET)) / 16);
     textures = &mgTexManager;
-    textures->SetTableBuffer(350, 221, &TotalDataBuff);
+    const int extra_blocks = std::max(0, dc2::mods::texture_room.blocks);
+    textures->SetTableBuffer(350 + std::max(0, dc2::mods::texture_room.textures), kWorldTextureBlocks + extra_blocks, &TotalDataBuff);
+    texture_order.resize(kDrawTextureBlocks + static_cast<std::size_t>(extra_blocks) + 1);
+    const auto first_extra = texture_order.begin() + kDrawTextureBlocks;
+    std::iota(texture_order.begin(), first_extra, 0);
+    std::iota(first_extra, texture_order.end() - 1, kWorldTextureBlocks);
+    texture_order.back() = -1;
     textures->Initialize(GetVramTopAddress(), -1);
     ConfigureDataPackets(dc2::world::DataPacketMode::Bootstrap);
 
@@ -1125,7 +1141,10 @@ int EditLoop() {
 
     map_name = MainScene->GetMapName(MainScene->active_map);
 
-    while (LoopCounter > 2 && LoopMode == EDIT_LOOP_WALK && map_name != nullptr && strcmp(map_name, "m01") == 0) {
+    const bool walked = LoopCounter > 2 && LoopMode == EDIT_LOOP_WALK && InInterior() == 0 &&
+                        dc2::mods::Fire(dc2::mods::Hook::PlaceWalk, std::array{static_cast<float>(GetMainMapNo())});
+
+    while (!walked && LoopCounter > 2 && LoopMode == EDIT_LOOP_WALK && map_name != nullptr && strcmp(map_name, "m01") == 0) {
         chara = MainScene->GetCharacter(MainScene->player_chara);
 
         if (chara != nullptr) {
@@ -2294,6 +2313,7 @@ int EditMapJump(int map_no) {
 
     MapJump(MainScene, &load_info, map_no);
     EditMapInitEvent(map_no, static_cast<CEditMap *>(MainScene->GetMap(0)));
+    dc2::mods::Fire(dc2::mods::Hook::PlaceReady, std::array{static_cast<float>(map_no)});
     main_data = &MainDataBuff;
     ResetNpcTalkMes();
 
@@ -2743,6 +2763,7 @@ int EditDrawCore() {
         camera->GetPos(camera_pos);
         camera->GetDir(camera_dir);
         mgSetViewMatrix(view_matrix, camera_pos);
+        dc2::mods::Fire(dc2::mods::Hook::CameraView);
         sndSetMicPos(camera_pos, camera_dir);
         MainScene->FixCameraPartsOnOff(camera_pos);
     }
@@ -2796,13 +2817,6 @@ int EditDrawCore() {
 
     WorkBuffer.stClearUsed();
     WorkBuffer.stSetLocked(false);
-    int texture_order[65];
-
-    for (int block_index = 0; block_index < 64; block_index++) {
-        texture_order[block_index] = block_index;
-    }
-
-    texture_order[64] = -1;
     mgBeginDraw(&WorkBuffer, texture_order, nullptr);
 
     if (map_draw != 0) {
@@ -2840,6 +2854,7 @@ int EditDrawCore() {
         }
 
         mgPreEndDraw(nullptr);
+        dc2::mods::Fire(dc2::mods::Hook::PlaceDraw, std::array{0.0f});
         int texture_blocks[128];
 
         for (texture_group = 0; texture_group < 6; texture_group++) {
@@ -2859,6 +2874,7 @@ int EditDrawCore() {
 
         mgSetPkTextureRepeat(0);
         sgDrawSubGameMap();
+        dc2::mods::Fire(dc2::mods::Hook::PlaceDraw, std::array{1.0f});
         map = MainScene->GetMap(MainScene->active_map);
 
         if (map != nullptr) {

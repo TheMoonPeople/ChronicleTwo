@@ -123,6 +123,27 @@ TEST(SaveJson, RandomImagesRoundTripByteForByte) {
     }
 }
 
+TEST(SaveJson, DatapackRecordsAreKeptAndCostNothingWithout) {
+    const auto source = RandomDocument(5);
+    const auto plain = Json::parse(SaveJsonWrite(*source));
+    EXPECT_FALSE(plain.contains("mods"));
+    EXPECT_FALSE(plain.contains("packs"));
+    source->mods = {
+        .notes = {{"harbor/quest", "{\"step\":3}\n\u00e9"}, {"other", ""}},
+        .packs = {{"harbor", "1.2"},                        {"plain", ""}}
+    };
+    const auto text = SaveJsonWrite(*source);
+    auto       read = std::make_unique<SaveDocument>();
+    read->mods.notes["left"] = "over";
+    ASSERT_EQ(SaveJsonRead(text, *read), SaveJsonError::None);
+    EXPECT_EQ(read->mods, source->mods);
+    EXPECT_EQ(SaveJsonWrite(*read), text);
+    ASSERT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["mods"]["odd"] = 1; }), *read), SaveJsonError::None);
+    EXPECT_EQ(read->mods, source->mods);
+    ASSERT_EQ(SaveJsonRead(Edited(text, [](Json &value) { value["mods"] = value["packs"] = 1; }), *read), SaveJsonError::None);
+    EXPECT_EQ(read->mods, dc2::mods::SaveRecord{});
+}
+
 TEST(SaveJson, FileIsPrettyVersionedAndChecksummed) {
     const auto source = RandomDocument(4);
     const auto text = SaveJsonWrite(*source);

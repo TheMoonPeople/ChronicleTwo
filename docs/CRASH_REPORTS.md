@@ -50,7 +50,7 @@ The report is written in this order. Everything up to the raw frames uses fixed 
 
 1. **Header**: kind (`crash`, `assert`, `unimplemented`, `fatal`, `abort` or `terminate`), session, build id (the PE CodeView GUID and age, the ELF GNU build id or the Mach-O UUID), build type, platform (`x86_64-windows`, `arm64-macos`, ...), UTC time and the last finished game frame.
 2. **Exception**: the summary (`EXCEPTION_ACCESS_VIOLATION writing 0x...`, `SIGSEGV (SEGV_MAPERR) at 0x...`, or the failure's own message), the thread and whether it is the main thread. For a hardware fault, the registers: x86-64 general registers and flags, or arm64 x0 to x28, fp, lr, sp, pc and the status register.
-3. **Game state**: the mode being run (`boot`, `title`, `edit`, `dungeon`, ...), the map, floor and event the mode was entered with, the frame, the last file the game asked for, and the scene and fiber (`-` when unknown).
+3. **Game state**: the mode being run (`boot`, `title`, `edit`, `dungeon`, ...), the map, floor and event the mode was entered with, the frame, the last file the game asked for, the scene and fiber, the datapack whose code was running, and the hook that called it (`-` when unknown).
 4. **Raw frames**: one line per frame, `#N  <module>+0x<offset>`. The offset is from the module's load base and is already moved back onto the calling instruction. [SYMBOLS.md](SYMBOLS.md) resolves these offline.
 5. **Stack trace**: the same frames symbolised in the process, as function, file and line, with inlined calls indented beneath their frame. Paths in the source tree are shown relative to it. A name the debug info lacks (Release builds carry line tables only) comes from the module's symbol table. During exit, after static destructors have started, this section is skipped.
 6. **Environment**: the `DC2_*` variables, with paths redacted.
@@ -96,7 +96,7 @@ A copy of `logs/darkchronicle-<session>.log`, made after a flush of at most 2 se
 
 ### last_crash.json
 
-`session`, `kind`, `summary`, `bundle`, `report` and `notified`. It holds the bundle's real path, since it stays on the player's machine for the notice.
+`session`, `kind`, `summary`, `bundle`, `report`, `notified`, and `pack` when code of a datapack was running. The next launch leaves that pack out once ([MODS.md](MODS.md)). The file holds the bundle's real path, since it stays on the player's machine for the notice.
 
 ## Privacy
 

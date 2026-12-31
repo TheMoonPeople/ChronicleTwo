@@ -1121,9 +1121,8 @@ void CScene::Initialize() {
     }
 
     map_num = 4;
-
-    for (index = 0; index < map_num; index++) {
-        map[index].Initialize();
+    for (auto &slot : map) {
+        slot.Initialize();
     }
 
     sky_num = 4;
@@ -1283,10 +1282,10 @@ CSceneCharacter *CScene::GetSceneCharacter(int index) {
 }
 
 CSceneMap *CScene::GetSceneMap(int index) {
-    if (index < 0 || index >= map_num || static_cast<std::size_t>(index) >= std::size(map)) {
+    if (index < 0 || index >= map_num || index >= kSceneMapMax) {
         return nullptr;
     }
-    auto &slot = map[index];
+    auto &slot = map[static_cast<std::size_t>(index)];
     if ((slot.map != nullptr || slot.resource_lifetime.HasValue()) && !slot.ResourcesLive()) {
         slot.Initialize();
     }

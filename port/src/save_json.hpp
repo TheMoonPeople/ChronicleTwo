@@ -9,6 +9,7 @@
 
 #include "editdata.hpp"
 #include "memcard.hpp"
+#include "mods/host.hpp"
 #include "savedata.hpp"
 
 /**
@@ -71,6 +72,7 @@ struct SaveDocument {
     SAVEDATA_FORMAT              image{}; /**< Header and save data; the edit data's layout arrays are unused. */
     TownLayouts                  towns;   /**< Layout of each town's Georama, by edit data number. */
     std::optional<AutosaveSpawn> spawn;   /**< Player spot of a town autosave. */
+    dc2::mods::SaveRecord        mods;    /**< Notes and versions of datapacks. */
 };
 
 /**

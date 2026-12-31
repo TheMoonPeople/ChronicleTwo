@@ -2,6 +2,7 @@
 #include "mw_runtime.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -53,9 +54,11 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "monster.hpp"
 #include "nd_meswin.hpp"
 #include "nowload.hpp"
+#include "object/dun/companion.hpp"
 #include "padcontrol.hpp"
 #include "photo.hpp"
 #include "pot.hpp"
@@ -329,6 +332,7 @@ void memoryInit() {
     u_long128 *buffer1 = {};
     int        size = {};
 
+    dc2::mods::Fire(dc2::mods::Hook::DungeonReset);
     MainBuffer = GetMainStack();
     ResetDungeonMonsters();
     MainBuffer->stReset();
@@ -959,6 +963,7 @@ void EntryEventScript(int no) {
 }
 
 void FinishDungeonMain() {
+    dc2::mods::Fire(dc2::mods::Hook::DungeonReset);
     AutoMapGen.ClearRoomInfo();
     AutoMapGen.SetGridStorage({});
     AutoMapGen.mini_map.SetMapInfo({}, {}, 0, 0, 0.0f, 0.0f);
@@ -1024,7 +1029,7 @@ int LoopDungeonMain() {
 
                 stack.stSetChildBuffer(*MainBuffer, BuffReadData, 260000);
                 MenuArg.stack = &stack;
-                MenuArg.chara_stack = &BuffCharacter;
+                MenuArg.chara_stack = DngMainScene->GetStack(0);
                 LoopSoundManager(0);
                 MenuMainInit(&MenuArg);
             }
@@ -1175,6 +1180,7 @@ void DngMainDraw() {
     camera->GetPos(cam_pos);
     camera->GetRef(cam_ref);
     mgSetViewMatrix(view_mat, cam_pos);
+    dc2::mods::Fire(dc2::mods::Hook::CameraView);
     sceVu0SubVector(cam_ref, cam_ref, cam_pos);
     sndSetMicPos(cam_pos, cam_ref);
     config = &DngSaveData->config;
@@ -1311,6 +1317,8 @@ void DngMainDraw() {
             MainChara__2->ShadowStep();
             MainChara__2->DrawShadowDirect();
         }
+
+        dc2::mods::Fire(dc2::mods::Hook::HeroShadow, std::span<const float>(dir, 4));
     }
     {
         sceVu0FMATRIX ld;
@@ -1382,9 +1390,11 @@ void DngMainDraw() {
                 }
             }
 
-            tex_man->ReloadTexture(16, (sceVif1Packet *) nullptr);
+            tex_man->ReloadTexture(DngMainScene->chara_texb, static_cast<sceVif1Packet *>(nullptr));
             MainChara__2->DrawDirect();
         }
+
+        dc2::mods::Fire(dc2::mods::Hook::HeroDraw);
 
         for (int c = 0; c < DNG_CHARA_EVENT_NUM; c++) {
             if (DngMainScene->CheckDrawChara(c + DNG_CHARA_SLOT_EVENT) && DngMainScene->GetType(SCENE_DATA_CHARA, c + DNG_CHARA_SLOT_EVENT) != SCENE_CHARA_TYPE_EFFECT) {
@@ -1533,6 +1543,8 @@ void DngMainDraw() {
     if (DngMainScene->CheckDrawChara(0)) {
         MainChara__2->DrawEffect();
     }
+
+    dc2::mods::Fire(dc2::mods::Hook::HeroEffect);
 
     for (int c = 0; c < DNG_CHARA_EVENT_NUM; c++) {
         if (DngMainScene->CheckDrawChara(c + DNG_CHARA_SLOT_EVENT) && DngMainScene->GetType(SCENE_DATA_CHARA, c + DNG_CHARA_SLOT_EVENT) != SCENE_CHARA_TYPE_EFFECT) {
@@ -1816,6 +1828,7 @@ void DngStep() {
         }
 
         MainChara__2->Step();
+        dc2::mods::Fire(dc2::mods::Hook::HeroStep, std::array{power, wind[0], wind[1], wind[2]});
 
         if (MainChara__2->move_check.in_water) {
             static int water_cnt = 0;
@@ -2047,6 +2060,8 @@ void DngStep() {
         if (MainChara__2->CheckDamage()) {
             ResetEyeView(MainChara__2);
         }
+
+        dc2::mods::Fire(dc2::mods::Hook::HeroHurt);
     }
 
     ActiveMonster->CheckDamage();
@@ -2378,7 +2393,7 @@ int IsRunDeadEvent(CActionChara *chara) {
         }
     }
 
-    if (info->GetNowHp_i() <= 0) {
+    if (dc2::dungeon::HeroFalls(*info)) {
         chara->damage_req = ACTION_DAMAGE_REQ_DEAD;
         return true;
     }
@@ -2439,7 +2454,7 @@ void CheckStatusError() {
         }
     }
 
-    if (info->GetNowHp_i() <= 0) {
+    if (dc2::dungeon::HeroFalls(*info)) {
         MainChara__2->damage_req = ACTION_DAMAGE_REQ_DEAD;
     }
 }
@@ -2898,6 +2913,14 @@ int dc2::dungeon::MainKeyCore() {
         unit = DNG_CHANGE_UNIT_RIDE;
     }
 
+    if (unit >= 0 && !dead && dc2::mods::Fire(dc2::mods::Hook::HeroChange, std::array{unit == DNG_CHANGE_UNIT_PARTNER ? 0.0f : 1.0f})) {
+        // The trail still hangs on the weapon of the hero who left.
+        SwordLuminous.root_frame = nullptr;
+        SwordLuminous.tip_frame = nullptr;
+        SwordLuminous.mode = SWORD_LUMINOUS_OFF;
+        return 0;
+    }
+
     if (MainChara__2->CheckRunEvent() && unit >= 0 && !dead) {
         unit = ChangeSetUnit(unit);
 
@@ -2990,6 +3013,7 @@ int dc2::dungeon::MainKeyCore() {
     if (!DngStatus.eye_view) {
         if (!DebugPause && !(BattleAreaScene->pause_flag & DNG_PAUSE_PLAYER_CONTROL)) {
             MainChara__2->RunScript(DngMainScene, &ActionScriptEnv);
+            dc2::mods::Fire(dc2::mods::Hook::HeroThink);
         }
 
         if (MainChara__2->CheckReleaseTimming(-1)) {
@@ -3165,7 +3189,9 @@ int dc2::dungeon::MainKeyCore() {
                     return 0;
                 }
 
-                camera->MoveCamera(&PadCtrl, rot, poly, num);
+                if (!dc2::mods::Fire(dc2::mods::Hook::CameraMove)) {
+                    camera->MoveCamera(&PadCtrl, rot, poly, num);
+                }
             }
 
             if (DebugInfo.debug_camera == 1) {

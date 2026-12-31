@@ -2,6 +2,8 @@
 
 #include <libvu0.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -35,7 +37,9 @@
 #include "mg_math.hpp"
 #include "mg_memory.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "monster.hpp"
+#include "object/dun/companion.hpp"
 #include "padcontrol.hpp"
 #include "runscript.hpp"
 #include "savedata.hpp"
@@ -72,18 +76,32 @@ struct ThrowItemTable {
     int item_no[19]; /**< Item numbers. */
 };
 
-/**
- *
- * Previous stick direction used by character movement.
- *
- */
-static float old_angle;
-int          RockOn_TargetSel(CScene *scene, int index);
-int          DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist, int rank, int *out_rank);
-int          Check_LockOn(CScene *scene, float range, int index);
-void         HitEffectSet(CScene *scene, float *point);
-int          CheckAmuletAvoid(int item_no);
-int          CheckEquipSetItem(int item_no);
+namespace dc2::dungeon {
+
+float old_angle = 0.0f;
+
+int       acting_slot = 0;
+Companion companion;
+
+bool HeroFalls(CBattleCharaInfo &battle) {
+    if (battle.GetNowHp_i() > 0) {
+        return false;
+    }
+    std::array health = {0.0f};
+    if (dc2::mods::Fire(dc2::mods::Hook::HeroFall, std::array{static_cast<float>(battle.chr_no), health[0]}, health)) {
+        battle.SetHpRate(std::clamp(health[0], 0.0f, 1.0f));
+    }
+    return battle.GetNowHp_i() <= 0;
+}
+
+} // namespace dc2::dungeon
+
+int  RockOn_TargetSel(CScene *scene, int index);
+int  DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist, int rank, int *out_rank);
+int  Check_LockOn(CScene *scene, float range, int index);
+void HitEffectSet(CScene *scene, float *point);
+int  CheckAmuletAvoid(int item_no);
+int  CheckEquipSetItem(int item_no);
 
 void CActionChara::ResetAccele() {
     accele.accele[2] = 0;
@@ -684,8 +702,8 @@ int CActionChara::UsedItemAction() {
                         pallet[0].SetAnim(0xFF, 0xDC, 0x40, 1, 0x2D, 0);
                     }
 
-                    effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", 0, 0);
-                    effect_man->SetScriptTargetId(0, -1, -1);
+                    effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", dc2::dungeon::acting_slot, 0);
+                    effect_man->SetScriptTargetId(dc2::dungeon::acting_slot, -1, -1);
                     effect_man->SetValue(0, effect_kind, 0, -1);
                 }
             }
@@ -1248,7 +1266,7 @@ int DistCheck_Action2(CScene *scene, float unused, float range, float *out_dist,
     int             tmp_id = {};
     float           tmp_dist = {};
 
-    player = static_cast<CActionChara *>(scene->GetCharacter(0));
+    player = static_cast<CActionChara *>(scene->GetCharacter(dc2::dungeon::acting_slot));
     direction[3] = 1.0f;
     best_dist = range;
     player->GetPosition(own_pos);
@@ -1344,7 +1362,7 @@ int Check_LockOn(CScene *scene, float range, int index) {
     CActiveMonster *target = {};
     int             out_of_range = {};
 
-    player = static_cast<CActionChara *>(scene->GetCharacter(0));
+    player = static_cast<CActionChara *>(scene->GetCharacter(dc2::dungeon::acting_slot));
     player->GetPosition(own_pos);
     target = static_cast<CActiveMonster *>(scene->GetCharacter(index));
 
@@ -1481,7 +1499,7 @@ void CActionChara::RockOn() {
         }
     }
 
-    if (PadCtrl.Btn(PAD_BTN_ACTION_CANCEL) != 0) {
+    if (PadCtrl.Btn(PAD_BTN_ACTION_CANCEL) != 0 && !dc2::mods::Fire(dc2::mods::Hook::LockButton)) {
         if (lock_on != 0) {
             if (target_dot < -0.2f) {
                 sndSePlay(SystemSND_ID, SYSTEM_SE_LOCK_OFF, 0);
@@ -1581,7 +1599,7 @@ int CActionChara::HumanMoveIF() {
 
     move_accel = acceleration;
     stick_direction = atan2f(move_x, move_z);
-    angle_change = old_angle - stick_direction;
+    angle_change = dc2::dungeon::old_angle - stick_direction;
 
     if (angle_change > PI) {
         angle_change -= TWO_PI;
@@ -1592,7 +1610,7 @@ int CActionChara::HumanMoveIF() {
     }
 
     angle_change = mgAbs(angle_change);
-    old_angle = stick_direction;
+    dc2::dungeon::old_angle = stick_direction;
     turn_penalty = 1.5f * (angle_change / PI);
 
     if (turn_penalty > 1.0f) {
@@ -2670,7 +2688,7 @@ int CActionChara::MonsterMoveIF() {
 
     move_accel = acceleration;
     stick_direction = atan2f(move_x, move_z);
-    angle_change = old_angle - stick_direction;
+    angle_change = dc2::dungeon::old_angle - stick_direction;
 
     if (angle_change > PI) {
         angle_change -= TWO_PI;
@@ -2681,7 +2699,7 @@ int CActionChara::MonsterMoveIF() {
     }
 
     angle_change = angle_change < 0.0f ? -angle_change : angle_change;
-    old_angle = stick_direction;
+    dc2::dungeon::old_angle = stick_direction;
     turn_penalty = 1.5f * (angle_change / PI);
 
     if (turn_penalty > 1.0f) {
@@ -2949,8 +2967,12 @@ int CActionChara::CheckDamage() {
         return false;
     }
 
+    if (dc2::mods::Fire(dc2::mods::Hook::HeroTouch)) {
+        return false;
+    }
+
     handled = false;
-    hit = ColPrimMan.CheckHit(0);
+    hit = ColPrimMan.CheckHit(dc2::dungeon::acting_slot);
 
     if (hit != nullptr) {
         immobilized = false;
@@ -2996,12 +3018,22 @@ int CActionChara::CheckDamage() {
         }
 
         guarded = guard_flag;
+        std::array answers = {damage, -1.0f};
 
-        if (guarded != 0) {
+        if (dc2::mods::Fire(dc2::mods::Hook::HeroHit, std::array{static_cast<float>(hit->id), damage, guarded != 0 ? 1.0f : 0.0f}, answers)) {
+            return false;
+        }
+
+        damage = answers[0];
+
+        if (answers[1] >= 0.0f) {
+            guarded = answers[1] != 0.0f;
+        } else if (guarded != 0) {
             damage *= 0.01f * hit->param->critical_rate;
         }
 
-        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0) {
+        // A module can say that even such a hit was guarded.
+        if ((hit->param->hit_flags & DAMAGE_HIT_IGNORE_GUARD) != 0 && answers[1] <= 0.0f) {
             guard_flag = false;
             guarded = false;
         }
@@ -3071,12 +3103,14 @@ int CActionChara::CheckDamage() {
 
         if (battle->GetNowHp_i() <= 0) {
             if (CheckEquipSetItem(ITEM_ID_RESURRECTION_POWDER) == 0) {
-                reaction = ACTION_REACTION_DEAD;
+                if (dc2::dungeon::HeroFalls(*battle)) {
+                    reaction = ACTION_REACTION_DEAD;
+                }
             } else {
                 battle->SetHpRate(0.5f);
                 pallet[0].SetAnim(96, 180, 255, 1, 45, 0);
-                effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", 0, 0);
-                effect_man->SetScriptTargetId(0, -1, -1);
+                effect_man->CreateEffSpt("\x92\xCA\x8F\xED\x89\xF1\x95\x9C", dc2::dungeon::acting_slot, 0);
+                effect_man->SetScriptTargetId(dc2::dungeon::acting_slot, -1, -1);
                 effect_man->SetValue(0, 0, 0, -1);
                 sndSePlay(SystemSND_ID, SYSTEM_SE_RECOVER, 0);
             }
@@ -3120,7 +3154,7 @@ int CActionChara::CheckDamage() {
                 HitEffectSet(nowScene__2, hit->hit_pos);
                 pallet[0].SetAnim(255, 128, 128, 1, 45, 0);
                 shake.time = 6;
-                DamageScore2.SetValue(0, damage_points, 0.0f);
+                DamageScore2.SetValue(dc2::dungeon::acting_slot, damage_points, 0.0f);
                 damage_time = hit->param->stun_time * 2;
                 GamePad__2.SetVibration(0, 96, 6);
             } else {
@@ -3145,7 +3179,7 @@ int CActionChara::CheckDamage() {
 
             sndSePlay(battle_sound, 0x16, 0);
             HitEffectSet(nowScene__2, hit->hit_pos);
-            DamageScore2.SetValue(0, damage_points, body_height);
+            DamageScore2.SetValue(dc2::dungeon::acting_slot, damage_points, body_height);
         }
 
         switch (reaction) {
@@ -3266,6 +3300,7 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
     mgVu0FBOX     box{};
     menu_flag = false;
     dir_gun = false;
+    dc2::mods::Fire(dc2::mods::Hook::HeroDecide);
     history = action_info.chara->pad_history;
     history |= PadCtrl.Btn(PAD_BTN_ACTION_CONFIRM);
     action_info.chara->pad_history = history;
@@ -3319,10 +3354,17 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
         }
     }
 
+    const bool passes = dc2::mods::Fire(dc2::mods::Hook::HeroMove);
     GetPosition(position);
     GetRotation(rotation);
     sceVu0CopyVector(old_velocity, velocity);
-    CollisionCheck(position, old_velocity, adjusted_velocity);
+
+    if (passes) {
+        sceVu0CopyVector(adjusted_velocity, old_velocity);
+    } else {
+        CollisionCheck(position, old_velocity, adjusted_velocity);
+    }
+
     map = nowScene__2->GetMap(nowScene__2->active_map);
     box.max[0] = 40.0f + position[0];
     box.min[0] = position[0] - 40.0f;
@@ -3443,6 +3485,10 @@ void CActionChara::RunScript(CScene *scene, RUN_SCRIPT_ENV *env) {
                 sword_effect[sword_no]->SetTexture(pallet_u * 64, pallet_v * 32, 64, 32);
             }
         }
+    }
+
+    if (dc2::mods::Fire(dc2::mods::Hook::ChooseTarget)) {
+        return;
     }
 
     if (area->lock_on_mode == DNG_LOCK_ON_SELECT) {

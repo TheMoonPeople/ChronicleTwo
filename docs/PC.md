@@ -227,10 +227,64 @@ lists no members. A replacement texture JSON can reference a PNG present only
 in the same pack, using a path relative to the JSON under `textures/`. Pack
 files are trusted as found: symlinks in folder packs
 are followed and pack files are neither hashed nor checked against the pack. A
-pack holding paths that differ only by ASCII case disables the packs. Missing
-configuration leaves the retail assets active; invalid configuration disables
-the packs and prints a diagnostic. Restart the game after changing
-configuration or pack files.
+pack that cannot be opened, or that holds paths differing only by ASCII case, is
+skipped with a diagnostic and the other packs stay active. Archives compressed
+with Deflate, as Windows Explorer writes them, are not accepted; use `dc2data
+pack` or store the entries uncompressed. Missing configuration leaves the retail
+assets active; invalid configuration disables the packs and prints a diagnostic. Restart the
+game after changing configuration or pack files.
+
+#### Scripts in datapacks
+
+A pack may hold Luau scripts under `scripts/`, laid out like the game's own
+`scripts/` directory. `scripts/map/example.luau` in a pack replaces that module
+or adds it, and `scripts/lib/name.luau` answers `require("@lib/name")`. The
+last pack in `load_order` that holds a module wins; every other module still
+comes from the game. A pack module can start from the game's own copy with
+`require("@game/map/example")` and change only the programs it needs:
+
+```lua
+local script = require("@game/map/m/m01/m01_1")
+local talk = script[1000]
+script[1000] = function()
+    print("A villager is spoken to\n")
+    talk()
+end
+return script
+```
+
+Pack scripts run in the same sandbox and with the same
+instruction budget as the game's scripts.
+
+#### Describing a pack
+
+A pack may describe itself in an optional `datapack.json` at its root:
+
+```json
+{
+  "schema_version": 1,
+  "name": "Harbor tales",
+  "version": "1.2",
+  "author": "Someone",
+  "api_version": 1,
+  "requires": ["Shared faces"]
+}
+```
+
+`requires` names other packs as `load_order` does, without `.zip`. A lowest
+version can follow, as in `"Shared faces 1.2+"`. Use one to four dot-separated
+integers. Missing components count as zero, so `1.2` and `1.2.0` compare equally.
+A required pack always loads
+before the pack that needs it: when `load_order` has them the other way round,
+the game moves it forward and says so in the log. A pack whose required pack is
+not enabled or older is skipped with a diagnostic, and so are packs that require
+each other, a pack whose description is invalid, and a pack whose `api_version`
+is newer than the game's; the other packs stay active. The log lists every
+enabled pack and every module a pack supplies. Set `KZ_NO_DATAPACKS=1` to start
+once without any pack.
+
+A pack can also add items beside those of other packs, run a script when the game starts, or bring program code that
+the player has to allow. See [MODS.md](MODS.md).
 
 Texture packs made for the earlier `.img` bundle layout can be migrated with
 `tools/kazarov/scripts/migrate_texture_datapacks.py`. Pass the old v1
@@ -397,6 +451,8 @@ A save is a pretty-printed (two-space) JSON object written by `port/src/save_jso
   "save": { "bit_flag": [...], "play_time": 123456, "user_data": { ... }, ... },
   "towns": [ { "parts": [...], "houses": [...], "place_log": [...], "grids": [...] }, ... ],
   "pc": { "spawn": { "map_no": 10, "position": [...], ... } },
+  "mods": { "harbor/quest": "3" },
+  "packs": { "harbor": "1.2" },
   "checksum": "crc32:1A2B3C4D"
 }
 ```
@@ -417,6 +473,8 @@ A save is a pretty-printed (two-space) JSON object written by `port/src/save_jso
   `data` is the union member its `used_type` names (`item`, `attach`, `weapon`,
   `robopart`, `fish`, `giftbox`, `boiled`), or the union's base64 bytes for any other
   type. Photo image pointers are not saved; the album binds them when it opens.
+- `mods` holds the notes of datapacks and `packs` the versions of those that change the game ([MODS.md](MODS.md)). Each
+  is left out when it is empty.
 - Each town record in `save.edit_data` keeps `save_count`, `culture_point`,
   `analyze` and `unk_5110`. The town's layout is the matching `towns` entry, with no
   limit: `parts` (`id`, `state`, `angle`, `pos`, four `color` triples and `house`,

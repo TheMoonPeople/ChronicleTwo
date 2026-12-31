@@ -368,9 +368,12 @@ int CScene::LoadMapBGStep(SCN_LOADMAP_INFO2 *info) {
 }
 
 int CScene::LoadMap(int map_no, SCN_LOADMAP_INFO2 *info, int deferred) {
-    ClearStack(info->stack_no);
-    AssignStack(info->stack_no);
-    info->stack = GetStack(info->stack_no);
+    // A mod's map brings memory of its own.
+    if (info->stack_no >= 0) {
+        ClearStack(info->stack_no);
+        AssignStack(info->stack_no);
+        info->stack = GetStack(info->stack_no);
+    }
     info->data_ready = 1;
     info->map_no = map_no;
 

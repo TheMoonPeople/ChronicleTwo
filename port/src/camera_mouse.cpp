@@ -329,8 +329,8 @@ int MouseCameraCollectPolys(CScene &scene, mgVu0FBOX &box, CCPoly *out, int capa
     if (!out || capacity <= 0) {
         return -1;
     }
-    CMap     *maps[4];
-    const int maps_count = scene.GetActiveMap(maps, 4);
+    CMap     *maps[kSceneMapMax];
+    const int maps_count = scene.GetActiveMap(maps, kSceneMapMax);
     int       total = 0;
     for (int i = 0; i < maps_count; ++i) {
         CMapParts *parts[128];

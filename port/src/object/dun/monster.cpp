@@ -7,6 +7,7 @@
 #include "common.h"
 #include "mw_runtime.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -42,7 +43,9 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "monster.hpp"
+#include "object/dun/companion.hpp"
 #include "runscript_opcodes.hpp"
 #include "savedata.hpp"
 #include "scene.hpp"
@@ -1919,7 +1922,6 @@ void CMonsterMan::CheckDamage() {
     if (scene == nullptr) {
         return;
     }
-    CActionChara     *player = {};
     int               gift_pack_num = {};
     int               i = {};
     int               greyed = {};
@@ -1940,12 +1942,9 @@ void CMonsterMan::CheckDamage() {
     int               drain_rate = {};
     int               guard = {};
     BASE_MONSTER_TBL *tbl = {};
-    CBattleCharaInfo *chara_info = {};
     now_scene = scene;
     DNG_BATTLE_AREA *area = BattleArea(now_scene);
     se_id = now_scene->se_battle_id;
-    player = static_cast<CActionChara *>(now_scene->GetCharacter(0));
-    chara_info = GetBattleCharaInfo();
     gift_pack_num = GetUserItemHaveNum(ITEM_ID_BADGE_BOX);
 
     for (i = 0; i < MONSTER_ACTIVE_MAX; i++) {
@@ -1987,6 +1986,10 @@ void CMonsterMan::CheckDamage() {
                 continue;
             }
 
+            // Rewards, drained life and the push belong to the hero who landed the hit.
+            const bool second = dc2::dungeon::companion.battle != nullptr && prim->attacker == dc2::dungeon::companion.number;
+            auto      *player = static_cast<CActionChara *>(now_scene->GetCharacter(second ? dc2::dungeon::companion.slot : 0));
+            auto      *chara_info = second ? dc2::dungeon::companion.battle : GetBattleCharaInfo();
             monster->att_type = prim->param->kind;
             MONSTER_REACT *react = react_tbl;
 
@@ -2212,7 +2215,18 @@ void CMonsterMan::CheckDamage() {
                 guard = false;
             }
 
-            if (guard) {
+            std::array answers = {damage, -1.0f};
+
+            if (dc2::mods::Fire(dc2::mods::Hook::MonsterHit,
+                                std::array{static_cast<float>(i), static_cast<float>(prim->id), damage, guard ? 1.0f : 0.0f}, answers)) {
+                continue;
+            }
+
+            damage = answers[0];
+
+            if (answers[1] >= 0.0f) {
+                guard = answers[1] != 0.0f;
+            } else if (guard) {
                 damage *= 0.01f * static_cast<float>(prim->param->critical_rate);
             }
 
@@ -2236,7 +2250,7 @@ void CMonsterMan::CheckDamage() {
                     HitScoreSet(prim->hit_pos, HIT_SCORE_NO_DAMAGE, 0);
                 }
 
-                if (melee) {
+                if (melee && player != nullptr) {
                     player->melee_hit = true;
                 }
 
@@ -2784,7 +2798,10 @@ void CMonsterMan::ThinkHost() {
 
         {
             CT_PROFILE_ZONE("Monster script update");
-            RunScript(i);
+
+            if (!dc2::mods::Fire(dc2::mods::Hook::MonsterThink, std::array{static_cast<float>(i)})) {
+                RunScript(i);
+            }
         }
         if (bound_scene.Get() != scene) {
             return;

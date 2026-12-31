@@ -711,6 +711,10 @@ void DataReadIndex(const fs::path &root) {
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
 }
 
+void DataReadRefresh() {
+    BuildIndex(datapacks::Base(), datapacks::Root());
+}
+
 std::size_t DataReadBufferSize(const void *buffer) {
     const auto            registry = BufferRegistrations();
     const std::lock_guard lock(registry->mutex);

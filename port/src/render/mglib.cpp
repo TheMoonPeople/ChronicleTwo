@@ -44,6 +44,7 @@
 #include "mg_texture.hpp"
 #include "mg_visual.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "photo_hd.hpp"
 #include "platform/clock.hpp"
 #include "platform/config.hpp"
@@ -1692,6 +1693,13 @@ void mgPortDraw2D(gfx::Primitive primitive, std::span<const gfx::Vertex2D> verti
         return;
     }
 
+    if (dc2::mods::draw_filter != nullptr) {
+        vertices = dc2::mods::draw_filter(primitive, vertices, texture);
+        if (vertices.empty()) {
+            return;
+        }
+    }
+
     const float source_scale = TextureScale(texture.texture);
     const float target_scale = TextureScale(current_target);
     if (source_scale == 1.0f && target_scale == 1.0f) {
@@ -1984,6 +1992,7 @@ void mgSetRenderInfo(float fov, float clip_near, float clip_far) {
 
 void mgBeginFrame(mgCDrawManager *manager) {
     CT_PROFILE_REFRESH();
+    dc2::mods::Fire(dc2::mods::Hook::Frame);
     if (manager == nullptr) {
         manager = &mgDrawManager;
     }

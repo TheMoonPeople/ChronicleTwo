@@ -244,20 +244,44 @@ void ShowCrashDialog(std::string_view summary, std::string_view bundle_dir, std:
 } // namespace crash_detail
 #endif
 
-void CrashShowLastReportNotice() {
+namespace {
+
+/**
+ * Locates the record of the newest crash.
+ */
+std::filesystem::path LastCrashPath() {
+    return PathsFromUtf8(crash_detail::WriterBundleDir()).parent_path() / "last_crash.json";
+}
+
+/**
+ * Reads the record of the newest crash, or a null value when the player will see no notice of it.
+ */
+nlohmann::json ReadLastCrash() {
     if (!crash_detail::DialogsAllowed() || !crash_detail::WriterHasBundle()) {
+        return {};
+    }
+    std::ifstream input(LastCrashPath(), std::ios::binary);
+    auto          last = input ? nlohmann::json::parse(input, nullptr, false) : nlohmann::json();
+    return last.is_object() ? last : nlohmann::json();
+}
+
+} // namespace
+
+std::string CrashLastPack() {
+    const nlohmann::json last = ReadLastCrash();
+    return last.is_object() ? last.value("pack", std::string()) : std::string();
+}
+
+void CrashShowLastReportNotice() {
+    const nlohmann::json last = ReadLastCrash();
+    if (!last.is_object()) {
         return;
     }
-    const std::filesystem::path path = PathsFromUtf8(crash_detail::WriterBundleDir()).parent_path() / "last_crash.json";
-    std::ifstream               input(path, std::ios::binary);
-    if (!input) {
-        return;
-    }
-    const nlohmann::json last = nlohmann::json::parse(input, nullptr, false);
-    input.close();
     std::error_code error;
-    std::filesystem::remove(path, error);
-    if (!last.is_object() || last.value("notified", false)) {
+    std::filesystem::remove(LastCrashPath(), error);
+    // A player who saw the crash dialog still has to hear that a pack is off.
+    const std::string pack = last.value("pack", std::string());
+    if (last.value("notified", false) && pack.empty()) {
         return;
     }
     const std::string bundle = last.value("bundle", std::string());
@@ -265,7 +289,10 @@ void CrashShowLastReportNotice() {
     if (bundle.empty()) {
         return;
     }
-    const std::string message = "Dark Chronicle crashed the last time it ran.\n\n" + summary +
+    const std::string pack_text = pack.empty() ? std::string()
+                                               : "\n\nIt happened while code of the datapack \"" + pack +
+                                                     "\" ran, so that pack is off this time. It is back at the next start.";
+    const std::string message = "Dark Chronicle crashed the last time it ran.\n\n" + summary + pack_text +
                                 "\n\nA crash report was saved to:\n" + bundle +
                                 "\n\nPlease include the files in this folder when you report the problem.";
 

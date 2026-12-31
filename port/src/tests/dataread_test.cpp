@@ -802,6 +802,109 @@ TEST_F(DataRead, ItemMessageReloadClearsTheLiveArenaWithoutClearingReboundRoots)
     }
 }
 
+TEST_F(DataRead, DatapacksAddAndChangeItemsTogether) {
+    using Json = nlohmann::json;
+    const auto common = [](int number, int type, int list_no, int max_num) {
+        Json record = ItemConfigCommands()["records"][0];
+        record.update({
+            {"item_no", number },
+            {"type",    type   },
+            {"list_no", list_no},
+            {"max_num", max_num}
+        });
+        return record;
+    };
+    const auto weapon = [](int durability) {
+        const Json eight = Json::array({0, 0, 0, 0, 0, 0, 0, 0});
+        return Json{
+            {"durability",     durability                                                                                              },
+            {"levelup_exp",    1                                                                                                       },
+            {"status",         {1, 2}                                                                                                  },
+            {"status_max",     {3, 4}                                                                                                  },
+            {"attribute",      eight                                                                                                   },
+            {"attribute_max",  eight                                                                                                   },
+            {"buildup_weapon", {0, 0, 0}                                                                                               },
+            {"special",        {{"initial_fusion_point", 1.0}, {"pallet_color", 0}, {"unk_47", 0}, {"fusion_point", 0}, {"special", 0}}}
+        };
+    };
+    const auto table = [](const char *kind, const char *rows, Json values, bool extends) {
+        Json document{
+            {"schema_version", 2                },
+            {"kind",           kind             },
+            {"count",          values.size()    },
+            {rows,             std::move(values)}
+        };
+        if (extends) {
+            document["extends"] = true;
+            document.erase("count");
+        }
+        return document;
+    };
+    const auto write = [&](const std::string &place, const char *name, const Json &document) {
+        const auto file = base / place / "menu/cfg7" / name;
+        fs::create_directories(file.parent_path());
+        std::ofstream(file, std::ios::binary) << document.dump();
+    };
+    const auto names = [&](const char *name, int number, bool extends) {
+        return table("item_messages", "messages", Json::array({
+                                                      {{"item_no", number}, {"name", name}}
+        }),
+                     extends);
+    };
+    write("data", "comdat.cfg.json", table("item_common", "records", Json::array({common(1, ITEM_DATA_MAX_MELEE, 0, 5), common(2, ITEM_DATA_KEY_ITEM, 0, 9)}), false));
+    write("data", "wepdat.cfg.json", table("weapons", "weapons", Json::array({weapon(36)}), false));
+    write("data", "comdatmes1.cfg.json", names("Wrench", 1, false));
+
+    // Both packs use list number 1 for a weapon of their own, and each changes another member of item 2.
+    write("datapacks/one", "comdat.cfg.json", table("item_common", "records", Json::array({
+                                                                                  common(430, ITEM_DATA_MAX_MELEE, 1, 5), {{"item_no", 2}, {"max_num", 20}}
+    }),
+                                                    true));
+    write("datapacks/one", "wepdat.cfg.json", table("weapons", "weapons", Json::array({
+                                                                              {{"item_no", 430}, {"durability", 50}}
+    }),
+                                                    true));
+    write("datapacks/one", "comdatmes1.cfg.json", names("First", 430, true));
+    write("datapacks/two", "comdat.cfg.json", table("item_common", "records", Json::array({
+                                                                                  common(431, ITEM_DATA_MAX_MELEE, 1, 5), {{"item_no", 2}, {"stack_num", 7}}
+    }),
+                                                    true));
+    write("datapacks/two", "wepdat.cfg.json", table("weapons", "weapons", Json::array({
+                                                                              {{"item_no", 431}, {"durability", 60}},
+                                                                              {{"item_no", 1},   {"levelup_exp", 8}}
+    }),
+                                                    true));
+    write("datapacks/two", "comdatmes1.cfg.json", names("Second", 431, true));
+    // An addition that cannot work is left out alone.
+    write("datapacks/bad", "comdat.cfg.json", table("item_common", "records", Json::array({common(5000, ITEM_DATA_MAX_MELEE, 1, 5)}), true));
+    write("datapacks/bad", "wepdat.cfg.json", table("weapons", "weapons", Json::array({
+                                                                              {{"item_no", 2}, {"durability", 1}}
+    }),
+                                                    true));
+    std::ofstream(base / "datapacks/datapacks.json") << R"({"schema_version":1,"load_order":["one","bad","two"]})";
+    DataReadIndex(root);
+    const int previous_language = std::exchange(LanguageCode, LANG_ENGLISH);
+    GameItemDataManage.LoadData();
+    ASSERT_TRUE(GameItemDataManage.LoadItemSystemMes(1));
+    LanguageCode = previous_language;
+
+    const auto durability = [](int number) {
+        const CDataWeapon *data = GameItemDataManage.GetWeaponData(number);
+        return data != nullptr ? data->durability : -1;
+    };
+    EXPECT_EQ(durability(1), 36);
+    EXPECT_EQ(durability(430), 50);
+    EXPECT_EQ(durability(431), 60);
+    EXPECT_EQ(GameItemDataManage.GetWeaponData(1)->levelup_exp, 8);
+    EXPECT_EQ(GameItemDataManage.GetCommonData(2)->max_num, 20);
+    EXPECT_EQ(GameItemDataManage.GetCommonData(2)->stack_num, 7);
+    EXPECT_STREQ(GameItemDataManage.GetCommonData(1)->name, "Wrench");
+    EXPECT_STREQ(GameItemDataManage.GetCommonData(430)->name, "First");
+    EXPECT_STREQ(GameItemDataManage.GetCommonData(431)->name, "Second");
+    EXPECT_EQ(GameItemDataManage.GetCommonData(499), nullptr);
+    datapacks::Clear();
+}
+
 TEST_F(DataRead, ItemDataJsonLargerThanRetailScratchLoadsItsRecords) {
     using Json = nlohmann::json;
     const Json document = {
@@ -927,7 +1030,7 @@ TEST_F(DataRead, FileCacheRetiresPointersWhenItsExactArenaAllocationIsReleased) 
     const std::span<u_long128> replacement(reused, storage.size() - 1);
     std::memset(replacement.data(), 0xA5, replacement.size_bytes());
     const std::vector<u_long128> before(replacement.begin(), replacement.end());
-    int size = -1;
+    int                          size = -1;
     EXPECT_EQ(SearchFileCache(name, &size), nullptr);
     EXPECT_EQ(size, 0);
     EXPECT_FALSE(dc2::io::FindBackgroundRead(name));

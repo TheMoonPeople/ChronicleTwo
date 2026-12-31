@@ -487,42 +487,42 @@ CDataCommon local_com_itemdata[ITEM_COMMON_DATA_MAX];
  * Usable item records loaded from item data scripts.
  *
  */
-CDataItem local_itemdata[162];
+CDataItem local_itemdata[ITEM_USABLE_DATA_MAX];
 
 /**
  *
  * Weapon records loaded from weapon data scripts.
  *
  */
-CDataWeapon local_weapondata[116];
+CDataWeapon local_weapondata[ITEM_WEAPON_DATA_MAX];
 
 /**
  *
  * Attachment records loaded from attachment data scripts.
  *
  */
-CDataAttach local_attachdata[38];
+CDataAttach local_attachdata[ITEM_ATTACH_DATA_MAX];
 
 /**
  *
  * Ridepod part records loaded from part data scripts.
  *
  */
-CDataRoboPart local_robodata[68];
+CDataRoboPart local_robodata[ITEM_ROBO_DATA_MAX];
 
 /**
  *
  * Breedable fish records loaded from fish data scripts.
  *
  */
-CDataBreedFish local_fishdata[20];
+CDataBreedFish local_fishdata[ITEM_FISH_DATA_MAX];
 
 /**
  *
  * Guard values loaded from guard data scripts.
  *
  */
-short local_guarddata[35];
+short local_guarddata[ITEM_GUARD_DATA_MAX];
 
 /**
  *
@@ -858,7 +858,7 @@ void SetItemSpectolPoint(int item_no, ATTACH_USED *used, int multiplier) {
     int list_no = {};
     int points = {};
 
-    if (item_no > 0 && used != nullptr) {
+    if (item_no > 0 && item_no <= static_cast<int>(std::size(etcitem_spectol_table)) && used != nullptr) {
         index = item_no - 1;
         list_no = etcitem_spectol_table[index][0];
         points = etcitem_spectol_table[index][1];
@@ -1129,7 +1129,9 @@ void CItemUseTarget::SetPtr(int new_type, void *new_ptr) {
 #include <cstddef>
 #include <cstring>
 #include <iterator>
+#include <map>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <variant>
@@ -1138,6 +1140,7 @@ void CItemUseTarget::SetPtr(int new_type, void *new_ptr) {
 #include "arena_root.hpp"
 #include "dataread.hpp"
 #include "gamedata.hpp"
+#include "log/log.hpp"
 #include "mainloop.hpp"
 #include "menucommon.hpp"
 #include "mg_memory.hpp"
@@ -1420,6 +1423,7 @@ CountedTable<GuardRecord> ParseGuards(const native_config::Json &document) {
  */
 ItemMessages ParseMessages(const native_config::Json &document) {
     using namespace native_config;
+    CheckKind(document, "item_messages");
     ItemMessages messages;
     for (const auto &message : Array(document, "messages")) {
         messages.messages.push_back({.item_no = Int(message, "item_no"), .name = OptionalText(message, "name")});
@@ -1472,7 +1476,193 @@ ItemTable ParseItemTable(const native_config::Json &document) {
 }
 
 /**
- * Reads the highest-priority valid item table a game path names.
+ * Names the array of a document kind whose rows datapacks can extend.
+ */
+struct ExtendableKind {
+    std::string_view kind;                        /**< Document kind. */
+    const char      *rows;                        /**< Member holding the rows. */
+    int              table = USED_ITEM_TYPE_NONE; /**< Item type whose list numbers place the rows, or none when each names its item. */
+};
+
+/**
+ * Every document kind that datapacks can extend.
+ */
+constexpr std::array kExtendableKinds{
+    ExtendableKind{.kind = "item_common", .rows = "records"},
+    ExtendableKind{.kind = "weapons", .rows = "weapons", .table = USED_ITEM_TYPE_WEAPON},
+    ExtendableKind{.kind = "items", .rows = "items"},
+    ExtendableKind{.kind = "attachments", .rows = "attachments", .table = USED_ITEM_TYPE_ATTACH},
+    ExtendableKind{.kind = "ridepod_parts", .rows = "parts"},
+    ExtendableKind{.kind = "fish", .rows = "fish"},
+    ExtendableKind{.kind = "guards", .rows = "guards"},
+    ExtendableKind{.kind = "item_messages", .rows = "messages"},
+};
+
+/**
+ * Returns the item type whose table an item's list number belongs to; gift boxes and boiled items share that of items.
+ */
+int TableOf(int item_type) {
+    const int type = ConvertUsedItemType(item_type);
+    return type == USED_ITEM_TYPE_GIFT_BOX || type == USED_ITEM_TYPE_BOILED ? static_cast<int>(USED_ITEM_TYPE_ITEM) : type;
+}
+
+/**
+ * Returns how many entries the table of an item type has room for.
+ */
+int TableRoom(int table) {
+    switch (table) {
+        case USED_ITEM_TYPE_WEAPON:
+            return ITEM_WEAPON_DATA_MAX;
+        case USED_ITEM_TYPE_COSTUME:
+            return ITEM_GUARD_DATA_MAX;
+        case USED_ITEM_TYPE_ROBO_PART:
+            return ITEM_ROBO_DATA_MAX;
+        case USED_ITEM_TYPE_ATTACH:
+            return ITEM_ATTACH_DATA_MAX;
+        case USED_ITEM_TYPE_FISH:
+            return ITEM_FISH_DATA_MAX;
+        default:
+            return ITEM_USABLE_DATA_MAX;
+    }
+}
+
+/**
+ * Returns the first list number behind those the common records use in a table.
+ */
+int NextListNumber(const native_config::Json &records, int table) {
+    int next = 0;
+    for (const auto &record : records) {
+        if (TableOf(native_config::Int(record, "type")) == table) {
+            next = std::max(next, native_config::Int(record, "list_no") + 1);
+        }
+    }
+    return next;
+}
+
+/**
+ * Lays the rows of an extending document over a complete one. A row changes the members it names of the item it names,
+ * or adds the item. The game gives added items their list numbers, so packs need not agree on them.
+ */
+native_config::Json Extended(native_config::Json document, const native_config::Json &extension) {
+    using namespace native_config;
+    const auto        kind = Text(document, "kind");
+    const auto *const entry = std::ranges::find(kExtendableKinds, kind, &ExtendableKind::kind);
+    if (entry == kExtendableKinds.end()) {
+        throw std::runtime_error("documents of this kind cannot extend others");
+    }
+    CheckKind(extension, kind);
+    static_cast<void>(Array(document, entry->rows));
+    Json      &rows = document[entry->rows];
+    const bool placed = entry->table != USED_ITEM_TYPE_NONE;
+    const int  listed = document.contains("count") ? Int(document, "count") : 0;
+    int        count = std::max(listed, placed ? static_cast<int>(rows.size()) : 0);
+    for (Json row : Array(extension, entry->rows)) {
+        const int number = Int(row, "item_no");
+        if (number <= 0 || number >= ITEM_NO_MAX) {
+            throw std::runtime_error("item number " + std::to_string(number) + " is out of range");
+        }
+        row.erase("list_no");
+        const CDataCommon *common = GameItemDataManage.GetCommonData(number);
+        if (placed) {
+            row.erase("item_no");
+            if (common == nullptr || TableOf(common->type) != entry->table || common->list_no < 0 || rows.empty()) {
+                throw std::runtime_error("item " + std::to_string(number) + " does not belong in a " + kind + " document");
+            }
+            const auto place = static_cast<std::size_t>(common->list_no);
+            while (rows.size() <= place) {
+                rows.push_back(Json(rows.back()));
+            }
+            rows[place].update(row, true);
+            count = std::max(count, static_cast<int>(rows.size()));
+            continue;
+        }
+        const auto same = std::ranges::find_if(rows, [&](const Json &other) { return Int(other, "item_no") == number; });
+        const bool added = same == rows.end();
+        Json       merged = added ? Json::object() : *same;
+        const int  old_table = added || kind != "item_common" ? -1 : TableOf(Int(merged, "type"));
+        merged.update(row, true);
+        if (kind == "item_common") {
+            if (const int table = TableOf(Int(merged, "type")); table != old_table) {
+                const int next = NextListNumber(rows, table);
+                if (next >= TableRoom(table)) {
+                    throw std::runtime_error("there is no room for item " + std::to_string(number));
+                }
+                merged["list_no"] = next;
+            }
+        } else if (common != nullptr) {
+            count = std::max(count, common->list_no + 1);
+        }
+        if (added) {
+            rows.push_back(std::move(merged));
+        } else {
+            *same = std::move(merged);
+        }
+    }
+    if (document.contains("count")) {
+        document["count"] = count;
+    }
+    return document;
+}
+
+/**
+ * Reports items that two extending documents name, as the later one then changes what the earlier one made.
+ */
+void ReportSharedItems(const native_config::Json &extension, const std::string &name, std::map<int, std::string> &owners) {
+    for (const auto &row : native_config::Array(extension, "records")) {
+        const int number = native_config::Int(row, "item_no");
+        const auto [owner, first] = owners.try_emplace(number, name);
+        if (!first) {
+            CT_LOG_WARN(Config, "config: item {} is in {} and in {}; the second one wins", number, owner->second, name);
+            owner->second = name;
+        }
+    }
+}
+
+/**
+ * Reads the highest-priority valid document that stands for itself and lays the extending documents above it over it. An
+ * extending document that does not fit is left out alone.
+ */
+template <typename T, typename Parser>
+std::optional<T> ReadExtended(const std::string &relative, const Parser &parse) {
+    std::vector<std::string> names;
+    const auto               documents = native_config::Candidates(relative, names);
+    std::vector<std::size_t> extensions;
+    for (std::size_t index = 0; index < documents.size(); ++index) {
+        try {
+            const auto extends = documents[index]->is_object() ? documents[index]->find("extends") : documents[index]->end();
+            if (extends != documents[index]->end() && *extends == true) {
+                extensions.push_back(index);
+                continue;
+            }
+            T table = parse(*documents[index]);
+            if (extensions.empty()) {
+                return table;
+            }
+            native_config::Json        complete = *documents[index];
+            std::map<int, std::string> owners;
+            for (const std::size_t extension : std::views::reverse(extensions)) {
+                try {
+                    native_config::Json next = Extended(complete, *documents[extension]);
+                    table = parse(next);
+                    if (complete["kind"] == "item_common") {
+                        ReportSharedItems(*documents[extension], names[extension], owners);
+                    }
+                    complete = std::move(next);
+                } catch (const std::exception &exception) {
+                    native_config::Report(names[extension], exception.what());
+                }
+            }
+            return table;
+        } catch (const std::exception &exception) {
+            native_config::Report(names[index], exception.what());
+        }
+    }
+    native_config::Report(relative, documents.empty() ? "native configuration document missing" : "no document stands for itself");
+    return std::nullopt;
+}
+
+/**
+ * Reads the item table a game path names, with the additions of datapacks.
  */
 std::optional<ItemTable> ReadItemTable(const std::string &game_name) {
     const auto  path = native_config::GamePath(game_name.c_str());
@@ -1480,19 +1670,7 @@ std::optional<ItemTable> ReadItemTable(const std::string &game_name) {
     if (!relative.ends_with(".json")) {
         relative += ".json";
     }
-    std::vector<std::string> names;
-    const auto               documents = native_config::Candidates(relative, names);
-    for (std::size_t index = 0; index < documents.size(); ++index) {
-        try {
-            return ParseItemTable(*documents[index]);
-        } catch (const std::exception &exception) {
-            native_config::Report(names[index], exception.what());
-        }
-    }
-    if (documents.empty()) {
-        native_config::Report(relative, "native configuration document missing");
-    }
-    return std::nullopt;
+    return ReadExtended<ItemTable>(relative, ParseItemTable);
 }
 
 /**
@@ -1515,7 +1693,7 @@ void Apply(const CommonTable &table) {
         std::memset(local_itemdatano_converttable, -1, sizeof(local_itemdatano_converttable));
     }
     for (const auto &source : table.records) {
-        // Retail runs its cursor past the 432-entry table; records past it are dropped.
+        // Retail runs its cursor past its table; records past it are dropped.
         if (!Inside(local_com_itemdata, comdatapt_num)) {
             continue;
         }
@@ -1585,7 +1763,7 @@ void Apply(const CountedTable<WeaponRecord> &table) {
         if (source.buildup_monster) {
             CopyValues(weapon.buildup_monster, *source.buildup_monster);
         }
-        // Retail advances the cursor past the 116-entry table; it becomes null at the table's end.
+        // Retail advances the cursor past its table; it becomes null at the table's end.
         if (++SpiWeaponPt == std::end(local_weapondata)) {
             SpiWeaponPt = nullptr;
         }
@@ -1630,7 +1808,7 @@ void Apply(const CountedTable<AttachmentRecord> &table) {
         CopyValues(SpiAttach->status, source.status);
         CopyValues(SpiAttach->attribute, source.attribute);
         SpiAttach->special = static_cast<u32>(source.special);
-        // Retail advances the cursor past the 38-entry table; it becomes null at the table's end.
+        // Retail advances the cursor past its table; it becomes null at the table's end.
         if (++SpiAttach == std::end(local_attachdata)) {
             SpiAttach = nullptr;
         }
@@ -1752,7 +1930,8 @@ int CGameData::LoadItemSystemMes(int language) {
     mgCMemory memory;
     memory.stSetBuffer(root, 0x280 * kArenaHeadroom);
     const auto path = "menu/cfg7/comdatmes" + std::to_string(language) + ".cfg.json";
-    if (auto messages = native_config::ReadGame<ItemMessages>(path.c_str(), "item_messages", ParseMessages)) {
+    const auto relative = native_config::GamePath(path.c_str());
+    if (auto messages = ReadExtended<ItemMessages>(relative.value_or(path), ParseMessages)) {
         for (auto &message : messages->messages) {
             if (CDataCommon *record = GameItemDataManage.GetCommonData(message.item_no)) {
                 record->name = CopyItemName(std::move(message.name), &memory);

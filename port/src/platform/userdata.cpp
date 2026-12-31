@@ -2,6 +2,7 @@
 #include "mw_runtime.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -16,6 +17,7 @@
 #include "menuchr.hpp"
 #include "menucls1.hpp"
 #include "menucommon.hpp"
+#include "mods/host.hpp"
 #include "monster.hpp"
 #include "npccfg.hpp"
 #include "pal_timing.hpp"
@@ -593,7 +595,7 @@ int CGameDataUsed::AddNum(int count, int clear) {
                 stacked->data.item.num = 0;
             }
 
-            if (record->max_num < stacked->data.item.num) {
+            if (record != nullptr && record->max_num < stacked->data.item.num) {
                 stacked->data.item.num = record->max_num;
             }
 
@@ -606,7 +608,7 @@ int CGameDataUsed::AddNum(int count, int clear) {
             attachment->data.attach.num = 0;
         }
 
-        if (record->max_num < attachment->data.attach.num) {
+        if (record != nullptr && record->max_num < attachment->data.attach.num) {
             attachment->data.attach.num = record->max_num;
         }
 
@@ -1889,6 +1891,11 @@ int CGameDataUsed::CopyDataItem(CGameDataUsed *other) {
     if (0 < this->item_no && this->item_no == other->item_no) {
         if (CheckTypeEnableStack() != 0) {
             record = GetCommonItemData(this->item_no);
+
+            if (record == nullptr) {
+                return false;
+            }
+
             total = GetNum() + other->GetNum();
 
             if (static_cast<short>(total) > record->stack_num) {
@@ -4010,6 +4017,14 @@ int CUserDataManager::GetItem(int item_no, int count) {
     int          fit = {};
     int          over = {};
     CDataCommon *common = {};
+    std::array   given = {static_cast<float>(item_no), static_cast<float>(count)};
+
+    if (dc2::mods::Fire(dc2::mods::Hook::ItemGet, given, given)) {
+        return count;
+    }
+
+    item_no = static_cast<int>(given[0]);
+    count = static_cast<int>(given[1]);
     fit = GetItemNotOver(item_no, count);
     over = count - fit;
     common = GetCommonItemData(item_no);
@@ -5735,6 +5750,11 @@ int CheckGetItemLimmitOver(int item_no, int count) {
 
     held = user_data->GetNumSameItem(item_no);
     info = GetCommonItemData(item_no);
+
+    if (info == nullptr) {
+        return 0;
+    }
+
     limit = info->max_num - held;
     take = count;
 
@@ -5795,8 +5815,14 @@ int CheckGetItemRemainNum(int item_no) {
         return 0;
     }
 
+    const CDataCommon *common = GetCommonItemData(item_no);
+
+    if (common == nullptr) {
+        return 0;
+    }
+
     held = manager->GetNumSameItem(item_no);
-    return GetCommonItemData(item_no)->max_num - held;
+    return common->max_num - held;
 }
 
 void CheckItemDngKey() {

@@ -565,6 +565,12 @@ void WriteLastCrash(const Capture &capture, bool notified) {
     PutJsonString(out, g_bundle.dir);
     out.Put(",\n  \"report\": ");
     PutJsonString(out, g_bundle.report);
+    // A cut-off id would name no pack and could end inside a character.
+    char slot[crash_detail::kSlotSize];
+    if (const std::size_t length = crash_detail::ContextRead(CrashKey::Mod, slot); length > 0 && length < sizeof slot) {
+        out.Put(",\n  \"pack\": ");
+        PutJsonString(out, {slot, length});
+    }
     out.Put(",\n  \"notified\": ").Put(notified ? "true" : "false").Put("\n}\n");
 #ifdef _WIN32
     HANDLE file = CreateFileW(g_bundle.last_crash_path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);

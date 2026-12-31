@@ -1,3 +1,5 @@
+#include "mod_api.h"
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -159,6 +161,164 @@ TEST_F(DatapacksTest, LaterFoldersWinAndReorderingChangesWinner) {
     Config(R"({"schema_version":1,"load_order":["日本語 pack","First pack"]})");
     EXPECT_EQ(Decode().levels[0][0], 80);
     EXPECT_EQ(Decode().levels[1][0], 30);
+}
+
+TEST_F(DatapacksTest, OnlyThePlayersListAllowsProgramCode) {
+    const auto text = [&](const std::string &pack, const std::string &value) {
+        std::filesystem::create_directories(Pack(pack, "datapack.json").parent_path());
+        std::ofstream(Pack(pack, "datapack.json")) << value;
+    };
+    text("one", R"({"schema_version":1,"module":"one.dll","start":"mods/one"})");
+    text("two", R"({"schema_version":1,"module":"two.dll","native":["two"]})");
+    text("away", R"({"schema_version":1,"module":"../away.dll"})");
+    Config(R"({"schema_version":1,"load_order":["one","two","away"],"native":["ONE","away"]})");
+    const auto enabled = datapacks::Enabled();
+    ASSERT_EQ(enabled.size(), 1u);
+    EXPECT_EQ(enabled[0].id, "one");
+    EXPECT_EQ(enabled[0].start, "mods/one");
+}
+
+TEST_F(DatapacksTest, PacksLoadBehindThoseTheyNeed) {
+    const auto describe = [&](const std::string &pack, const std::string &fields) {
+        std::filesystem::create_directories(Pack(pack, "datapack.json").parent_path());
+        std::ofstream(Pack(pack, "datapack.json")) << R"({"schema_version":1)" + fields + "}";
+    };
+    const auto order = [&](const std::string &names) {
+        Config(R"({"schema_version":1,"load_order":[)" + names + "]}");
+        std::string result;
+        for (const auto &pack : datapacks::Enabled()) {
+            result += pack.id + ' ';
+        }
+        return result;
+    };
+    describe("base", "");
+    describe("plain", "");
+    describe("child", R"(,"requires":["Base"])");
+    describe("grandchild", R"(,"requires":["child","base"])");
+    EXPECT_EQ(order(R"("plain","child","base")"), "plain base child ");
+    EXPECT_EQ(order(R"("grandchild","plain","child","base")"), "base child grandchild plain ");
+    EXPECT_EQ(order(R"("base","plain","child")"), "base plain child ");
+
+    // Packs that need each other are left out together with those that need them; the others stay.
+    describe("a", R"(,"requires":["base","b"])");
+    describe("b", R"(,"requires":["a"])");
+    describe("c", R"(,"requires":["b"])");
+    describe("self", R"(,"requires":["self"])");
+    EXPECT_EQ(order(R"("c","a","b","self","plain","base")"), "base plain ");
+}
+
+TEST_F(DatapacksTest, PacksCanNeedANewerGame) {
+    const auto enabled = [&](const std::string &version) {
+        std::filesystem::create_directories(Pack("pack", "datapack.json").parent_path());
+        std::ofstream(Pack("pack", "datapack.json")) << R"({"schema_version":1,"api_version":)" + version + "}";
+        Config(R"({"schema_version":1,"load_order":["pack"]})");
+        return datapacks::Enabled().size() == 1;
+    };
+    EXPECT_TRUE(enabled(std::to_string(CT_MOD_API_VERSION)));
+    EXPECT_FALSE(enabled(std::to_string(CT_MOD_API_VERSION + 1)));
+    EXPECT_FALSE(enabled("\"1\""));
+    EXPECT_FALSE(enabled("0"));
+    EXPECT_FALSE(enabled("-1"));
+}
+
+TEST_F(DatapacksTest, DroppedAndSkippedPacksTakeThoseThatNeedThemAlong) {
+    const auto describe = [&](const std::string &pack, const std::string &fields) {
+        std::filesystem::create_directories(Pack(pack, "datapack.json").parent_path());
+        std::ofstream(Pack(pack, "datapack.json")) << R"({"schema_version":1)" + fields + "}";
+    };
+    Png(Pack("base"), 3, 2, 120);
+    describe("base", "");
+    describe("child", R"(,"requires":["base"])");
+    describe("grandchild", R"(,"requires":["child"])");
+    Png(Pack("other"), 3, 2, 80);
+    const auto *const config = R"({"schema_version":1,"load_order":["other","base","child","grandchild"]})";
+    Config(config);
+    EXPECT_EQ(Decode().levels[0][0], 120);
+    EXPECT_EQ(datapacks::Drop("BASE"), (std::vector<std::string>{"base", "child", "grandchild"}));
+    EXPECT_EQ(datapacks::Enabled().size(), 1u);
+    EXPECT_EQ(Decode().levels[0][0], 80);
+    EXPECT_TRUE(datapacks::Drop("base").empty());
+
+    datapacks::SetSkipped("Child");
+    Config(config);
+    EXPECT_EQ(datapacks::Enabled().size(), 2u);
+    datapacks::SetSkipped("");
+    Config(config);
+    EXPECT_EQ(datapacks::Enabled().size(), 4u);
+}
+
+TEST_F(DatapacksTest, DescriptionsNamePacksAndMissingNeedsSkipThem) {
+    const auto text = [&](const std::string &pack, const std::string &file, const std::string &value) {
+        std::filesystem::create_directories(Pack(pack, file).parent_path());
+        std::ofstream(Pack(pack, file)) << value;
+    };
+    Png(Pack("plain"), 3, 2, 80);
+    Png(Pack("base"), 3, 2, 120);
+    Png(Pack("child"), 3, 2, 160);
+    text("base", "datapack.json", R"({"schema_version":1,"name":"Base","version":"1.2","author":"Someone"})");
+    text("child", "datapack.json", R"({"schema_version":1,"name":"Child","requires":["Base"]})");
+
+    Config(R"({"schema_version":1,"load_order":["plain","base","child"]})");
+    auto enabled = datapacks::Enabled();
+    ASSERT_EQ(enabled.size(), 3u);
+    EXPECT_EQ(enabled[0].name, "plain");
+    EXPECT_EQ(enabled[1].name, "Base");
+    EXPECT_EQ(enabled[1].version, "1.2");
+    EXPECT_EQ(enabled[1].author, "Someone");
+    EXPECT_EQ(Decode().levels[0][0], 160);
+
+    // Without the pack it needs, only the child is skipped.
+    Config(R"({"schema_version":1,"load_order":["plain","child"]})");
+    enabled = datapacks::Enabled();
+    ASSERT_EQ(enabled.size(), 1u);
+    EXPECT_EQ(enabled[0].id, "plain");
+    EXPECT_EQ(Decode().levels[0][0], 80);
+
+    // The version it needs of that pack, or a later one.
+    const auto with = [&](const std::string &need) {
+        text("child", "datapack.json", R"({"schema_version":1,"requires":[")" + need + R"("]})");
+        Config(R"({"schema_version":1,"load_order":["base","child"]})");
+        return datapacks::Enabled().size();
+    };
+    EXPECT_EQ(with("base 1.2+"), 2u);
+    EXPECT_EQ(with("base 1.1.9+"), 2u);
+    EXPECT_EQ(with("base 1.10+"), 1u);
+    EXPECT_EQ(with("base 2+"), 1u);
+    EXPECT_EQ(with("base newest+"), 1u);
+    EXPECT_EQ(with("base 1..2+"), 1u);
+    EXPECT_EQ(with("base 1.2.0.0.1+"), 1u);
+    EXPECT_EQ(with("base 9999999999999999999+"), 1u);
+    text("base", "datapack.json", R"({"schema_version":1,"name":"Base","version":"v1.2","author":"Someone"})");
+    EXPECT_EQ(with("base 1.2+"), 2u);
+    EXPECT_EQ(with("base 1.3+"), 1u);
+
+    // A pack that cannot be opened is skipped by itself.
+    std::ofstream(directory / "datapacks/broken.zip", std::ios::binary) << "not an archive";
+    Config(R"({"schema_version":1,"load_order":["plain","broken"]})");
+    ASSERT_EQ(datapacks::Enabled().size(), 1u);
+    EXPECT_EQ(Decode().levels[0][0], 80);
+
+    // A pack with a broken description is skipped by itself.
+    text("base", "datapack.json", "{");
+    Config(R"({"schema_version":1,"load_order":["plain","base"]})");
+    ASSERT_EQ(datapacks::Enabled().size(), 1u);
+    EXPECT_EQ(Decode().levels[0][0], 80);
+}
+
+TEST_F(DatapacksTest, PackFilesListsTheWinnerOfEachNameUnderAPrefix) {
+    for (const char *pack : {"low", "high"}) {
+        std::filesystem::create_directories(Pack(pack, "scripts/map"));
+        std::ofstream(Pack(pack, "scripts/map/shared.luau")) << pack;
+    }
+    std::ofstream(Pack("low", "scripts/map/only.luau")) << "low";
+    Config(R"({"schema_version":1,"load_order":["low","high"]})");
+    auto files = datapacks::PackFiles("scripts/");
+    ASSERT_EQ(files.size(), 2u);
+    std::ranges::sort(files, {}, &vfs::Ref::Name);
+    EXPECT_EQ(files[0].Name(), "scripts/map/only.luau");
+    std::vector<uint8_t> bytes;
+    ASSERT_TRUE(vfs::Read(files[1], bytes));
+    EXPECT_EQ(std::string(bytes.begin(), bytes.end()), "high");
 }
 
 TEST_F(DatapacksTest, CorruptAndInvalidScaleFallBackThroughLowerPacks) {

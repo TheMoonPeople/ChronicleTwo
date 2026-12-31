@@ -4,6 +4,7 @@
 #include <libvu0.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -34,8 +35,10 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "monster.hpp"
 #include "object.hpp"
+#include "object/dun/companion.hpp"
 #include "padcontrol.hpp"
 #include "runscript.hpp"
 #include "runscript_opcodes.hpp"
@@ -1755,7 +1758,7 @@ void ShotMonicaMagic(float *position, float *direction, float scale) {
     char *unused_name = {};
     int   effect_power = {};
     GetBattleCharaInfo()->equip[CHARA_EQUIP_SUB].GetEffectReadType(&effect_name, &unused_name, &effect_power);
-    action_info.chara->effect_man->CreateEffSpt(effect_name, 0, 0);
+    action_info.chara->effect_man->CreateEffSpt(effect_name, dc2::dungeon::acting_slot, 0);
     action_info.chara->effect_man->SetScriptVect1(position, 0, -1);
     action_info.chara->effect_man->SetScriptVect2(direction, 0, -1);
     float tint = (float) effect_power / 255.0f;
@@ -2003,6 +2006,9 @@ int _SET_SHOT(dc2::script::RunArguments stack, int argc) {
         return false;
     }
     int chr_no = info->chr_no;
+
+    const std::array told = {static_cast<float>(chr_no), static_cast<float>(object_no), scale};
+
     sceVu0CopyVector(direction, action_info.chara->front_vec);
     sceVu0CopyVector(position, action_info.chara->object[object_no].pos);
 
@@ -2028,6 +2034,13 @@ int _SET_SHOT(dc2::script::RunArguments stack, int argc) {
                 }
 
                 action_info.chara->shot_wait = wait;
+            }
+
+            if (dc2::mods::Fire(dc2::mods::Hook::HeroShoot, told)) {
+                return true;
+            }
+
+            if (attack_type == WEAPON_ATTACK_GUN || attack_type == WEAPON_ATTACK_GUN_2) {
                 ShotNormalGun(position, direction);
             }
 
@@ -2069,7 +2082,7 @@ int _SET_SHOT(dc2::script::RunArguments stack, int argc) {
         action_info.chara->shot_wait = wait;
         info->GetNowWhp(1, magic_whp);
 
-        if (magic_whp[0] > 0) {
+        if (magic_whp[0] > 0 && !dc2::mods::Fire(dc2::mods::Hook::HeroShoot, told)) {
             ShotMonicaMagic(position, direction, scale);
         }
     }
@@ -2110,6 +2123,12 @@ int _SET_SPECIAL_SHOT(dc2::script::RunArguments stack, int argc) {
     }
 
     action_info.chara->shot_wait = 5;
+
+    if (dc2::mods::Fire(dc2::mods::Hook::HeroShoot, std::array{static_cast<float>(info->chr_no), -1.0f, 1.0f})) {
+        info->ClearMagicSwordPow();
+        return true;
+    }
+
     mgCFrame *object = action_info.chara->SearchObject(object_name);
 
     if (object == nullptr) {
@@ -2120,7 +2139,7 @@ int _SET_SPECIAL_SHOT(dc2::script::RunArguments stack, int argc) {
     object->GetWorldPosition0(position);
     sceVu0CopyVector(direction, action_info.chara->front_vec);
     char *effects[4] = {"\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x89\xCE", "\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x95X", "\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x97\x8B", "\x83\x82\x83j\x83J\x96\x82\x96@\x81|\x95\x97"};
-    action_info.chara->effect_man->CreateEffSpt(effects[info->GetMagicSwordElem()], 0, 0);
+    action_info.chara->effect_man->CreateEffSpt(effects[info->GetMagicSwordElem()], dc2::dungeon::acting_slot, 0);
     action_info.chara->effect_man->SetScriptVect1(position, 0, -1);
     action_info.chara->effect_man->SetScriptVect2(direction, 0, -1);
     action_info.chara->effect_man->SetValue(0, 0.0f, -1, -1);
@@ -2164,6 +2183,11 @@ int _SHOT(dc2::script::RunArguments stack, int argc) {
     }
 
     action_info.chara->shot_wait = 2;
+
+    if (dc2::mods::Fire(dc2::mods::Hook::HeroShoot, std::array{static_cast<float>(info->chr_no), static_cast<float>(left), 1.0f})) {
+        return true;
+    }
+
     int        attack_type = info->equip[0].GetAttackType();
     static int sw = 1;
     static int canon_slot = 0;
@@ -2820,7 +2844,7 @@ static int _ESM_CREATE(dc2::script::RunArguments stack, int argc) {
 
     switch (argc) {
         case 1:
-            action_info.chara->effect_man->CreateEffSpt(name, 0, 0);
+            action_info.chara->effect_man->CreateEffSpt(name, dc2::dungeon::acting_slot, 0);
             break;
         case 2: {
             int id = action_info.chara->effect_man->CreateEffSpt(name, 0, 1);

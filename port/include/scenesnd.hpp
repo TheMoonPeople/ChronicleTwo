@@ -4,6 +4,7 @@
 
 #include <libvu0.h>
 
+#include <array>
 #include <cstddef>
 #include <limits>
 #include <optional>
@@ -275,6 +276,11 @@ struct SE_SRC_PLAY_INFO {
 STATIC_ASSERT(sizeof(SE_SRC_PLAY_INFO) == 0x88);
 
 /**
+ * Maximum map slots per scene, including slots enabled by native modules.
+ */
+inline constexpr int kSceneMapMax = 8;
+
+/**
  *
  * Everything a game mode draws and updates, with the music and sound it plays.
  *
@@ -365,7 +371,7 @@ public:
     CMdsListSet     mds_list_set;  /**< Model packs and image files loaded by the scene. */
     CFireRaster     fire_raster;   /**< Heat haze effect drawn over the screen. */
     s32             map_num{};     /**< Number of entries in map. */
-    CSceneMap       map[4];        /**< Map slots. */
+    std::array<CSceneMap, kSceneMapMax> map;           /**< Map slots. */
     s32             sky_num{};     /**< Number of entries in sky. */
     CSceneSky       sky[4];        /**< Sky slots. */
     s32             gameobj_num{}; /**< Number of entries in gameobj. */

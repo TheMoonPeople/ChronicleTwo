@@ -3,6 +3,7 @@
 #include <libvu0.h>
 #include <sifdev.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -28,6 +29,7 @@
 #include "mg_memory.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "nd_meswin.hpp"
 #include "padcontrol.hpp"
 #include "runscript.hpp"
@@ -134,6 +136,11 @@ void InitEvent(CScene *scene) {
 }
 
 int RunEvent(int event_no, CScene *scene) {
+    std::array chosen = {static_cast<float>(event_no)};
+    if (dc2::mods::Fire(dc2::mods::Hook::EventStart, chosen, chosen)) {
+        return 0;
+    }
+    event_no = static_cast<int>(chosen[0]);
     EventScene = scene;
     const auto generation = ++event_script_generation;
     dc2::debug::ObserveHalloweenPreambleEvent(event_no, scene, nullptr, 0);

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <string_view>
 
 /**
@@ -17,6 +18,8 @@ enum class CrashKey : std::uint8_t {
     Scene,
     LastAsset,
     Fiber,
+    Mod,
+    Hook,
     Count,
 };
 
@@ -59,6 +62,11 @@ void CrashContextSetInt(CrashKey key, long long value);
  * Reports a controlled failure and ends the process with its exit status.
  */
 [[noreturn]] void CrashReportAndExit(CrashKind kind, std::string_view message, int exit_status);
+/**
+ * Returns the id of the datapack whose code ran when the game last crashed, or an empty text when no player will see
+ * the notice of that crash.
+ */
+std::string CrashLastPack();
 /**
  * Shows the previous crash notice when the window is available.
  */

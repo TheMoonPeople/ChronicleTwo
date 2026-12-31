@@ -137,6 +137,10 @@ std::string_view CrashKeyName(CrashKey key) {
             return "last asset";
         case CrashKey::Fiber:
             return "fiber";
+        case CrashKey::Mod:
+            return "mod";
+        case CrashKey::Hook:
+            return "hook";
         case CrashKey::Count:
             break;
     }

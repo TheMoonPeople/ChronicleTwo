@@ -1328,6 +1328,7 @@ ClsMes PauseMes;
 #include <libgraph.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -1358,6 +1359,7 @@ ClsMes PauseMes;
 #include "mg_drawprim.hpp"
 #include "mg_memory.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "monster.hpp"
 #include "nowload.hpp"
 #include "npccfg.hpp"
@@ -1529,10 +1531,45 @@ int PortPlayTimeVSyncCallback(int /*unused*/) {
     return 0;
 }
 
+namespace {
+
+/**
+ * Lets modules change which part of the game comes next, and where in it.
+ */
+void AskModulesWhereNext() {
+    std::array next = {static_cast<float>(PortNextLoopNo), static_cast<float>(NextInitArg.map_no), static_cast<float>(NextInitArg.floor_no),
+                       static_cast<float>(NextInitArg.event_no)};
+    dc2::mods::Fire(dc2::mods::Hook::GameNext, next, next);
+    if (next[0] >= 0 && next[0] < static_cast<float>(LOOP_MODE_NUM)) {
+        PortNextLoopNo = static_cast<int>(next[0]);
+    }
+    NextInitArg.map_no = static_cast<int>(next[1]);
+    NextInitArg.floor_no = static_cast<int>(next[2]);
+    NextInitArg.event_no = static_cast<int>(next[3]);
+}
+
+/**
+ * Lets modules change the buttons and sticks before the game looks at them.
+ */
+void AskModulesForInput() {
+    PAD_STATUS &pad = GamePad__2.pad[0];
+    std::array  input = {static_cast<float>(pad.button), static_cast<float>(pad.left_x), static_cast<float>(pad.left_y), static_cast<float>(pad.right_x),
+                         static_cast<float>(pad.right_y)};
+    dc2::mods::Fire(dc2::mods::Hook::Input, input, input);
+    pad.button = static_cast<int>(input[0]);
+    pad.left_x = std::clamp(static_cast<int>(input[1]), 0, 255);
+    pad.left_y = std::clamp(static_cast<int>(input[2]), 0, 255);
+    pad.right_x = std::clamp(static_cast<int>(input[3]), 0, 255);
+    pad.right_y = std::clamp(static_cast<int>(input[4]), 0, 255);
+}
+
+} // namespace
+
 void InitSaveData() {
     GetSaveData()->Initialize();
     SaveSlotSetPendingSpawn(std::nullopt);
     PlayTimeReset();
+    dc2::mods::NewSave();
 }
 
 void PortDrawFrameBorder() {
@@ -1838,6 +1875,7 @@ void MainLoop() {
             sndStep(mgGetNowFrameRate());
             MainScene.StepSnd();
             GamePad__2.UpDate();
+            AskModulesForInput();
             PortQuickLoadoutPad();
             PadCtrl.Update(&GamePad__2);
             PortStepQuickChangeEffect();
@@ -1923,6 +1961,7 @@ void MainLoop() {
             PortCaptureMode = CAPTURE_OFF;
         }
 
+        AskModulesWhereNext();
         PortPrevLoopNo = PortLoopNo;
         PrevInitArg = InitArg;
         PortLoopNo = PortNextLoopNo;

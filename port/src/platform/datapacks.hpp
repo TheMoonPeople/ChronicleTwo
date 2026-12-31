@@ -52,6 +52,59 @@ const std::shared_ptr<const vfs::Mount> &Base();
 std::optional<vfs::Ref> Resolve(const std::filesystem::path &relative);
 
 /**
+ * What a pack needs of another one.
+ */
+struct PackNeed {
+    std::string id;    /**< Name of the other pack in the load order. */
+    std::string least; /**< Lowest version of it that will do, or empty. */
+};
+
+/**
+ * Describes one enabled pack, from its optional datapack.json.
+ */
+struct PackInfo {
+    std::string           id;                   /**< Name the load order uses, without .zip. */
+    std::string           name;                 /**< Name for people; the id when the pack gives none. */
+    std::string           version;              /**< Version text, such as "1.2.0", or empty. */
+    std::string           author;               /**< Author text, or empty. */
+    std::vector<PackNeed> needs;                /**< Packs without which this one is left out. */
+    std::string           start;                /**< Script module that runs when the game starts, or empty. */
+    std::string           module;               /**< File name of the pack's program code, or empty. */
+    bool                  changes_game = false; /**< Whether the pack holds scripts, program code or gameplay documents. */
+    std::filesystem::path location;             /**< Pack folder or ZIP archive. */
+};
+
+/**
+ * Returns the enabled packs in increasing priority order, each behind the packs it needs.
+ */
+std::vector<PackInfo> Enabled();
+
+/**
+ * Finds a file of one enabled pack, whatever others replace; empty when it has none of that name.
+ */
+vfs::Ref PackFile(std::string_view id, std::string_view relative);
+
+/**
+ * Returns the id of the pack that a file comes from, or an empty text when it is one of the game's.
+ */
+std::string PackOf(const vfs::Ref &file);
+
+/**
+ * Turns off an enabled pack and those that need it, and returns their ids. DataReadRefresh has to follow.
+ */
+std::vector<std::string> Drop(std::string_view id);
+
+/**
+ * Names a pack that Load leaves out while the program runs; an empty id names none.
+ */
+void SetSkipped(std::string_view id);
+
+/**
+ * Lists the pack files whose names start with a folded prefix, only the highest-priority one of each name.
+ */
+std::vector<vfs::Ref> PackFiles(std::string_view prefix);
+
+/**
  * Returns the converted-data location given to Load.
  */
 const std::filesystem::path &Root();

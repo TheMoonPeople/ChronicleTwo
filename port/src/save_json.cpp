@@ -1048,6 +1048,21 @@ Json ParseDocument(std::string_view text, bool verify) {
     return document;
 }
 
+/**
+ * Reads the texts of an optional object and leaves other values out.
+ */
+dc2::mods::Texts ReadTexts(const Json *object) {
+    dc2::mods::Texts texts;
+    if (object != nullptr && object->is_object()) {
+        for (const auto &[name, value] : object->items()) {
+            if (value.is_string()) {
+                texts.emplace(name, value.get<std::string>());
+            }
+        }
+    }
+    return texts;
+}
+
 } // namespace
 
 std::string SaveJsonWrite(const SaveDocument &document) {
@@ -1078,6 +1093,12 @@ std::string SaveJsonWrite(const SaveDocument &document) {
         {"towns",          towns                         },
         {"pc",             pc                            }
     };
+    if (!document.mods.notes.empty()) {
+        root["mods"] = document.mods.notes;
+    }
+    if (!document.mods.packs.empty()) {
+        root["packs"] = document.mods.packs;
+    }
     root["checksum"] = ChecksumText(Json(root).dump());
     return root.dump(2) + "\n";
 }
@@ -1117,6 +1138,8 @@ SaveJsonError SaveJsonRead(std::string_view text, SaveDocument &document) {
                 document.spawn = ReadSpawn(*spawn, image.unique_counter);
             }
         }
+
+        document.mods = {.notes = ReadTexts(object.Find("mods")), .packs = ReadTexts(object.Find("packs"))};
         return SaveJsonError::None;
     } catch (const Failure &failure) {
         return failure.error;

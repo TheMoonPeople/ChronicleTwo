@@ -970,12 +970,14 @@ void DrawStatusBord();
 
 #include "common.h"
 
+#include <array>
 #include <cmath>
 
 #include "dng_hud.hpp"
 #include "dng_main.hpp"
 #include "dng_status.hpp"
 #include "gfx/gfx.hpp"
+#include "mods/host.hpp"
 #include "quick_loadout.hpp"
 #include "render/renderer.hpp"
 #include "scenesnd.hpp"
@@ -999,6 +1001,11 @@ void DrawStatusBord() {
     // Retail keeps TEX0 in the GS across Initialize; the second weapon's synth gauge relies on it.
     mgPortGs().inherit_prim_texture = true;
 
+    const auto tell = [rate](dc2::mods::Hook hook, dc2::mods::Display part) {
+        dc2::mods::Fire(hook, std::array{static_cast<float>(part), rate});
+    };
+    tell(dc2::mods::Hook::DisplayDraw, dc2::mods::Display::Status);
+
     switch (chara) {
         case USER_CHARA_MAX:
         case USER_CHARA_MONICA: {
@@ -1016,6 +1023,9 @@ void DrawStatusBord() {
             break;
     }
 
+    tell(dc2::mods::Hook::DisplayDrawn, dc2::mods::Display::Status);
     mgPortGs().inherit_prim_texture = false;
+    tell(dc2::mods::Hook::DisplayDraw, dc2::mods::Display::Loadout);
     PortQuickLoadoutDraw(rate);
+    tell(dc2::mods::Hook::DisplayDrawn, dc2::mods::Display::Loadout);
 }

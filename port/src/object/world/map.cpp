@@ -27,6 +27,7 @@
 #include "mg_sprite.hpp"
 #include "mg_texture.hpp"
 #include "mglib.hpp"
+#include "mods/host.hpp"
 #include "object.hpp"
 #include "text/bounded.hpp"
 #include "water.hpp"
@@ -1455,12 +1456,30 @@ int CMap::GetPoly(int kind, CCPoly *polys, mgVu0FBOX &box, int max) {
     return total;
 }
 
+namespace {
+
+/**
+ * Gathers map polygons and bounds the count returned by the optional native filter.
+ */
+int FilteredPolygons(CMap &map, int kind, CCPoly *polys, mgVu0FBOX &box, int max) {
+    if (max <= 0) {
+        return 0;
+    }
+    const int count = map.GetPoly(kind, polys, box, max);
+    if (dc2::mods::collision_filter == nullptr) {
+        return count;
+    }
+    return std::clamp(dc2::mods::collision_filter(map, kind, polys, count, box, max), 0, max);
+}
+
+} // namespace
+
 int CMap::GetColPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
-    return GetPoly(1, polys, box, max);
+    return FilteredPolygons(*this, 1, polys, box, max);
 }
 
 int CMap::GetCameraPoly(CCPoly *polys, mgVu0FBOX &box, int max) {
-    return GetPoly(3, polys, box, max);
+    return FilteredPolygons(*this, 3, polys, box, max);
 }
 
 int CMap::GetTrBoxColPoly(CCPoly *polys, float *param, int max) {
