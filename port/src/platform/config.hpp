@@ -41,6 +41,39 @@ inline constexpr bool kConfigInterpolationDefault = false;
 inline constexpr bool kConfigInterpolationDefault = true;
 #endif
 
+// game.minimap_position: where the dungeon mini map is drawn. Original leaves it to the game's own map option.
+enum class ConfigMinimapPosition {
+    Original,
+    BottomLeft,
+    BottomRight,
+};
+
+// game.minimap_size: the side of the corner mini map.
+enum class ConfigMinimapSize {
+    Small,
+    Medium,
+    Large,
+};
+
+// game.minimap_mode: what the corner mini map shows.
+enum class ConfigMinimapMode {
+    Follow,    // The floor around the player, north up.
+    FullFloor, // The whole floor, still.
+};
+
+// game.minimap_icons: the symbols on the corner mini map.
+enum class ConfigMinimapIcons {
+    Original, // Retail's dots and arrow.
+    New,      // An icon for each kind.
+};
+
+// game.minimap_frame: the corner mini map's border.
+enum class ConfigMinimapFrame {
+    None,
+    Thin,
+    Gold,
+};
+
 /** Most extra shots game.spheda_handicap adds to a Spheda hole's par. */
 inline constexpr int kSphedaHandicapMax = 5;
 
@@ -59,6 +92,15 @@ struct Config : HostSettings {
     int spheda_handicap = 0;
     // game.floor_info_monsters: Triangle on a dungeon floor's information lists its monsters and their drops.
     bool floor_info_monsters = false;
+    // game.minimap_*: the dungeon mini map in a panel in a bottom corner; the other settings apply only there.
+    ConfigMinimapPosition minimap_position = ConfigMinimapPosition::Original;
+    ConfigMinimapMode     minimap_mode = ConfigMinimapMode::FullFloor;
+    ConfigMinimapSize     minimap_size = ConfigMinimapSize::Medium;
+    int                   minimap_zoom = 100; /**< Scale of the map in percent, 25 to 400; under 100 a whole floor's panel shrinks with it, over 100 it stays. */
+    ConfigMinimapIcons    minimap_icons = ConfigMinimapIcons::New;
+    ConfigMinimapFrame    minimap_frame = ConfigMinimapFrame::Gold;
+    int                   minimap_background = 50; /**< Opacity of the panel's background, 0 to 100 percent. */
+    std::string           minimap_key = "M";       /**< Key that steps through the modes and hides the map; empty for none. */
     // game.more_monsters: a dungeon floor holds up to 60 monsters instead of 24, and all of them in range show and act.
     bool         more_monsters = false;
     bool         transformation_stats = false; /**< Raises badge base attack to at least 33, grows it faster and applies Monica's defence when higher. */

@@ -20,6 +20,7 @@
 #include "platform/config_io.hpp"
 #include "platform/display.hpp"
 #include "platform/files.hpp"
+#include "platform/input.hpp"
 #include "platform/paths.hpp"
 
 namespace {
@@ -66,6 +67,11 @@ constexpr auto kUnit = [](auto value) { return value >= 0 && value <= 1; };
 constexpr const char *kPresentModeNames[] = {"fifo", "mailbox", "immediate"};
 constexpr const char *kRenderThreadNames[] = {"off", "lockstep", "async"};
 constexpr const char *kAspectNames[] = {"auto", "4:3"};
+constexpr const char *kMinimapPositionNames[] = {"original", "bottom_left", "bottom_right"};
+constexpr const char *kMinimapModeNames[] = {"follow", "full_floor"};
+constexpr const char *kMinimapIconsNames[] = {"original", "new"};
+constexpr const char *kMinimapFrameNames[] = {"none", "thin", "gold"};
+constexpr const char *kMinimapSizeNames[] = {"small", "medium", "large"};
 constexpr const char *kFpsDetailNames[] = {"fps", "ticks", "all"};
 constexpr const char *kHapticsNames[] = {"off", "vibration", "full"};
 constexpr const char *kGyroNames[] = {"off", "always", "first_person", "held"};
@@ -250,6 +256,48 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     }
     if (name == "game.floor_info_monsters") {
         return ReadBool(value, config.floor_info_monsters);
+    }
+    if (name == "game.minimap_position") {
+        return ReadEnum(value, kMinimapPositionNames, config.minimap_position);
+    }
+    if (name == "game.minimap_size") {
+        return ReadEnum(value, kMinimapSizeNames, config.minimap_size);
+    }
+    if (name == "game.minimap_mode") {
+        return ReadEnum(value, kMinimapModeNames, config.minimap_mode);
+    }
+    if (name == "game.minimap_icons") {
+        return ReadEnum(value, kMinimapIconsNames, config.minimap_icons);
+    }
+    if (name == "game.minimap_frame") {
+        return ReadEnum(value, kMinimapFrameNames, config.minimap_frame);
+    }
+    if (name == "game.minimap_zoom") {
+        int percent = 0;
+        if (!ReadInt(value, percent) || percent < 25 || percent > 400) {
+            return false;
+        }
+        config.minimap_zoom = percent;
+        return true;
+    }
+    if (name == "game.minimap_key") {
+        if (!value.is_string()) {
+            return false;
+        }
+        std::string key = value.get<std::string>();
+        if (!key.empty() && InputScancodeFromName(key) <= 0) {
+            return false;
+        }
+        config.minimap_key = std::move(key);
+        return true;
+    }
+    if (name == "game.minimap_background") {
+        int percent = 0;
+        if (!ReadInt(value, percent) || percent > 100) {
+            return false;
+        }
+        config.minimap_background = percent;
+        return true;
     }
     if (name == "game.more_monsters") {
         return ReadBool(value, config.more_monsters);
@@ -576,6 +624,14 @@ std::string ConfigSerialize(const Config &config) {
     root["game"]["auto_use_event_item"] = config.auto_use_event_item;
     root["game"]["spheda_handicap"] = config.spheda_handicap;
     root["game"]["floor_info_monsters"] = config.floor_info_monsters;
+    root["game"]["minimap_position"] = kMinimapPositionNames[static_cast<std::size_t>(config.minimap_position)];
+    root["game"]["minimap_size"] = kMinimapSizeNames[static_cast<std::size_t>(config.minimap_size)];
+    root["game"]["minimap_mode"] = kMinimapModeNames[static_cast<std::size_t>(config.minimap_mode)];
+    root["game"]["minimap_zoom"] = config.minimap_zoom;
+    root["game"]["minimap_icons"] = kMinimapIconsNames[static_cast<std::size_t>(config.minimap_icons)];
+    root["game"]["minimap_frame"] = kMinimapFrameNames[static_cast<std::size_t>(config.minimap_frame)];
+    root["game"]["minimap_key"] = config.minimap_key;
+    root["game"]["minimap_background"] = config.minimap_background;
     root["game"]["more_monsters"] = config.more_monsters;
     root["game"]["transformation_stats"] = config.transformation_stats;
     root["game"]["transformation_exp"] = config.transformation_exp;
