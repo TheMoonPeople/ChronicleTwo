@@ -179,6 +179,19 @@ TEST(FontPort, LookupTerminatesForEmptySingleEntryAndInvalidTables) {
     EXPECT_EQ(GetFontNo(nullptr), -1);
 }
 
+TEST(FontPort, SelectIsNarrowerInTheControllerStyles) {
+    const Config saved = ConfigGet();
+    Config       config = saved;
+    config.glyph_device = ConfigGlyphDevice::Xbox;
+    config.glyphs_new = false;
+    ConfigChange(config);
+    const int retail = GetGaijiW(GAIJI_CODE_TOP);
+    config.glyphs_new = true;
+    ConfigChange(config);
+    EXPECT_LT(GetGaijiW(GAIJI_CODE_TOP), retail);
+    ConfigChange(saved);
+}
+
 TEST(FontPort, PageGeometryIsTheFittedOne) {
     std::ifstream file(CT_MESSAGE_FONT_PARAMETERS);
     ASSERT_TRUE(file);

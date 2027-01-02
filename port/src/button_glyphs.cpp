@@ -48,7 +48,7 @@ const std::map<std::string, Cells, std::less<>> &BuiltinTargets() {
              {"r2", {.x = 101, .y = 134, .w = 22, .h = 17}},
              {"start", {.x = 14, .y = 157, .w = 24, .h = 15}},
              {"start_label@pill", {.x = 44, .y = 156, .w = 45, .h = 19}},
-             {"select", {.x = 14, .y = 179, .w = 24, .h = 16}},
+             {"select", {.x = 13, .y = 177, .w = 26, .h = 20}},
              {"select_label@pill", {.x = 44, .y = 177, .w = 52, .h = 19}},
              {"lstick", {.x = 137, .y = 202, .w = 26, .h = 27}},
              {"rstick", {.x = 165, .y = 201, .w = 26, .h = 28}},
