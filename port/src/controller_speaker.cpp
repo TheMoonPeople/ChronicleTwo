@@ -118,6 +118,10 @@ bool EnsureOpen() {
     }
     return false;
 #endif
+    // The game's static objects stop their sounds before there is a window.
+    if (SDL_WasInit(SDL_INIT_VIDEO) == 0) {
+        return false;
+    }
     const Uint64 now = SDL_GetTicks();
     if (g_tried && now - g_last_try < kRetryMs) {
         return false;
