@@ -759,7 +759,7 @@ With `run.sh` or `run.bat`, settings and logs live at `port/run/config.json` and
 - Empty, or only whitespace: the defaults are used, silently. The next settings change uses the same backup and replacement behavior as malformed JSON.
 - Invalid value, unknown key, or a section that is not an object: that key keeps its default, and `config.json: ignoring <name> = <value>` goes to stderr.
 
-Writes are atomic: the file is written as `config.json.tmp` and renamed over `config.json`. It is written with 4-space indentation.
+Writes are atomic: the file is flushed under a temporary name and renamed over `config.json`. It is written with 4-space indentation.
 
 | Key | Type | Default | Values | Meaning |
 |---|---|---|---|---|
