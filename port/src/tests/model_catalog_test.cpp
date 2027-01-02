@@ -912,6 +912,37 @@ TEST_F(NativeModel, MenuCostumeArenaUsesActualNativeCountsInsteadOfRetailPartiti
     EXPECT_EQ(slot.stack, native_storage);
 }
 
+TEST_F(NativeModel, MenuCostumeArenaRegrowsAfterASmallerCharacter) {
+    const Json resource{
+        {"type",  "resource"},
+        {"kind",  "model"   },
+        {"index", 0         }
+    };
+    game = {
+        {"schema_version",  1                                                                                                   },
+        {"kind",            "character"                                                                                         },
+        {"default_profile", "info"                                                                                              },
+        {"models",          Json::array({game})                                                                                 },
+        {"resources",       {{"texture_sets", Json::array()}}                                                                   },
+        {"profiles",        {{"info", {{"commands", Json::array({{{"command", "MODEL"}, {"args", Json::array({resource})}}})}}}}}
+    };
+    mgCMemory   slot;
+    std::string error;
+    const auto  prepare = [&](int vertex_count) {
+        game["models"][0]["meshes"][0]["vertex_count"] = vertex_count;
+        Write(directory / "data/models/model.gltf", gltf);
+        slot.stReset();
+        ASSERT_TRUE(menu_character::PrepareArena(slot, "models/model.gltf", "info", error)) << error;
+    };
+    prepare(20000);
+    const int capacity = slot.stack_size;
+    slot.stSetBuffer(nullptr, 0);
+    prepare(10000);
+    ASSERT_LT(slot.stack_size, capacity);
+    prepare(20000);
+    EXPECT_EQ(slot.stack_size, capacity);
+}
+
 namespace {
 /** Typed profile argument helpers for named-action fixtures. */
 Json IntegerArgument(int value) {
