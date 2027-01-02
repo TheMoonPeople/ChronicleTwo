@@ -15,6 +15,7 @@
 #include "mg_frame.hpp"
 #include "mg_math.hpp"
 #include "pal_timing.hpp"
+#include "render/renderer.hpp"
 #include "sceneseq.hpp"
 #include "scenesnd.hpp"
 #include "sound.hpp"
@@ -604,6 +605,7 @@ static int scsSetPos(_SEN_CMR_SEQ *node, CSceneCmrSeq *owner) {
     float direction[4];
     float eye_flat[4];
     float ref_flat[4];
+    mgPortCutCameraInterpolation();
     sceVu0CopyVector(owner->pos, node->vec0);
     sceVu0SubVector(delta, owner->ref, owner->pos);
     direction[0] = delta[0];
@@ -708,6 +710,7 @@ static int scsSetDist(_SEN_CMR_SEQ *node, CSceneCmrSeq *owner) {
  *
  */
 static int scsSetAHD(_SEN_CMR_SEQ *node, CSceneCmrSeq *owner) {
+    mgPortCutCameraInterpolation();
     if (owner->sync != 0) {
         owner->sync_angle = node->vec0[0];
         owner->sync_height = node->vec0[1];
@@ -1126,6 +1129,7 @@ static int scsMoveAHD2(_SEN_CMR_SEQ *node, CSceneCmrSeq *owner) {
  *
  */
 static int scsSetSyncObj(_SEN_CMR_SEQ *seq, CSceneCmrSeq *owner) {
+    mgPortCutCameraInterpolation();
     owner->sync_obj = seq->frame;
     owner->sync_mode = seq->mode;
     sceVu0CopyVector(owner->sync_ofs, seq->vec1);
