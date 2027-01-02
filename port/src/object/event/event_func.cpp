@@ -74,6 +74,7 @@
 #include "pal_timing.hpp"
 #include "pot.hpp"
 #include "quest.hpp"
+#include "render/renderer.hpp"
 #include "runscript_opcodes.hpp"
 #include "savedata.hpp"
 #include "scenevillager.hpp"
@@ -10794,6 +10795,7 @@ static int _SET_CAMERA_POS(dc2::script::RunArguments stack, int argc) {
     }
 
     camera->SetPos(pos);
+    mgPortCutCameraInterpolation();
     return true;
 }
 

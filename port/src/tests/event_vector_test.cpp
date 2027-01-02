@@ -4,6 +4,7 @@
 #include <cstring>
 #include <memory>
 
+#include "cameracontrol.hpp"
 #include "dng_main.hpp"
 #include "effscript.hpp"
 #include "event.hpp"
@@ -11,6 +12,7 @@
 #include "menumain.hpp"
 #include "native_script_program.hpp"
 #include "nd_meswin.hpp"
+#include "render/renderer.hpp"
 #include "runscript.hpp"
 #include "sceneseq.hpp"
 #include "scenesnd.hpp"
@@ -82,6 +84,43 @@ TEST(EventVector, TreasurePositionIsDecodedBeforeMissingManagerReturns) {
     SetEventFunc(&script);
     RS_STACKDATA args[] = {Number(3), Number(4), Number(12), Number(0), Integer(0)};
     EXPECT_EQ(InvokeNativeExternal(script.ext_func_table[EVENT_EXT_POST_TREASURE_BOX], std::span(args).first(5)), 0);
+    EventScene = previous;
+}
+
+TEST(EventVector, SettingTheCameraPositionStartsANewShot) {
+    auto  scene = std::make_unique<CScene>();
+    auto *previous = EventScene;
+    EventScene = scene.get();
+    CCameraControl camera;
+    scene->AssignCamera(0, &camera, const_cast<char *>("MainCam"));
+    scene->active_camera = 0;
+    CRunScript script;
+    SetEventFunc(&script);
+    RS_STACKDATA args[] = {Number(300), Number(40), Number(120)};
+    const auto   generation = mgPortCameraGeneration();
+    EXPECT_EQ(InvokeNativeExternal(script.ext_func_table[EVENT_EXT_SET_CAMERA_POS], std::span(args).first(3)), 1);
+    EXPECT_NE(mgPortCameraGeneration(), generation);
+    EventScene = previous;
+}
+
+TEST(EventVector, PlacingTheCameraInASequenceStartsANewShot) {
+    auto  scene = std::make_unique<CScene>();
+    auto *previous = EventScene;
+    EventScene = scene.get();
+    CCameraControl camera;
+    scene->AssignCamera(0, &camera, const_cast<char *>("MainCam"));
+    scene->active_camera = 0;
+    for (const int command : {SCENE_CMR_CMD_SET_POS, SCENE_CMR_CMD_SET_AHD, SCENE_CMR_CMD_SET_SYNC_OBJ}) {
+        _SEN_CMR_SEQ node{};
+        CSceneCmrSeq sequence;
+        sequence.Initialize(&node, 1);
+        node.cmd = command;
+        node.frame = 1; // No object to follow.
+        sequence.pr_seq = sequence.pr_last = &node;
+        const auto generation = mgPortCameraGeneration();
+        sequence.Play();
+        EXPECT_NE(mgPortCameraGeneration(), generation) << command;
+    }
     EventScene = previous;
 }
 
