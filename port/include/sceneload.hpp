@@ -43,11 +43,12 @@ enum {
 enum SCN_LOADMAP_STEP {
     SCN_LOADMAP_STEP_CREATE = 0,     /**< Makes the map object and assigns it to the scene. */
     SCN_LOADMAP_STEP_MAP_INFO = 1,   /**< Reads the map description (.map) of the map and of the added map. */
-    SCN_LOADMAP_STEP_DATA = 2,       /**< Loads the models (.mpk) and textures (.ipk) of both maps. */
+    SCN_LOADMAP_STEP_DATA = 2,       /**< Loads the textures (.ipk) of both maps and the models (.mpk) of the added map. */
     SCN_LOADMAP_STEP_EFFECT = 3,     /**< Loads the effects (.efp) and the sky (.sky). */
     SCN_LOADMAP_STEP_CREATE_MAP = 4, /**< Makes the table of placed parts and builds the map's parts. */
     SCN_LOADMAP_STEP_FUNC_POINT = 5, /**< Assigns the map's function points. */
     SCN_LOADMAP_STEP_CFG = 6,        /**< Runs the configuration script (.cfg) and finishes the map; the last step. */
+    SCN_LOADMAP_STEP_MODELS = 7,     /**< Loads the map's models (.mpk), a few a step beside the play; the numbers after it are its later parts. */
 };
 
 /**

@@ -228,13 +228,20 @@ public:
 
     /**
      *
-     * Builds an entry for every model and character file of a pack file, as its script lists them.
+     * Builds an entry for every model and character file of a pack file, as its script lists them; with next_model, loads only the first few models.
      *
      * @mangled LoadPCPFile__8CMdsListFPcPUiP9mgCMemoryi
      * @address 0x16AAC0
      * @size 0x1C8
      */
-    void LoadPCPFile(char *name, unsigned int *pack, mgCMemory *memory, int type);
+    void LoadPCPFile(char *name, unsigned int *pack, mgCMemory *memory, int type, int *next_model = nullptr);
+
+    /**
+     *
+     * Loads the pack's models, or with next_model a few from that one on, and sets it to the next one, 0 after the last.
+     *
+     */
+    void LoadModels(unsigned int *pack, mgCMemory *memory, int type, int *next_model);
 };
 
 STATIC_ASSERT(sizeof(CMdsList) == 0x10);
@@ -321,7 +328,7 @@ public:
      * @address 0x16A0F0
      * @size 0x108
      */
-    int LoadPCPFile(char *name, unsigned int *pack, mgCMemory *memory, int type);
+    int LoadPCPFile(char *name, unsigned int *pack, mgCMemory *memory, int type, int *next_model = nullptr);
 
     /**
      *

@@ -713,7 +713,7 @@ CMdsInfo *CMdsListSet::SearchMDS(char *name) {
     return nullptr;
 }
 
-int CMdsListSet::LoadPCPFile(char *name, u_int *pack, mgCMemory *memory, int type) {
+int CMdsListSet::LoadPCPFile(char *name, u_int *pack, mgCMemory *memory, int type, int *next_model) {
     CMdsList *slot = {};
     int       i = {};
     int       is_free = {};
@@ -722,7 +722,10 @@ int CMdsListSet::LoadPCPFile(char *name, u_int *pack, mgCMemory *memory, int typ
         return false;
     }
 
-    if (SearchMdsList(name) != nullptr) {
+    if (CMdsList *loaded = SearchMdsList(name); loaded != nullptr) {
+        if (next_model != nullptr && *next_model > 0) {
+            loaded->LoadModels(pack, memory, type, next_model);
+        }
         return false;
     }
 
@@ -741,7 +744,7 @@ int CMdsListSet::LoadPCPFile(char *name, u_int *pack, mgCMemory *memory, int typ
         return false;
     }
 
-    slot->LoadPCPFile(name, pack, memory, type);
+    slot->LoadPCPFile(name, pack, memory, type, next_model);
     return true;
 }
 
@@ -1017,6 +1020,7 @@ CMdsInfo::CMdsInfo() {
 #include <limits>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "asset_directory.hpp"
@@ -1030,6 +1034,11 @@ CMdsInfo::CMdsInfo() {
 #include "platform/model_assets.hpp"
 
 namespace {
+/**
+ * Models that one step of a map loaded beside the play takes.
+ */
+constexpr std::size_t kModelsPerStep = 4;
+
 /**
  * Copies a retained gameplay name into the model's native allocation arena.
  */
@@ -1099,7 +1108,7 @@ int ModelType(int type) {
 }
 } // namespace
 
-void CMdsList::LoadPCPFile(char *label, u_int *source, mgCMemory *memory, int scissor) {
+void CMdsList::LoadPCPFile(char *label, u_int *source, mgCMemory *memory, int scissor, int *next_model) {
     if (!memory) {
         return;
     }
@@ -1115,9 +1124,8 @@ void CMdsList::LoadPCPFile(char *label, u_int *source, mgCMemory *memory, int sc
     if (!models) {
         return;
     }
-    std::string error;
-    const auto  files = datapacks::DirectoryMembers(*parent);
-    const auto  capacity = std::count_if(files.begin(), files.end(), [](const auto &file) { return std::filesystem::path(file).extension() == ".gltf"; });
+    const auto files = datapacks::DirectoryMembers(*parent);
+    const auto capacity = std::count_if(files.begin(), files.end(), [](const auto &file) { return std::filesystem::path(file).extension() == ".gltf"; });
     if (capacity > MDS_PCP_ENTRY_MAX) {
         CT_LOG_ERROR(Data, "model list: too many native models");
         return;
@@ -1145,8 +1153,28 @@ void CMdsList::LoadPCPFile(char *label, u_int *source, mgCMemory *memory, int sc
         num = 0;
         return;
     }
-    int next = 0;
-    for (const auto &model : *models) {
+    LoadModels(source, memory, scissor, next_model);
+}
+
+void CMdsList::LoadModels(u_int *source, mgCMemory *memory, int scissor, int *next_model) {
+    const std::size_t first = next_model != nullptr ? std::exchange(*next_model, 0) : 0;
+    const auto        lifetime = dc2::memory::ArenaLifetime::Capture(*memory);
+    const auto        parent = AssetDirectoryPath(source);
+    const auto        models = parent ? native_config::Read<std::vector<ModelEntry>>(*parent + "/info.cfg.json", "model_list", ParseModelList) : std::nullopt;
+    if (!models) {
+        return;
+    }
+    std::string error;
+    int         next = 0;
+    while (next < num && list[next].resource_lifetime.IsLive()) {
+        next++;
+    }
+    for (std::size_t index = first; index < models->size(); ++index) {
+        if (next_model != nullptr && index == first + kModelsPerStep) {
+            *next_model = static_cast<int>(index);
+            return;
+        }
+        const auto &model = (*models)[index];
         // MDS past the table, or naming a model already listed, leaves no current entry.
         if (next >= num || (model.model && GetList(const_cast<char *>(model.model->c_str())))) {
             continue;

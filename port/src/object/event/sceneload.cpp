@@ -560,6 +560,11 @@ namespace {
 
 constexpr double kHblanksPerField = 262.0;
 
+/**
+ * Step numbers a model pack takes from SCN_LOADMAP_STEP_MODELS on, one for each model it lists.
+ */
+constexpr int kModelStepsPerPack = 4096;
+
 // Only differences of the count are used, so the anchor is arbitrary. The count is truncated to
 // 32 bits like the hardware register, so a difference wraps the same way.
 u_int HostTimer0Count() {
@@ -641,10 +646,33 @@ int CScene::LoadMapFromMemory(int map_no, int step, SCN_LOADMAP_INFO2 *info) {
         }
 
         block = tex_block;
-        map->LoadData(files->mpk_data, files->ipk_data, &block, stack);
+        map->LoadData(nullptr, files->ipk_data, &block, stack);
         add_block_num += block;
         info->tex_block_num = add_block_num;
-        return SCN_LOADMAP_STEP_EFFECT;
+        return SCN_LOADMAP_STEP_MODELS;
+    }
+
+    if (step >= SCN_LOADMAP_STEP_MODELS) {
+        CMap *map = GetMap(map_no);
+        int   pack = (step - SCN_LOADMAP_STEP_MODELS) / kModelStepsPerPack;
+        int   model = (step - SCN_LOADMAP_STEP_MODELS) % kModelStepsPerPack;
+        char *name = map->map_info.GetPCPName(pack);
+
+        if (name == nullptr) {
+            return SCN_LOADMAP_STEP_EFFECT;
+        }
+
+        u_int *file = AssetDirectoryRead(info->files[0].mpk_data, name, nullptr);
+
+        if (file != nullptr) {
+            mds_list_set.LoadPCPFile(name, file, stack, map->map_info.all_scissor, info == &bg_load_info ? &model : nullptr);
+        }
+
+        if (model == 0) {
+            pack++;
+        }
+
+        return SCN_LOADMAP_STEP_MODELS + pack * kModelStepsPerPack + model;
     }
 
     if (step == SCN_LOADMAP_STEP_EFFECT) {
@@ -829,6 +857,10 @@ void ForgetEventHandlesIn(const mgCMemory &memory) {
  */
 int CScene::DeleteMap(int map_index, int clear_stack) {
     CSceneMap *slot = GetSceneMap(map_index);
+
+    if (map_index == bg_load_info.map_no) {
+        bg_load_step = 0;
+    }
 
     if (slot != nullptr && slot->stack != nullptr && GetMap(map_index) != nullptr) {
         ForgetEventHandlesIn(*slot->stack);

@@ -1991,6 +1991,48 @@ TEST_F(NativeModel, ModelListsIncludeModelsAddedOnlyByDatapacks) {
     DataReadRegisterBuffer(metadata.data(), 0);
 }
 
+TEST_F(NativeModel, ModelListLoadsInParts) {
+    const Json marker = {
+        {"schema_version", 1                },
+        {"kind",           "asset_directory"}
+    };
+    Write(directory / "data/models/pack.json", marker);
+    Json models = Json::array();
+    for (const auto *name : {"model.gltf", "b.gltf", "c.gltf", "d.gltf", "e.gltf"}) {
+        Write(directory / "data/models" / name, gltf);
+        Write((directory / "data/models" / name).replace_extension(".game.json"), game);
+        models.push_back({
+            {"model", name},
+            {"type",  0   }
+        });
+    }
+    Write(directory / "data/models/info.cfg.json", {
+                                                       {"schema_version", 2           },
+                                                       {"kind",           "model_list"},
+                                                       {"models",         models      }
+    });
+    datapacks::Load(directory / "data");
+    auto metadata = marker.dump(2);
+    DataReadRegisterAsset(metadata.data(), "models/pack.json", metadata.size());
+    auto    *pack = reinterpret_cast<u_int *>(metadata.data());
+    char     label[] = "models";
+    char     fourth[] = "d.gltf";
+    char     last[] = "e.gltf";
+    int      next = 0;
+    CMdsList list{};
+    list.LoadPCPFile(label, pack, &memory, 0, &next);
+    EXPECT_EQ(next, 4);
+    ASSERT_NE(list.GetList(fourth), nullptr);
+    EXPECT_NE(list.GetList(fourth)->frame, nullptr);
+    EXPECT_EQ(list.GetList(last), nullptr);
+    list.LoadModels(pack, &memory, 0, &next);
+    EXPECT_EQ(next, 0);
+    ASSERT_NE(list.GetList(last), nullptr);
+    EXPECT_NE(list.GetList(last)->frame, nullptr);
+    TextureSourceForget(metadata.data());
+    DataReadRegisterBuffer(metadata.data(), 0);
+}
+
 TEST_F(NativeModel, SamplesCubicSplineWithSecondBasedTangents) {
     const std::vector<float>   values{0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 1,
                                       0, 0, 0, 0, 0, 0, 0, 0, 0,
