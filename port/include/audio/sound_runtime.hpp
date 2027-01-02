@@ -7,6 +7,7 @@
 namespace audio {
 class StreamChannel;
 class Bank;
+class SqFile;
 } // namespace audio
 
 // Retail CSound passes bank and sequence addresses in int parameters; the host loads through these instead.
@@ -25,6 +26,10 @@ int SoundBindBank(int port, const std::shared_ptr<audio::Bank> &bank, bool add =
  * Loads a sequence of normalized MIDI events from its published JSON document.
  */
 int SoundLoadSequenceJson(int port, std::string_view document, const char *name = nullptr);
+/**
+ * Adds a sequence already read from its document to the port.
+ */
+int SoundBindSequence(int port, const std::shared_ptr<audio::SqFile> &file, const char *name = nullptr);
 // Config volume is a final gain, independent of retail fades and core volumes.
 void SoundApplySettings();
 

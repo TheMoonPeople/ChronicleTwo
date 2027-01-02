@@ -705,12 +705,15 @@ int SoundLoadHdBdAdd(int port, const void *document, int size, const void * /*un
 }
 
 int SoundLoadSequenceJson(int port, std::string_view document, const char *name) {
+    return SoundBindSequence(port, audio::SqFile::CreateFromJson(document), name);
+}
+
+int SoundBindSequence(int port, const std::shared_ptr<audio::SqFile> &file, const char *name) {
     if (port < 0 || std::cmp_greater_equal(port, ports.size())) {
         return -1;
     }
     auto &mixer = audio::DefaultMixer();
     mixer.Stop(port);
-    const auto file = audio::SqFile::CreateFromJson(document);
     if (!file) {
         return -1;
     }

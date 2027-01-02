@@ -2003,11 +2003,7 @@ unsigned SoundLoadBundleData(int port_no, std::span<const std::byte> bytes, mgCM
                     if (doc.at("schema_version") != 1 || doc.at("kind") != kind) {
                         continue;
                     }
-                    if (kind == "sequence") {
-                        if (!audio::SqFile::CreateFromJson(text)) {
-                            continue;
-                        }
-                    } else if (kind == "effect_sequence") {
+                    if (kind == "effect_sequence") {
                         if (native_config::Int(doc.at("tick_rate")) <= 0 || !doc.at("events").is_array() || doc.at("events").size() > 1048576) {
                             continue;
                         }
@@ -2055,12 +2051,21 @@ unsigned SoundLoadBundleData(int port_no, std::span<const std::byte> bytes, mgCM
             }
             throw std::runtime_error("sound dependency missing or invalid");
         };
-        const auto                                       config = read(root.at("config"), "sound_config");
-        const auto                                       volume = read(root.at("volume"), "sound_volume");
-        std::vector<std::pair<std::string, std::string>> sequences;
-        std::vector<std::pair<std::string, std::string>> effects;
+        const auto                                                          config = read(root.at("config"), "sound_config");
+        const auto                                                          volume = read(root.at("volume"), "sound_volume");
+        std::vector<std::pair<std::string, std::shared_ptr<audio::SqFile>>> sequences;
+        std::vector<std::pair<std::string, std::string>>                    effects;
         for (const auto &uri : root.at("sequences")) {
-            sequences.emplace_back(uri.get<std::string>(), read(uri, "sequence"));
+            std::shared_ptr<audio::SqFile> file;
+            for (const auto &text : AudioDocuments(uri.get<std::string>())) {
+                if ((file = audio::SqFile::CreateFromJson(text))) {
+                    break;
+                }
+            }
+            if (!file) {
+                throw std::runtime_error("sound dependency missing or invalid");
+            }
+            sequences.emplace_back(uri.get<std::string>(), std::move(file));
         }
         for (const auto &uri : root.at("effect_sequences")) {
             effects.emplace_back(uri.get<std::string>(), read(uri, "effect_sequence"));
@@ -2137,7 +2142,7 @@ unsigned SoundLoadBundleData(int port_no, std::span<const std::byte> bytes, mgCM
                                                                        {reinterpret_cast<u8 *>(bank->sq_name), sequences.size() * sizeof(dc2::memory::ArenaText)});
             }
             for (std::size_t i = 0; i < sequences.size(); ++i) {
-                if (SoundLoadSequenceJson(info->sq_port, sequences[i].second, sequences[i].first.c_str()) != 0) {
+                if (SoundBindSequence(info->sq_port, sequences[i].second, sequences[i].first.c_str()) != 0) {
                     return -1;
                 }
                 bank->sq_name[i] = dc2::memory::ArenaText::Copy(
