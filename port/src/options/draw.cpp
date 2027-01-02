@@ -34,6 +34,10 @@ void DrawScaledFill(int x, int y, int w, int h, int alpha, int r, int g, int b) 
 }
 
 void Text(std::string text, int x, int y, int width, bool gold = false, int size = 16) {
+    constexpr std::string_view kDegree = "\u00B0";
+    if (const auto at = text.find(kDegree); at != std::string::npos) {
+        text.replace(at, kDegree.size(), LanguageCode == LANG_ENGLISH ? "\x81\x8B" : "\xB0"); // The font's own sign.
+    }
     CFont font;
     font.SetDrawSize(size, size + 4);
     font.SetClearance(size, size + 5);
