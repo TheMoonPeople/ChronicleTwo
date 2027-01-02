@@ -1304,6 +1304,51 @@ TEST(MglibAspect, OptionsAndHelpBackdropContinueArtworkAt3840x2160) {
     ExpectMenuBackdropContinuation(3840, 2160, 3);
 }
 
+TEST(MglibAspect, OptionsBackdropMatchesLetterboxAt1280x960) {
+    AspectRenderer         renderer(1280, 960);
+    std::vector<u_long128> arena(4096);
+    std::vector<u_long128> pixels(512 * 512 * 4 / 16);
+    mgCMemory              memory;
+    memory.stSetBuffer(arena.data(), static_cast<int>(arena.size()));
+    mgTexManager.SetTableBuffer(16, 4, &memory);
+    mgTexManager.Initialize(0x1000, -1);
+    // The start of the opaque band moves if the renderer rescales the overscanned quad.
+    auto *bytes = reinterpret_cast<uint8_t *>(pixels.data());
+    std::fill_n(bytes + 512 * 100 * 4, 512 * (512 - 100) * 4, uint8_t{255});
+    u_long128 *levels[MG_TEXTURE_LEVEL_MAX] = {pixels.data()};
+    char       name[] = "op_bg";
+    auto      *texture = mgTexManager.EnterTexture(0, name, levels, 512, 512, 32, nullptr, 0, 0);
+    ASSERT_NE(texture, nullptr);
+
+    std::vector<uint8_t> letterbox;
+    for (auto aspect : {gfx::AspectMode::Letterbox, gfx::AspectMode::Fill}) {
+        gfx::SetFrameLayout({.aspect = aspect, .ui_scale = 1.0f});
+        mgSetBackGround(0, 0, 0, 128);
+        mgBeginFrame(nullptr);
+        mgCDrawPrim prim;
+        SetSpriteEnv(&prim, MENU_SPRITE_ENV_TEXTURE);
+        prim.Begin(MG_PRIM_SPRITE);
+        prim.Texture(texture);
+        prim.Color(128, 128, 128, 128);
+        PrimQuad(&prim, mgRect<float>(0, -8, 512, 502), mgRect<int>(0, 46, 512, 448));
+        prim.End();
+        mgEndFrame(nullptr);
+
+        std::vector<uint8_t> rgba;
+        uint32_t             width = 0;
+        uint32_t             height = 0;
+        ASSERT_TRUE(mgPortCanonicalReadColor(gfx::kMainTarget, rgba, width, height));
+        ASSERT_EQ(width * 3, height * 4);
+        ASSERT_GT(rgba[(static_cast<size_t>(height / 2) * width + width / 2) * 4], 0);
+        if (aspect == gfx::AspectMode::Letterbox) {
+            letterbox = std::move(rgba);
+        } else {
+            EXPECT_TRUE(rgba == letterbox);
+        }
+    }
+    mgTexManager.Initialize(0x1000, -1);
+}
+
 TEST(MglibAspect, OptionsAndHelpFlanksFollowVerticalSlide) {
     ExpectMenuBackdropContinuation(1920, 1080, 3, {-480, -240, 80, 240, 480});
 }
