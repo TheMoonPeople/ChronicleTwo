@@ -1079,6 +1079,20 @@ TEST_F(SaveSlotTest, HeaderCacheUsesSizeAndTimeWhileLoadAlwaysRevalidates) {
     EXPECT_EQ(SaveSlotScan().saves[0].state, SaveSlotState::Invalid);
 }
 
+TEST_F(SaveSlotTest, WrittenSaveIsListedWithoutReadingItBack) {
+    image->fish_num = 3;
+    ASSERT_EQ(SaveSlotWrite(SaveSlotPath(0), Document(), false), FilesResult::kWritten);
+    const auto stamp = fs::last_write_time(SaveSlotPath(0));
+    WriteText(SaveSlotPath(0), std::string(Bytes(SaveSlotPath(0)).size(), ' '));
+    fs::last_write_time(SaveSlotPath(0), stamp);
+    const auto list = SaveSlotScan();
+    ASSERT_EQ(list.saves.size(), 1);
+    EXPECT_EQ(list.saves[0].state, SaveSlotState::Ready);
+    EXPECT_EQ(list.saves[0].info.map_no, 10);
+    EXPECT_EQ(list.saves[0].info.play_time, 123456);
+    EXPECT_EQ(list.saves[0].info.fish_num, 3);
+}
+
 TEST_F(SaveSlotTest, UnreadableUnrelatedEntriesAreSkipped) {
     Write(SaveSlotPath(0));
     fs::create_directory(SaveSlotPath(1));
