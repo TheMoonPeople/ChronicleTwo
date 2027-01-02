@@ -3201,6 +3201,7 @@ void FitWorkBuffer() {
     if (std::cmp_less_equal(quadwords, WorkBuffer.stack_size)) {
         return;
     }
+    WorkBuffer.stSetBuffer(nullptr, 0); // A live binding cannot grow.
     WorkBuffer.stSetBuffer(reinterpret_cast<u_long128 *>(ArenaBlock(&WorkBuffer, quadwords * sizeof(u_long128))), static_cast<int>(quadwords));
 }
 
