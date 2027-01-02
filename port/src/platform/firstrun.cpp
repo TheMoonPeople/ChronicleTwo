@@ -1,15 +1,10 @@
-#ifndef __SWITCH__
-#include "kazarov_bridge/rust/lib.h"
-#else
-#include "switch_main.hpp"
-#endif
+#include "platform/firstrun.hpp"
 
-#include <SDL3/SDL.h>
+#include <SDL3/SDL_platform.h>
 #include <nlohmann/json.hpp>
 
 #include <cstdio>
 #include <cstdlib>
-#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -19,11 +14,15 @@
 #include "exitcodes.hpp"
 #include "kazarov/data_version.hpp"
 #include "log/log.hpp"
-#include "platform/firstrun.hpp"
 #ifdef SDL_PLATFORM_IOS
 #include "ios/bridge.hpp"
 #endif
 #include "platform/paths.hpp"
+#ifdef __SWITCH__
+#include "switch_main.hpp"
+#else
+#include "startup/screens.hpp"
+#endif
 
 namespace fs = std::filesystem;
 
@@ -67,6 +66,16 @@ std::string FirstRunDataMessage(const fs::path &root) {
            FlatpakHint(where);
 }
 
+bool FirstRunNeedsWindow(const fs::path &root, bool headless) {
+#if defined(SDL_PLATFORM_IOS) || defined(__SWITCH__)
+    static_cast<void>(root);
+    static_cast<void>(headless);
+    return false;
+#else
+    return !headless && FirstRunDataMissing(root);
+#endif
+}
+
 void FirstRunRequireData(const fs::path &root, bool headless) {
 #ifdef SDL_PLATFORM_IOS
     // An iOS app does not quit itself: the launcher stays up until the data is current and the player starts the
@@ -91,18 +100,8 @@ void FirstRunRequireData(const fs::path &root, bool headless) {
 #ifdef __SWITCH__
         SwitchShowMissingData();
 #else
-        try {
-            const auto path = root.u8string();
-            // The game runs the scripts' Luau modules, so the compiled scripts are not published.
-            if (kazarov::setup_data_with_script_policy("Dark Chronicle — Game data",
-                                                       std::string(reinterpret_cast<const char *>(path.data()), path.size()),
-                                                       kazarov::ScriptPublicationPolicy::LuauOnly) &&
-                !FirstRunDataMissing(root)) {
-                return;
-            }
-        } catch (const std::exception &error) {
-            CT_LOG_ERROR(Main, "Game data setup: {}", error.what());
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Dark Chronicle", error.what(), nullptr);
+        if (startup::RunSetup(root)) {
+            return;
         }
 #endif
     }

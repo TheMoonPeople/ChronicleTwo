@@ -20,7 +20,7 @@ It also appears in the desktop's application list as Chronicle Two.
 
 ## The first start
 
-With no current game data, the game opens Kazarov's data setup window
+With no current game data, the game opens its setup menu
 (`docs/PC.md`, "Game data and first run"), which takes a Dark Chronicle disc
 image or a folder holding `DATA.HD4`, `DATA.DAT`, `SOUND.HD3`, `SOUND.DAT` and
 `MOVIE`. Inside the Flatpak its file selector is the desktop's file-chooser
@@ -67,7 +67,7 @@ Keyboard, mouse and gamepads as in `docs/PC.md`.
 | `--socket=wayland` | the window, on Wayland |
 | `--socket=fallback-x11` | the window on an X11 session; ignored when Wayland is there |
 | `--share=ipc` | X11 shared memory, without which fallback-x11 is slow or broken |
-| `--device=dri` | the GPU, for Vulkan and the data setup window's OpenGL |
+| `--device=dri` | the GPU, for Vulkan |
 | `--socket=pulseaudio` | sound, through PipeWire's or PulseAudio's PulseAudio socket |
 | `--device=all` | gamepads: `/dev/input`, and `/dev/hidraw*` for those SDL reads through HIDAPI `--device=input` covers only `/dev/input` |
 

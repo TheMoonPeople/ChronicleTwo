@@ -53,6 +53,7 @@
 #include "present.hpp"
 #include "profile.hpp"
 #include "sce/threads.hpp"
+#include "startup/screens.hpp"
 #include "test_hooks.hpp"
 #ifdef __SWITCH__
 #include "switch_main.hpp"
@@ -212,6 +213,9 @@ void ReportPipelineProgress(std::uint32_t done, std::uint32_t total) {
     WindowKeepResponsive();
     if (total == 0) {
         return;
+    }
+    if (!g_options.headless) {
+        startup::ShowShaderProgress(done, total);
     }
     const std::uint32_t step = done * kSteps / total;
     if (done == 0 || step > reported) {
@@ -478,16 +482,23 @@ int Run(int argc, const char **argv) {
     if (crash_test) {
         CrashTestArm(*crash_test, CrashTestWhen::Early);
     }
-    FirstRunRequireData(PathsDataRoot(), options.headless);
+    const auto open_data = [] {
+        const bool headless = g_options.headless;
+        FirstRunRequireData(PathsDataRoot(), headless);
 #ifdef SDL_PLATFORM_IOS
-    // After the launcher, which the on-screen gamepad would cover.
-    IosTouchOverlayStart();
+        // After the launcher, which the on-screen gamepad would cover.
+        IosTouchOverlayStart();
 #endif
-    dc2::mods::SkipCrashedPack();
-    InitCDFile();
-    dc2::mods::Start();
-    if (!options.headless) {
-        GameSetDataIcon();
+        dc2::mods::SkipCrashedPack();
+        InitCDFile();
+        dc2::mods::Start();
+        if (!headless) {
+            GameSetDataIcon();
+        }
+    };
+    const bool setup_in_window = FirstRunNeedsWindow(PathsDataRoot(), options.headless);
+    if (!setup_in_window) {
+        open_data();
     }
     const HostSettings &settings = SettingsGet();
     const bool          offscreen = options.offscreen || (options.headless && !gfx::HeadlessSurfaceAvailable());
@@ -556,12 +567,16 @@ int Run(int argc, const char **argv) {
         gfx::SetFrameTimingEnabled(std::string_view(timing) == "1");
     }
     gfx::RendererInit(WindowHandle(), renderer);
+    startup::CloseShaderProgress();
     auto_render_scale = gfx::RenderScale();
 #ifdef __SWITCH__
     SwitchConfigureThreads();
 #endif
     host_renderer_initialized = true;
     std::atexit(ShutdownRenderer);
+    if (setup_in_window) {
+        open_data();
+    }
     PresentSetSettings(PresentSettingsFor(ConfigGet(), g_options));
 #ifdef __SWITCH__
     ClockSetResumeCallback(dc2::presentation::ResumeAfterSuspend);
