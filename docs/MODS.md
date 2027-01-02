@@ -246,6 +246,7 @@ These parts of the game are there for such modules:
 - `ITEM_COMMON_DATA_MAX` and those after it ([gamedata.hpp](../port/include/gamedata.hpp)): how many items of each family
   the tables have room for.
 - `dc2::mods::texture_room`: more textures for a place; `CScene::map_num` can go up to `kSceneMapMax` maps.
+- `options::AddPage` ([rows.hpp](../port/src/options/rows.hpp)): a page of its own in PC SETTINGS, after the game's.
 - `dc2::mods::collision_filter`: adds solid ground to a map, or takes it away.
 
 ## Compatibility checklist

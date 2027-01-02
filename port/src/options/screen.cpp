@@ -328,6 +328,8 @@ View CurrentView(const State &state) {
                    gfx::LogicalFrame(), gfx::CurrentFrameLayout().ui_scale);
 }
 
+int FirstTab(const State &state) { return std::clamp(state.page - kPages / 2, 0, static_cast<int>(Pages().size()) - kPages); }
+
 Hit HitTest(const State &state, float x, float y) {
     if (state.binding >= 0) {
         return Inside(x, y, kLeft, 343, kLeft + 105, 370) ? Hit{.kind = HitKind::Back} : Hit{};
@@ -335,10 +337,18 @@ Hit HitTest(const State &state, float x, float y) {
     if (!state.open) {
         return Inside(x, y, 284, 51, 444, 76) ? Hit{.kind = HitKind::Entry} : Hit{};
     }
+    const int first_tab = FirstTab(state);
     for (int page = 0; page < kPages; ++page) {
         if (Inside(x, y, kLeft + page * kTabStep, 91, kLeft + (page + 1) * kTabStep, 114)) {
-            return {.kind = HitKind::Tab, .index = page};
+            return {.kind = HitKind::Tab, .index = first_tab + page};
         }
+    }
+    // The arrows beside the tabs.
+    if (first_tab > 0 && Inside(x, y, kLeft - 10, 91, kLeft, 114)) {
+        return {.kind = HitKind::Tab, .index = state.page - 1};
+    }
+    if (std::cmp_less(first_tab + kPages, Pages().size()) && Inside(x, y, kRight - 4, 91, kRight + 6, 114)) {
+        return {.kind = HitKind::Tab, .index = state.page + 1};
     }
     if (Inside(x, y, kLeft, 343, kLeft + 105, 370)) {
         return {.kind = HitKind::Back};
@@ -357,7 +367,8 @@ Hit HitTest(const State &state, float x, float y) {
 
 bool SelectPage(State &state, int page) {
     const int previous = state.page;
-    state.page = (page + kPages) % kPages;
+    const int pages = static_cast<int>(Pages().size());
+    state.page = (page + pages) % pages;
     state.binding = -1;
     if (state.page == previous) {
         return false;

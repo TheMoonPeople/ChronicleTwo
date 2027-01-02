@@ -14,7 +14,11 @@ constexpr int kRowStep = 24;
 constexpr int kLeft = 82;
 constexpr int kRight = 434;
 constexpr int kValueX = 288;
-constexpr int kPages = 6;
+constexpr int kPages = 6; /**< Pages of the game's own, and tabs shown at a time. */
+/**
+ * Most pages there can be, with those AddPage adds.
+ */
+constexpr int kMaxPages = 32;
 // The keyboard's and the controller's bindings, two sets apart.
 constexpr int kBindingsPage = kPages - 2;
 constexpr int kPadBindingsPage = kPages - 1;
@@ -28,8 +32,8 @@ constexpr bool BindingPage(int page) { return page == kBindingsPage || page == k
 struct State {
     bool                    open = false;
     int                     page = 0;
-    std::array<int, kPages> row{};
-    std::array<int, kPages> first{};
+    std::array<int, kMaxPages> row{};
+    std::array<int, kMaxPages> first{};
     int                     binding = -1;
     bool                    save_failed = false;
 };
@@ -85,6 +89,10 @@ bool Run();
  */
 bool Capturing();
 Hit  HitTest(const State &state, float x, float y);
+/**
+ * Gives the page of the first tab shown, so that the chosen page is among the tabs.
+ */
+int FirstTab(const State &state);
 // Shows a tab, wrapping at either end; a change of tab plays the retail cursor sound and returns true.
 bool SelectPage(State &state, int page);
 void MoveRow(State &state, int direction);

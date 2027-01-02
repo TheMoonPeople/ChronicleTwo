@@ -10,6 +10,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "options/screen.hpp"
 #include "platform/input.hpp"
 
 namespace options {
@@ -418,11 +419,24 @@ std::vector<Page> MakePages() {
     return pages;
 }
 
+/**
+ * Holds the game's own pages and those native modules added.
+ */
+std::vector<Page> &AllPages() {
+    static std::vector<Page> pages = MakePages();
+    return pages;
+}
+
 } // namespace
 
-std::span<const Page> Pages() {
-    static const std::vector<Page> pages = MakePages();
-    return pages;
+std::span<const Page> Pages() { return AllPages(); }
+
+bool AddPage(Page page) {
+    if (page.rows.empty() || AllPages().size() >= kMaxPages) {
+        return false;
+    }
+    AllPages().push_back(std::move(page));
+    return true;
 }
 
 bool StepRow(const Row &row, Config &config, int direction) {
