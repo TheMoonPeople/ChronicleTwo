@@ -668,6 +668,18 @@ TEST_F(SaveSlotTest, AutosaveIsOneFileListedFirstForLoadingOnly) {
     EXPECT_EQ(SaveSlots.saves[manager.GetUpdateFile()].number, 1);
 }
 
+TEST_F(SaveSlotTest, ListWithoutTheAutosaveKeepsItsHeader) {
+    Write(SaveSlotAutosavePath());
+    ASSERT_EQ(SaveSlotScan(true).saves.size(), 1);
+    ASSERT_TRUE(SaveSlotScan(false).saves.empty());
+    const auto stamp = fs::last_write_time(SaveSlotAutosavePath());
+    WriteText(SaveSlotAutosavePath(), std::string(Bytes(SaveSlotAutosavePath()).size(), ' '));
+    fs::last_write_time(SaveSlotAutosavePath(), stamp);
+    const auto list = SaveSlotScan(true);
+    ASSERT_EQ(list.saves.size(), 1);
+    EXPECT_EQ(list.saves[0].state, SaveSlotState::Ready);
+}
+
 TEST_F(SaveSlotTest, ManualSaveCannotOverwriteAnAutosaveRow) {
     ASSERT_TRUE(SaveSlotWriteAutosave(LOOP_EDIT));
     const auto original = Bytes(SaveSlotAutosavePath());
