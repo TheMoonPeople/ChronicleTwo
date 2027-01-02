@@ -214,6 +214,32 @@ TEST(PcOptions, OnlyATabChangeCountsAsATurn) {
     EXPECT_FALSE(options::SelectPage(state, 0));
 }
 
+// In a process of its own: the other tests count the game's pages.
+TEST(PcOptions, AnAddedPageHasACursorAndMovesTheTabsToShowIt) {
+    const auto added = [] {
+        EXPECT_FALSE(options::AddPage({.name = "Empty", .rows = {}}));
+        EXPECT_TRUE(options::AddPage({.name = "Mod", .rows = std::vector<options::Row>(3)}));
+        options::State state;
+        state.open = true;
+        const auto tab = [&](int x) { return options::HitTest(state, static_cast<float>(x), 100).index; };
+        EXPECT_EQ(tab(options::kLeft - 5), -1);
+        EXPECT_EQ(tab(options::kLeft), 0);
+        EXPECT_EQ(tab(options::kRight), 1); // The arrow.
+        EXPECT_TRUE(options::SelectPage(state, -1));
+        EXPECT_EQ(state.page, options::kPages);
+        options::MoveRow(state, 2);
+        EXPECT_EQ(state.row[options::kPages], 2);
+        EXPECT_EQ(tab(options::kLeft - 5), options::kPages - 1); // The arrow.
+        EXPECT_EQ(tab(options::kLeft), 1);
+        EXPECT_EQ(tab(options::kRight - 10), options::kPages);
+        EXPECT_EQ(tab(options::kRight), -1);
+        EXPECT_TRUE(options::SelectPage(state, options::kPages + 1));
+        EXPECT_EQ(state.page, 0);
+        std::exit(testing::Test::HasFailure() ? 1 : 0);
+    };
+    EXPECT_EXIT(added(), testing::ExitedWithCode(0), "");
+}
+
 TEST(PcOptions, LongBindingPageScrollsAndEachTabKeepsItsCursor) {
     options::State state;
     state.open = true;

@@ -43,6 +43,10 @@ struct Page {
 };
 
 std::span<const Page> Pages();
+/**
+ * Adds a page after the others, for a native module. Returns false without rows or room for it.
+ */
+bool                  AddPage(Page page);
 bool                  StepRow(const Row &row, Config &config, int direction);
 bool                  SetBinding(Config &config, std::string_view action, std::string_view key);
 void                  ResetBinding(Config &config, std::string_view action);

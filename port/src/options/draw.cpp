@@ -110,11 +110,18 @@ void Draw() {
         Fill(447, thumb_y, 3, thumb_h, 95, 67, 35);
         Text(kPageTitle, 83, 55, 190, true, 18);
         Text(std::format("{} / {}", g_screen.page + 1, Pages().size()), 385, 56, 60, false, 14);
-        for (int p = 0; p < kPages; ++p) {
-            const int  x = kLeft + p * kTabStep;
+        const int first_tab = FirstTab(g_screen);
+        for (int p = first_tab; p < first_tab + kPages; ++p) {
+            const int  x = kLeft + (p - first_tab) * kTabStep;
             const bool selected = p == g_screen.page;
             Plate(x, 91, kTabStep - 3, 23, selected || (hit.kind == HitKind::Tab && hit.index == p));
             Text(Pages()[p].name, x + 4, 93, kTabStep - 9, selected, 13);
+        }
+        if (first_tab > 0) {
+            Text("<", kLeft - 9, 93, 10, true, 14);
+        }
+        if (std::cmp_less(first_tab + kPages, Pages().size())) {
+            Text(">", kRight - 4, 93, 10, true, 14);
         }
         for (int row = first; row < std::min(count, first + kVisibleRows); ++row) {
             int         y = kRowY + (row - first) * kRowStep;
