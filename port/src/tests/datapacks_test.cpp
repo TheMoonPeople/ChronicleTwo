@@ -105,6 +105,7 @@ protected:
     }
 
     void TearDown() override {
+        datapacks::SetBundledTextures({});
         datapacks::Clear();
         std::error_code error;
         std::filesystem::remove_all(directory, error);
@@ -431,6 +432,33 @@ TEST_F(DatapacksTest, FourTimesUpscaleIsAcceptedAndNonuniformScaleFallsBack) {
     EXPECT_EQ(decoded.height, 8u);
     EXPECT_EQ(decoded.levels[0][0], 80);
     EXPECT_EQ(decoded.levels[1].size(), 8u * 4 * 4);
+}
+
+TEST_F(DatapacksTest, BundledTexturesReplaceRetailBelowPacks) {
+    const auto bundled = directory / "bundled";
+    Png(bundled / "shared.png", 12, 8, 80);
+    std::ofstream(bundled / "textures.json") << R"({"shared.png":["textures/Base.png","textures/other.png"]})";
+    datapacks::SetBundledTextures(bundled);
+    datapacks::Load(retail);
+    EXPECT_EQ(Decode().width, 16u);
+    EXPECT_EQ(Decode().levels[0][0], 80);
+    EXPECT_TRUE(datapacks::Resolve("textures/other.png"));
+    EXPECT_TRUE(datapacks::Enabled().empty());
+
+    Png(Pack("mine"), 3, 2, 120);
+    Config(R"({"schema_version":1,"load_order":["mine"]})");
+    EXPECT_EQ(Decode().levels[0][0], 120);
+    Config("invalid");
+    EXPECT_EQ(Decode().levels[0][0], 80);
+}
+
+TEST_F(DatapacksTest, BundledIndexNamingAMissingFileKeepsRetail) {
+    const auto bundled = directory / "bundled";
+    std::filesystem::create_directories(bundled);
+    std::ofstream(bundled / "textures.json") << R"({"absent.png":["textures/base.png"]})";
+    datapacks::SetBundledTextures(bundled);
+    datapacks::Load(retail);
+    EXPECT_EQ(Decode().levels[0][0], 20);
 }
 
 TEST_F(DatapacksTest, UnlistedAndMissingFoldersDoNotOverrideRetail) {

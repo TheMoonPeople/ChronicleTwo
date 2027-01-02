@@ -27,6 +27,11 @@ struct DecodedTexture {
 };
 
 /**
+ * Names the folder of replacement textures shipped with the game, which Load places below every pack.
+ */
+void SetBundledTextures(const std::filesystem::path &directory);
+
+/**
  * Mounts a converted-data directory or ZIP archive as the base and loads the sibling datapacks/datapacks.json.
  */
 void Load(const std::filesystem::path &native_root);

@@ -234,6 +234,22 @@ pack` or store the entries uncompressed. Missing configuration leaves the retail
 assets active; invalid configuration disables the packs and prints a diagnostic. Restart the
 game after changing configuration or pack files.
 
+#### Menu and HUD textures
+
+`port/assets/textures/` holds 4x upscaled interface textures: the menus' backgrounds, frames, buttons and icons, the title
+and loading screens, the message window's symbol sheet, the dungeon HUD and minimap, title and name cards, prompts, and
+the overlays of fishing, Spheda and the fish race. Textures of the Japanese and Korean versions are left out. The build copies the folder to `textures/` beside the
+executable. `textures.json` maps each PNG to the texture names of `data.zip` it replaces, so textures with equal
+pixels share one file:
+
+```json
+{"0123456789abcdef.png": ["textures/menu/1/option_0.png", "textures/menu/1/img_4.png"]}
+```
+
+They rank below every datapack and above `data.zip`, which supplies every other texture. `KZ_NO_DATAPACKS` does not
+affect them; without the folder the game draws the disc's own. The Switch build leaves them out to save
+memory.
+
 #### Scripts in datapacks
 
 A pack may hold Luau scripts under `scripts/`, laid out like the game's own
@@ -2248,7 +2264,7 @@ retail `L5LOGO` cases use the converted MP4 when available.
 The root CMake build selects the platform: PS2 builds ps2/, and PC enables testing and builds port/.
 
 - ps2/src and ps2/include remain the matching PS2 source tree. The PC build does not compile or include files from either directory.
-- port/src and port/include contain the PC game's source, declarations, host integration, UI, and tests. Domain directories sit directly below these roots, including object/dun, object/menu, render, audio, platform, script, and video. port/src/main.cpp starts the host process; port/assets contains bundled glyphs and icons.
+- port/src and port/include contain the PC game's source, declarations, host integration, UI, and tests. Domain directories sit directly below these roots, including object/dun, object/menu, render, audio, platform, script, and video. port/src/main.cpp starts the host process; port/assets contains bundled glyphs, icons, fonts and upscaled interface textures.
 - tools/kazarov is the shared-code submodule. Its renderer, audio, platform, SDK replacements, and tests are linked by the native port.
 
 port/CMakeLists.txt compiles tracked native files directly. It does not generate a mirror of ps2/include, copy ps2/src into the build directory, or select function definitions by PORT_OVERRIDE tags. The active architecture guard, scripts/port/native_architecture.py, checks native source, headers, and the compilation database for PS2 inputs, override macros, and old suffixed replacement files. NativeArchitecture.Check runs it through CTest.

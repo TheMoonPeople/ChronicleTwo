@@ -796,6 +796,7 @@ std::vector<std::string> DataReadNativeKeys(std::string_view directory) {
 }
 
 void InitCDFile() {
+    datapacks::SetBundledTextures(PathsExecutable().parent_path() / "textures");
     DataReadIndex(PathsDataRoot());
 }
 

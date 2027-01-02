@@ -492,9 +492,14 @@ endif()
 
 # Assets copied beside the executable: the button symbols (docs/GLYPHS.md), the art of TheMoonPeople/Chronicle's
 # port/glyphs, to glyphs/; and the text fonts (docs/PC.md "Message font"), with their licences and the notice of what
-# was changed, to fonts/.
+# was changed, to fonts/; and the upscaled interface textures (docs/PC.md "Menu and HUD textures") to textures/, which the Switch
+# leaves out to save memory.
+set(ct_asset_dirs glyphs fonts)
+if(NOT NINTENDO_SWITCH)
+    list(APPEND ct_asset_dirs textures)
+endif()
 # Each copy is a declared output, so an up-to-date build runs nothing and a deleted copy is restored.
-foreach(asset_dir IN ITEMS glyphs fonts)
+foreach(asset_dir IN LISTS ct_asset_dirs)
     file(GLOB asset_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/${asset_dir}/*)
     set(asset_copies "")
     foreach(asset IN LISTS asset_sources)

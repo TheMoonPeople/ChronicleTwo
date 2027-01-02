@@ -1,0 +1,3362 @@
+{
+  "0063bf5469664a80.png": [
+    "textures/menu/3/npcface/20_0.png"
+  ],
+  "006b09e607a952ee.png": [
+    "textures/menu/2/omake-3235dd8a91c2-0_0.png",
+    "textures/menu/2/omake_0.png"
+  ],
+  "00bd2db7d9c4b6e5.png": [
+    "textures/event/e700/e728/e728telop03_4_0.png"
+  ],
+  "013059eeb2036833.png": [
+    "textures/menu/3/edmenu-6a382a30776d-0_0.png",
+    "textures/menu/3/edmenu-753e1432cb96-0_0.png",
+    "textures/menu/3/edmenu-e5f411b316ba-0_0.png",
+    "textures/menu/3/edmenu-fb65d5daca76-0_0.png",
+    "textures/menu/3/edmenu_0.png",
+    "textures/menu/3/img-459cec11f846-0_0.png",
+    "textures/menu/3/omake-8eb2b6c44531-0_3.png",
+    "textures/menu/3/omake_3.png"
+  ],
+  "0184193cb0453e06.png": [
+    "textures/event/e700/e728/e728telop04_4_0.png"
+  ],
+  "01a7166ee7d2e0e8.png": [
+    "textures/dungeon/image/s_title/logo_d01_1_0.png"
+  ],
+  "01b5876bbcd7b268.png": [
+    "textures/dungeon/image/seal/aka_fuuin_3_0.png"
+  ],
+  "0223007fdfa880c5.png": [
+    "textures/dungeon/image/s_title/logo_d00_2_0.png"
+  ],
+  "0263f249d5bbf41e.png": [
+    "textures/menu/5/mntx_4.png"
+  ],
+  "02f3d244064ca5f1.png": [
+    "textures/event/e200/e204/e204telop01_3_0.png"
+  ],
+  "03b9864f2ea55611.png": [
+    "textures/menu/0/map-5ba7e276cd8d-0_3.png",
+    "textures/menu/1/map-1694e1264a3f-0_3.png",
+    "textures/menu/2/embedded-offset-353872_3.png",
+    "textures/menu/3/map-2fb4ecf336a3-0_3.png",
+    "textures/menu/4/map-453febef241b-0_3.png",
+    "textures/menu/5/map-cff12d4a993a-0_3.png"
+  ],
+  "03f59dffbfae2d8b.png": [
+    "textures/menu/2/chap4_1.png"
+  ],
+  "040ae58e974d4a17.png": [
+    "textures/dungeon/articles/tex01_0_10.png",
+    "textures/dungeon/articles/tex01_1_16.png",
+    "textures/dungeon/articles/tex01_2_16.png",
+    "textures/dungeon/articles/tex01_3_16.png",
+    "textures/dungeon/articles/tex01_4_16.png",
+    "textures/dungeon/articles/tex01_5_16.png",
+    "textures/dungeon/articles/tex01_6_16.png"
+  ],
+  "04b54aaca1a8b245.png": [
+    "textures/event/e500/e532/e532telop01_2_0.png"
+  ],
+  "058dafae0344796e.png": [
+    "textures/dungeon/image/seal/shiro_fuuin_1_0.png"
+  ],
+  "05dc83a5203fa4bf.png": [
+    "textures/menu/g_heki2_0.png"
+  ],
+  "064736d822fe2970.png": [
+    "textures/menu/5/chap2_1.png"
+  ],
+  "06660181f6939193.png": [
+    "textures/dungeon/sphida/sphida_bar_5_0.png"
+  ],
+  "06d5dd0b03576aae.png": [
+    "textures/menu/3/dmap0-65f8b77fa2cd-0_4.png",
+    "textures/menu/3/dmap0_4.png"
+  ],
+  "06ef84ef6920669b.png": [
+    "textures/dungeon/sphida/sphida_bar_3_0.png"
+  ],
+  "071520a305b3a825.png": [
+    "textures/event/e00/e70/kesshou_2_0.png"
+  ],
+  "076b74fc4814cfd2.png": [
+    "textures/event/e00/e75/suuji_5_0.png"
+  ],
+  "081f0aa97b940144.png": [
+    "textures/menu/1/npcface/5_0.png",
+    "textures/menu/2/npcface/5_0.png",
+    "textures/menu/4/npcface/5_0.png"
+  ],
+  "087cd24f084a6acb.png": [
+    "textures/menu/2/out_1.png"
+  ],
+  "0894b29b5fe46805.png": [
+    "textures/menu/5/dmap2-a267b04f95cf-0_3.png",
+    "textures/menu/5/dmap2_3.png"
+  ],
+  "090110e15021c7dc.png": [
+    "textures/menu/0/map-e6b43d4dc3ce-0_0.png",
+    "textures/menu/1/map-6ae7e217d5e4-0_0.png",
+    "textures/menu/2/embedded-offset-353872_0-02b510c9b795-0.png",
+    "textures/menu/3/map-d0d9f15057ad-0_0.png",
+    "textures/menu/4/map-d6a058fcbefb-0_0.png",
+    "textures/menu/5/map-ad8c6cbf9bbe-0_0.png"
+  ],
+  "0938d746ea49d9f5.png": [
+    "textures/menu/3/npcface/24_0.png"
+  ],
+  "0938dfa30265e173.png": [
+    "textures/title/hdd1_3.png"
+  ],
+  "09cd31696f561820.png": [
+    "textures/menu/3/mntx-aed6e263faa3-0_1.png"
+  ],
+  "0b032f5e2e45eacb.png": [
+    "textures/dungeon/image/gameover/gameover_5_0.png"
+  ],
+  "0b2ffa9b586bc477.png": [
+    "textures/event/e00/e75/gyoname1_0.png"
+  ],
+  "0b3e7c69fd43e151.png": [
+    "textures/dungeon/sphida/sphida_bar_1_0.png"
+  ],
+  "0b4d148587621466.png": [
+    "textures/dungeon/image/frame_1.png",
+    "textures/dungeon/image/frame_2.png",
+    "textures/dungeon/image/frame_basic2_1.png",
+    "textures/dungeon/image/frame_basic2_2.png",
+    "textures/dungeon/image/frame_basic_1.png",
+    "textures/dungeon/image/frame_basic_2.png",
+    "textures/dungeon/image/res_1.png",
+    "textures/dungeon/image/res_2.png"
+  ],
+  "0bc092fdadce00ef.png": [
+    "textures/menu/5/npcface/8_0.png"
+  ],
+  "0c4300f7d041d260.png": [
+    "textures/dungeon/image/seal/shiro_fuuin_3_0.png"
+  ],
+  "0c56450a8663d21d.png": [
+    "textures/event/e700/e728/e728telop05_1_0.png"
+  ],
+  "0cab694b9c55230c.png": [
+    "textures/title/hddb_0.png"
+  ],
+  "0cabd8fd4b4d8c77.png": [
+    "textures/event/e800/d07domari/d07domari01_4_0.png"
+  ],
+  "0cf07edc30e50f2a.png": [
+    "textures/menu/2/img-c3d9789c9adb-0_0.png"
+  ],
+  "0d37c75d336faa06.png": [
+    "textures/menu/4/out-c86a27f13087-0_0.png"
+  ],
+  "0d39c7e5b8405193.png": [
+    "textures/menu/3/option_0.png"
+  ],
+  "0d4f415b572c0f2e.png": [
+    "textures/title/title0_3.png",
+    "textures/title/title1_2.png",
+    "textures/title/title2_2.png",
+    "textures/title/title3_2.png",
+    "textures/title/title4_2.png",
+    "textures/title/title5_2.png",
+    "textures/title/title6_2.png"
+  ],
+  "0d5c29374a3e026b.png": [
+    "textures/menu/1/chap1_1.png"
+  ],
+  "0da727b0ca900431.png": [
+    "textures/menu/3/npcface/25_0.png"
+  ],
+  "0de7d72eb34a275a.png": [
+    "textures/event/e00/e70/yosen_2_0.png"
+  ],
+  "0f36067ab40c1794.png": [
+    "textures/menu/1/npcface/17_0.png"
+  ],
+  "0f4503594b09c45f.png": [
+    "textures/menu/1/img-5864d32979ad-0_0.png",
+    "textures/menu/1/img-b1384f6b5ab9-0_0.png"
+  ],
+  "0f8d19966ee20be7.png": [
+    "textures/event/e100/e110/e110telop01_5_0.png"
+  ],
+  "0ff43bdfd03893b9.png": [
+    "textures/menu/0/inv_bg-57d359ee1f97-0_5.png",
+    "textures/menu/0/inv_bg-719a0e05c455-0_5.png",
+    "textures/menu/0/inv_bg-b885737bdeb6-0_5.png",
+    "textures/menu/0/inv_bg-ea48f5eed646-0_5.png",
+    "textures/menu/0/inv_bg_5.png",
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_4.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_4.png",
+    "textures/menu/1/inv_bg_4.png",
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_5.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_5.png",
+    "textures/menu/2/inv_bg_5.png",
+    "textures/menu/3/inv_bg-33e308ae00dc-0_4.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_4.png",
+    "textures/menu/3/inv_bg_4.png",
+    "textures/menu/4/inv_bg-d303af8be958-0_4.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_4.png",
+    "textures/menu/4/inv_bg_4.png",
+    "textures/menu/5/inv_bg-7cba2591df9a-0_4.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_4.png",
+    "textures/menu/5/inv_bg_4.png"
+  ],
+  "10e5ad52036d1b2c.png": [
+    "textures/menu/5/img-053056b81b9f-0_1.png"
+  ],
+  "10f0e0992d628ede.png": [
+    "textures/menu/4/npcface/6_0.png"
+  ],
+  "11ee436696e0efce.png": [
+    "textures/menu/3/mntx_0.png"
+  ],
+  "1262c2bbcfdd0cde.png": [
+    "textures/menu/3/omake-8eb2b6c44531-0_1.png",
+    "textures/menu/3/omake_1.png",
+    "textures/menu/aqua/amenu3_0.png"
+  ],
+  "12e3289376a84606.png": [
+    "textures/menu/1/dmap6-2af4509321ed-0_4.png",
+    "textures/menu/1/dmap6_4.png"
+  ],
+  "13642e1d0eae7a20.png": [
+    "textures/event/e700/e716/e716telop01_4_0.png"
+  ],
+  "140d9a51d240b92d.png": [
+    "textures/event/e700/e716/e716telop01_2_0.png"
+  ],
+  "1430554d44b5de68.png": [
+    "textures/menu/3/chr_bg-5d52f2e4f0db-0_1.png",
+    "textures/menu/3/chr_bg_1.png",
+    "textures/menu/3/npcdata_0.png"
+  ],
+  "1479febd5b7dcf3a.png": [
+    "textures/dungeon/image/seal/ao_fuuin_1_0.png"
+  ],
+  "14e65bcd421b62c6.png": [
+    "textures/dungeon/image/seal/aka_fuuin_2_0.png"
+  ],
+  "1589a1e05b0a7107.png": [
+    "textures/dungeon/image/s_title/logo_d03_5_0.png"
+  ],
+  "15b9b9ba08eccd7a.png": [
+    "textures/event/e00/e70/yosen_4_0.png"
+  ],
+  "15c06536161354f9.png": [
+    "textures/menu/3/npcface/21_0.png"
+  ],
+  "15eafd171ec0722e.png": [
+    "textures/event/e600/e636/e636telop01_4_0.png"
+  ],
+  "15fb0ee46d8d50d4.png": [
+    "textures/menu/1/img-3fe6898a0cd4-0_1.png"
+  ],
+  "16154226749c6ce9.png": [
+    "textures/menu/1/npcface/2_0.png",
+    "textures/menu/4/npcface/2_0.png"
+  ],
+  "162acd759df99225.png": [
+    "textures/menu/0/dmap1-3ab3efd517ea-0_0.png",
+    "textures/menu/0/dmap1_0.png",
+    "textures/menu/1/dmap1-960bbbf220db-0_0.png",
+    "textures/menu/1/dmap1_0.png",
+    "textures/menu/2/dmap1-93bdc7fbcf2a-0_0.png",
+    "textures/menu/2/dmap1_0.png",
+    "textures/menu/3/dmap1-10f28be0bf52-0_0.png",
+    "textures/menu/3/dmap1_0.png",
+    "textures/menu/4/dmap1-19ac8f0f6613-0_0.png",
+    "textures/menu/4/dmap1_0.png",
+    "textures/menu/5/dmap1-1dcf3ab1fc17-0_0.png",
+    "textures/menu/5/dmap1_0.png"
+  ],
+  "169a78124328f7c4.png": [
+    "textures/dungeon/articles/tex01_1_15.png"
+  ],
+  "16ac562b894886a4.png": [
+    "textures/meswin/eu/fra/pushstart_0.png"
+  ],
+  "16c4ca4b19cd78dc.png": [
+    "textures/menu/2/mntx_5.png"
+  ],
+  "172929d916524ec6.png": [
+    "textures/dungeon/image/s_title/logo_d06_1_0.png"
+  ],
+  "17fdc73d3e7f7782.png": [
+    "textures/dungeon/articles/pack01_1.png"
+  ],
+  "18c6bf8e376cc28e.png": [
+    "textures/event/e00/e70/honsen_1_0.png"
+  ],
+  "18dafd8869962dd0.png": [
+    "textures/menu/5/omake-bb47ad91cb7a-0_1.png",
+    "textures/menu/5/omake_1.png"
+  ],
+  "1930498c104a1674.png": [
+    "textures/event/e800/d07domari/d07domari01_3_0.png"
+  ],
+  "19aad184607326a7.png": [
+    "textures/menu/5/npcface/5_0.png"
+  ],
+  "19c812b57f364700.png": [
+    "textures/menu/2/g-3896eddde23e-0_0.png",
+    "textures/menu/2/g_0.png"
+  ],
+  "1a0ae9fc526f07ac.png": [
+    "textures/menu/0/npcface/0_0.png",
+    "textures/menu/1/npcface/0_0.png",
+    "textures/menu/2/npcface/0_0.png",
+    "textures/menu/3/npcface/0_0.png",
+    "textures/menu/4/npcface/0_0.png",
+    "textures/menu/5/npcface/0_0.png"
+  ],
+  "1ab0a2f43528890f.png": [
+    "textures/dungeon/image/seal/ao_fuuin_5_0.png"
+  ],
+  "1ad6e576fa208f3f.png": [
+    "textures/menu/5/npcface/16_0.png"
+  ],
+  "1b624f7eb696fdc8.png": [
+    "textures/menu/3/npcface/13_0.png"
+  ],
+  "1c3e42e0053f7ecb.png": [
+    "textures/menu/3/chap4_1.png"
+  ],
+  "1c590eb333299519.png": [
+    "textures/menu/4/mntx_3.png"
+  ],
+  "1c6b1eea8ee21ea0.png": [
+    "textures/dungeon/image/s_title/logo_d04_5_0.png"
+  ],
+  "1c932ad542e63bf1.png": [
+    "textures/sg/gyo/grttex_new3_0.png"
+  ],
+  "1cd372805894b56e.png": [
+    "textures/event/e800/d07domari/d07domari03_2_0.png"
+  ],
+  "1d715222fbce360f.png": [
+    "textures/menu/5/chap4_1.png"
+  ],
+  "1d8440dee960f2f8.png": [
+    "textures/sg/fish/linetens-94233407feff-0_1.png"
+  ],
+  "1d95cb8668e77362.png": [
+    "textures/menu/5/mosbox_0.png",
+    "textures/menu/5/out_0.png"
+  ],
+  "1da50c759d4c8044.png": [
+    "textures/event/e100/e110/e110telop01-60b3624cea5e-0_0.png"
+  ],
+  "1e07a004909ff05a.png": [
+    "textures/event/e400/e416/e416telop01_4_0.png"
+  ],
+  "1e0d827dfb20978a.png": [
+    "textures/menu/1/npcface/15_0.png",
+    "textures/menu/2/npcface/15_0.png",
+    "textures/menu/4/npcface/15_0.png"
+  ],
+  "1e3c13b47142290e.png": [
+    "textures/menu/2/dmap3-583c1a8dfc71-0_4.png",
+    "textures/menu/2/dmap3_4.png"
+  ],
+  "1ed66d8802ce37c1.png": [
+    "textures/event/e600/e624/e624telop01_4_0.png"
+  ],
+  "1ef6f6f413c77575.png": [
+    "textures/menu/4/omake-6b127c8b85c9-0_0.png",
+    "textures/menu/4/omake_0.png"
+  ],
+  "1f9e40faa6a69d4d.png": [
+    "textures/dungeon/image/s_title/logo_d00_3_0.png"
+  ],
+  "20281bed3b6c381a.png": [
+    "textures/menu/2/npcface/1_0.png"
+  ],
+  "20f901bbe783a19f.png": [
+    "textures/dungeon/image/senmetsu/finish_2_0.png"
+  ],
+  "21144fb685c81b31.png": [
+    "textures/menu/0/dmap2-e9a6817aaf0e-0_0.png",
+    "textures/menu/0/dmap2_0.png",
+    "textures/menu/1/dmap2-675001dcc0ee-0_0.png",
+    "textures/menu/1/dmap2_0.png",
+    "textures/menu/2/dmap2-d6bc8931ffd5-0_0.png",
+    "textures/menu/2/dmap2_0.png",
+    "textures/menu/3/dmap2-822d0adec477-0_0.png",
+    "textures/menu/3/dmap2_0.png",
+    "textures/menu/4/dmap2-7c3fba3d5979-0_0.png",
+    "textures/menu/4/dmap2_0.png",
+    "textures/menu/5/dmap2-a267b04f95cf-0_0.png",
+    "textures/menu/5/dmap2_0.png"
+  ],
+  "212ba17901a36362.png": [
+    "textures/event/e00/e75/gyoname_3_0.png"
+  ],
+  "2159ae52d061511e.png": [
+    "textures/menu/3/out-cf60b60e4a24-0_0.png"
+  ],
+  "21a5883b45947aba.png": [
+    "textures/menu/0/inv_bg-30f9b4df855c-0_0.png",
+    "textures/menu/0/inv_bg-57d359ee1f97-0_0.png",
+    "textures/menu/0/inv_bg-719a0e05c455-0_0.png",
+    "textures/menu/0/inv_bg-b885737bdeb6-0_0.png",
+    "textures/menu/0/inv_bg-ea48f5eed646-0_0.png",
+    "textures/menu/0/inv_bg_0.png",
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_0.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_0.png",
+    "textures/menu/1/inv_bg_0.png",
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_0.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_0.png",
+    "textures/menu/2/inv_bg_0.png",
+    "textures/menu/3/inv_bg-33e308ae00dc-0_0.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_0.png",
+    "textures/menu/3/inv_bg_0.png",
+    "textures/menu/4/inv_bg-d303af8be958-0_0.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_0.png",
+    "textures/menu/4/inv_bg_0.png",
+    "textures/menu/5/inv_bg-7cba2591df9a-0_0.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_0.png",
+    "textures/menu/5/inv_bg_0.png"
+  ],
+  "21e20198ec4a54a6.png": [
+    "textures/menu/3/map-2fb4ecf336a3-0_1.png",
+    "textures/menu/3/map-d0d9f15057ad-0_1.png",
+    "textures/menu/3/map-de7d86fedbcb-0_1.png",
+    "textures/menu/3/map_1.png"
+  ],
+  "21ee5baf49717af2.png": [
+    "textures/event/e600/e636/e636telop01_2_0.png"
+  ],
+  "229df7a8e2365e9d.png": [
+    "textures/menu/5/npcface/20_0.png"
+  ],
+  "22a159d1dc71ae58.png": [
+    "textures/menu/5/chap3_1.png"
+  ],
+  "22ad0ebc95a9a706.png": [
+    "textures/event/e200/e204/e204telop01_5_0.png"
+  ],
+  "22be526ab7e03610.png": [
+    "textures/menu/2/chr_bg-8f2c86ab9464-0_1.png",
+    "textures/menu/2/chr_bg_1.png",
+    "textures/menu/2/npcdata_0.png"
+  ],
+  "22f6927e549ca398.png": [
+    "textures/dungeon/image/seal/aka_fuuin_4_0.png"
+  ],
+  "2313a28e5aea4ec7.png": [
+    "textures/dungeon/image/senmetsu/finish_4_0.png"
+  ],
+  "23770a7fa6d572d5.png": [
+    "textures/menu/1/dmap0-515b557c444a-0_2.png",
+    "textures/menu/1/dmap0_2.png",
+    "textures/menu/1/dmap1-960bbbf220db-0_3.png",
+    "textures/menu/1/dmap1_3.png",
+    "textures/menu/1/dmap2-675001dcc0ee-0_3.png",
+    "textures/menu/1/dmap2_3.png",
+    "textures/menu/1/dmap3-14c30d79d273-0_3.png",
+    "textures/menu/1/dmap3_3.png",
+    "textures/menu/1/dmap4-fae54b018087-0_3.png",
+    "textures/menu/1/dmap4_3.png",
+    "textures/menu/1/dmap5-9526b694df50-0_3.png",
+    "textures/menu/1/dmap5_3.png",
+    "textures/menu/1/dmap6-2af4509321ed-0_3.png",
+    "textures/menu/1/dmap6_3.png"
+  ],
+  "2447157a7094375e.png": [
+    "textures/event/e600/e632/e632telop01_3_0.png"
+  ],
+  "244a87104a0e9275.png": [
+    "textures/menu/5/inv_bg-7cba2591df9a-0_1.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_1.png",
+    "textures/menu/5/inv_bg_1.png"
+  ],
+  "24503db87dec54bd.png": [
+    "textures/menu/1/npcface/21_0.png",
+    "textures/menu/2/npcface/21_0.png",
+    "textures/menu/4/npcface/21_0.png"
+  ],
+  "246f2a7edbd0e115.png": [
+    "textures/menu/0/mn_bg_0.png",
+    "textures/menu/0/op_bg-1e24fc03af0d-0_0.png",
+    "textures/menu/0/op_bg-532fde47a261-0_0.png",
+    "textures/menu/0/op_bg-71e71a220f43-0_0.png",
+    "textures/menu/0/op_bg-82083d4c2ce3-0_0.png",
+    "textures/menu/0/op_bg-f0bf79ce6284-0_0.png",
+    "textures/menu/0/op_bg_0.png",
+    "textures/menu/1/op_bg-61edd4d5e8e7-0_0.png",
+    "textures/menu/1/op_bg_0.png",
+    "textures/menu/2/op_bg-5d491a250f1d-0_0.png",
+    "textures/menu/2/op_bg-748523790ae1-0_0.png",
+    "textures/menu/3/op_bg-c884681ac097-0_0.png",
+    "textures/menu/3/op_bg_0.png",
+    "textures/menu/4/op_bg-0b9763629443-0_0.png",
+    "textures/menu/4/op_bg_0.png",
+    "textures/menu/5/mn_bg_0.png",
+    "textures/menu/5/op_bg-7087e1bfe86f-0_0.png",
+    "textures/menu/5/op_bg_0.png"
+  ],
+  "24bceea79d0cb020.png": [
+    "textures/menu/5/npcface/19_0.png"
+  ],
+  "251e91f2837df179.png": [
+    "textures/menu/0/dmap0-a2e1cb79617d-0_3.png",
+    "textures/menu/0/dmap0_3.png",
+    "textures/menu/0/dmap1-3ab3efd517ea-0_2.png",
+    "textures/menu/0/dmap1_2.png",
+    "textures/menu/0/dmap2-e9a6817aaf0e-0_2.png",
+    "textures/menu/0/dmap2_2.png",
+    "textures/menu/0/dmap3-f1dc4e710160-0_2.png",
+    "textures/menu/0/dmap3_2.png",
+    "textures/menu/0/dmap4-fe7e1391743c-0_2.png",
+    "textures/menu/0/dmap4_2.png",
+    "textures/menu/0/dmap5-a2efd6b6b444-0_2.png",
+    "textures/menu/0/dmap5_2.png",
+    "textures/menu/0/dmap6-c0f1974892d4-0_2.png",
+    "textures/menu/0/dmap6_2.png",
+    "textures/menu/1/dmap0-515b557c444a-0_3.png",
+    "textures/menu/1/dmap0_3.png",
+    "textures/menu/1/dmap1-960bbbf220db-0_2.png",
+    "textures/menu/1/dmap1_2.png",
+    "textures/menu/1/dmap2-675001dcc0ee-0_2.png",
+    "textures/menu/1/dmap2_2.png",
+    "textures/menu/1/dmap3-14c30d79d273-0_2.png",
+    "textures/menu/1/dmap3_2.png",
+    "textures/menu/1/dmap4-fae54b018087-0_2.png",
+    "textures/menu/1/dmap4_2.png",
+    "textures/menu/1/dmap5-9526b694df50-0_2.png",
+    "textures/menu/1/dmap5_2.png",
+    "textures/menu/1/dmap6-2af4509321ed-0_2.png",
+    "textures/menu/1/dmap6_2.png",
+    "textures/menu/2/dmap0-e9e95c8506f5-0_3.png",
+    "textures/menu/2/dmap0_3.png",
+    "textures/menu/2/dmap1-93bdc7fbcf2a-0_2.png",
+    "textures/menu/2/dmap1_2.png",
+    "textures/menu/2/dmap2-d6bc8931ffd5-0_2.png",
+    "textures/menu/2/dmap2_2.png",
+    "textures/menu/2/dmap3-583c1a8dfc71-0_2.png",
+    "textures/menu/2/dmap3_2.png",
+    "textures/menu/2/dmap4-91c580ab661b-0_2.png",
+    "textures/menu/2/dmap4_2.png",
+    "textures/menu/2/dmap5-37bc82f50150-0_2.png",
+    "textures/menu/2/dmap5_2.png",
+    "textures/menu/2/dmap6-a58eb1901953-0_0.png",
+    "textures/menu/2/dmap6_0.png",
+    "textures/menu/3/dmap0-65f8b77fa2cd-0_3.png",
+    "textures/menu/3/dmap0_3.png",
+    "textures/menu/3/dmap1-10f28be0bf52-0_2.png",
+    "textures/menu/3/dmap1_2.png",
+    "textures/menu/3/dmap2-822d0adec477-0_2.png",
+    "textures/menu/3/dmap2_2.png",
+    "textures/menu/3/dmap3-c95ec23fd77c-0_2.png",
+    "textures/menu/3/dmap3_2.png",
+    "textures/menu/3/dmap4-483492f1d3f8-0_2.png",
+    "textures/menu/3/dmap4_2.png",
+    "textures/menu/3/dmap5-cbf16585180f-0_2.png",
+    "textures/menu/3/dmap5_2.png",
+    "textures/menu/3/dmap6-c76aa41561e2-0_2.png",
+    "textures/menu/3/dmap6_2.png",
+    "textures/menu/4/dmap0-06d73f5c875d-0_3.png",
+    "textures/menu/4/dmap0_3.png",
+    "textures/menu/4/dmap1-19ac8f0f6613-0_2.png",
+    "textures/menu/4/dmap1_2.png",
+    "textures/menu/4/dmap2-7c3fba3d5979-0_2.png",
+    "textures/menu/4/dmap2_2.png",
+    "textures/menu/4/dmap3-279dd2086ebc-0_2.png",
+    "textures/menu/4/dmap3_2.png",
+    "textures/menu/4/dmap4-83581e8ebf5b-0_2.png",
+    "textures/menu/4/dmap4_2.png",
+    "textures/menu/4/dmap5-868330b928ba-0_2.png",
+    "textures/menu/4/dmap5_2.png",
+    "textures/menu/4/dmap6-9353d636a854-0_2.png",
+    "textures/menu/4/dmap6_2.png",
+    "textures/menu/5/dmap0-dcf1ac55aef7-0_3.png",
+    "textures/menu/5/dmap0_3.png",
+    "textures/menu/5/dmap1-1dcf3ab1fc17-0_2.png",
+    "textures/menu/5/dmap1_2.png",
+    "textures/menu/5/dmap2-a267b04f95cf-0_2.png",
+    "textures/menu/5/dmap2_2.png",
+    "textures/menu/5/dmap3-40088d21091d-0_2.png",
+    "textures/menu/5/dmap3_2.png",
+    "textures/menu/5/dmap4-fe989d6320df-0_2.png",
+    "textures/menu/5/dmap4_2.png",
+    "textures/menu/5/dmap5-b0c60ad375d1-0_2.png",
+    "textures/menu/5/dmap5_2.png",
+    "textures/menu/5/dmap6-b1d5aebe83e8-0_2.png",
+    "textures/menu/5/dmap6_2.png"
+  ],
+  "25521c29c0364b5a.png": [
+    "textures/event/e300/e352/e352telop01_5_0.png"
+  ],
+  "25aaac6701721f7a.png": [
+    "textures/menu/2/mntx_0.png"
+  ],
+  "25b347c2e7e22f6c.png": [
+    "textures/event/e500/e528/e528telop01_1_0.png",
+    "textures/event/e500/e528/e528telop01_5_0.png"
+  ],
+  "25df41dc04ae7c50.png": [
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_3.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_3.png",
+    "textures/menu/1/inv_bg_3.png"
+  ],
+  "25f86aad23bf7228.png": [
+    "textures/event/e200/e204/e204telop01_2_0.png"
+  ],
+  "2630f2b7a8f48e62.png": [
+    "textures/event/e400/e416/e416telop01_2_0.png"
+  ],
+  "26339cf289864173.png": [
+    "textures/sg/fish/linetens-3650599f8a10-0_1.png"
+  ],
+  "2682befac3a760ad.png": [
+    "textures/menu/4/dmap0-06d73f5c875d-0_4.png",
+    "textures/menu/4/dmap0_4.png"
+  ],
+  "26d706ff0f1a8646.png": [
+    "textures/menu/2/npcface/11_0.png"
+  ],
+  "276d831c12aa11e2.png": [
+    "textures/dungeon/image/throw_0.png"
+  ],
+  "27d4a39f86bc6bce.png": [
+    "textures/menu/2/chap3_1.png"
+  ],
+  "2814cf041a1fd60a.png": [
+    "textures/menu/1/npcface/19_0.png",
+    "textures/menu/2/npcface/19_0.png",
+    "textures/menu/4/npcface/19_0.png"
+  ],
+  "2823a60ec359cecf.png": [
+    "textures/menu/0/dmap6-c0f1974892d4-0_1.png",
+    "textures/menu/0/dmap6_1.png",
+    "textures/menu/1/dmap6-2af4509321ed-0_1.png",
+    "textures/menu/1/dmap6_1.png",
+    "textures/menu/2/dmap4-91c580ab661b-0_1.png",
+    "textures/menu/2/dmap4_1.png",
+    "textures/menu/2/dmap6-a58eb1901953-0_2.png",
+    "textures/menu/2/dmap6_2.png",
+    "textures/menu/3/dmap6-c76aa41561e2-0_1.png",
+    "textures/menu/3/dmap6_1.png",
+    "textures/menu/4/dmap6-9353d636a854-0_1.png",
+    "textures/menu/4/dmap6_1.png",
+    "textures/menu/5/dmap6-b1d5aebe83e8-0_1.png",
+    "textures/menu/5/dmap6_1.png"
+  ],
+  "2882789373c813c8.png": [
+    "textures/menu/2/mntx-e9ba84704cc8-0_1.png"
+  ],
+  "28b0b81afd3ee77c.png": [
+    "textures/dungeon/sphida/sphida_bar_4_1.png"
+  ],
+  "297c29d5255be9a7.png": [
+    "textures/event/e600/e624/e624telop01_5_0.png"
+  ],
+  "29a1c754f4085217.png": [
+    "textures/menu/3/chap5_1.png"
+  ],
+  "29be39af6cd274d8.png": [
+    "textures/menu/5/npcface/9_0.png"
+  ],
+  "29c4ce09c7cb3d0d.png": [
+    "textures/dungeon/image/s_title/logo_d06_5_0.png"
+  ],
+  "29d7e8c8f2e9ec63.png": [
+    "textures/sg/gyo/grttex_new6_3_0.png"
+  ],
+  "29e523cddd825f1b.png": [
+    "textures/event/e800/e808/e808telop01_3_0.png"
+  ],
+  "2a1b5051d14deec3.png": [
+    "textures/event/e800/d07domari/d07domari04_1_0.png"
+  ],
+  "2a96563987096519.png": [
+    "textures/event/e800/e816/e816telop01_3_0.png"
+  ],
+  "2ad252911093fe55.png": [
+    "textures/event/e700/e728/e728telop04_5_0.png"
+  ],
+  "2ad5bb441a438af3.png": [
+    "textures/event/e600/e624/e624telop01_3_0.png"
+  ],
+  "2ba956c12c085e06.png": [
+    "textures/dungeon/image/s_title/logo_d00_1_0.png"
+  ],
+  "2d4d8f452b95a865.png": [
+    "textures/menu/1/npcface/11_0.png",
+    "textures/menu/4/npcface/11_0.png"
+  ],
+  "2d8e947391cfb67a.png": [
+    "textures/sg/fish/fish_juji-0e70d17c1986-0_0.png",
+    "textures/sg/fish/fish_juji-56f345b9eae8-0_0.png",
+    "textures/sg/fish/fish_juji-7da703efd1e8-0_0.png",
+    "textures/sg/fish/fish_juji-b3f541aaefd0-0_0.png",
+    "textures/sg/fish/fish_juji-b4a65bcefd50-0_0.png",
+    "textures/sg/fish/fish_juji-ddce67468a75-0_0.png",
+    "textures/sg/fish/fish_juji_0.png"
+  ],
+  "2d90ef7d4ef46efd.png": [
+    "textures/menu/0/dmap2-e9a6817aaf0e-0_1.png",
+    "textures/menu/0/dmap2_1.png",
+    "textures/menu/1/dmap2-675001dcc0ee-0_1.png",
+    "textures/menu/1/dmap2_1.png",
+    "textures/menu/2/dmap2-d6bc8931ffd5-0_1.png",
+    "textures/menu/2/dmap2_1.png",
+    "textures/menu/3/dmap2-822d0adec477-0_1.png",
+    "textures/menu/3/dmap2_1.png",
+    "textures/menu/4/dmap2-7c3fba3d5979-0_1.png",
+    "textures/menu/4/dmap2_1.png",
+    "textures/menu/5/dmap2-a267b04f95cf-0_1.png",
+    "textures/menu/5/dmap2_1.png"
+  ],
+  "2d9a83ef87609560.png": [
+    "textures/event/e400/e440/e440telop01_3_0.png"
+  ],
+  "2eab53b051bb68e0.png": [
+    "textures/menu/allitem_0.png"
+  ],
+  "2eb25e5eaa64e60f.png": [
+    "textures/sg/fish/linetens-94233407feff-0_0.png"
+  ],
+  "2f174e1caf4cef23.png": [
+    "textures/dungeon/image/senmetsu/finish_3_0.png"
+  ],
+  "2f8b71a600200822.png": [
+    "textures/menu/0/chap0_2.png",
+    "textures/menu/0/chap1_2.png",
+    "textures/menu/0/chap2_2.png",
+    "textures/menu/0/chap3_2.png",
+    "textures/menu/0/chap4_2.png",
+    "textures/menu/0/edmenu-c70f479fb51a-0_1.png",
+    "textures/menu/0/edmenu-e7fe17af575c-0_1.png",
+    "textures/menu/0/repair_powder2d_0.png",
+    "textures/menu/1/repair_powder2d_0.png",
+    "textures/menu/2/repair_powder2d_0.png",
+    "textures/menu/3/repair_powder2d_0.png",
+    "textures/menu/4/repair_powder2d_0.png",
+    "textures/menu/5/repair_powder2d_0.png",
+    "textures/menu/edmenu_1.png",
+    "textures/menu/eff/repair_powder2d_0.png"
+  ],
+  "30032b459360c138.png": [
+    "textures/event/e800/e816/e816telop01_2_0.png"
+  ],
+  "30a0c334d8e1a924.png": [
+    "textures/menu/2/img-a306d794f411-0_0.png"
+  ],
+  "30dfd2001295cc37.png": [
+    "textures/menu/5/npcface/4_0.png"
+  ],
+  "30f5b21748cb46b5.png": [
+    "textures/menu/2/mntx_3.png"
+  ],
+  "31070eaadc57f729.png": [
+    "textures/event/e200/e257/e257telop01_3_0.png"
+  ],
+  "315358e2dfdb9928.png": [
+    "textures/sg/gyo/grttex_new6_1_0.png",
+    "textures/sg/gyo/grttex_new6_6_0.png"
+  ],
+  "31d7e4003c045cd9.png": [
+    "textures/event/e300/e336/e336telop01_4_0.png"
+  ],
+  "31f4b6323c8b15de.png": [
+    "textures/menu/1/npcface/25_0.png"
+  ],
+  "324fe2eb2d044a38.png": [
+    "textures/menu/1/out_1.png"
+  ],
+  "326461fa0701deda.png": [
+    "textures/menu/1/dmap3-14c30d79d273-0_4.png",
+    "textures/menu/1/dmap3_4.png"
+  ],
+  "334ec0b1370db5bb.png": [
+    "textures/event/e00/e75/suuji_2_0.png"
+  ],
+  "3381beb695c7c417.png": [
+    "textures/event/e300/e336/e336telop01_2_0.png"
+  ],
+  "33991b6c5258410e.png": [
+    "textures/menu/5/npcface/15_0.png"
+  ],
+  "340ca5ceec0d5ff4.png": [
+    "textures/event/e800/d07domari/d07domari04_4_0.png"
+  ],
+  "34741e6eb1d5bc83.png": [
+    "textures/menu/1/dmap0-515b557c444a-0_4.png",
+    "textures/menu/1/dmap0_4.png"
+  ],
+  "34c9b5497e049a1a.png": [
+    "textures/menu/4/chap1_1.png"
+  ],
+  "34d79012e8ce95c2.png": [
+    "textures/event/e700/e728/e728telop04_1_0.png"
+  ],
+  "36c635d4ef9e6fdf.png": [
+    "textures/menu/4/npcface/14_0.png"
+  ],
+  "37333dc142779f6c.png": [
+    "textures/menu/3/mntx_3.png"
+  ],
+  "37500f3e13cc8d66.png": [
+    "textures/menu/2/dmap2-d6bc8931ffd5-0_4.png",
+    "textures/menu/2/dmap2_4.png"
+  ],
+  "3778fd4fc6bdeb58.png": [
+    "textures/menu/5/npcface/1_0.png"
+  ],
+  "378f1a43fd867dfd.png": [
+    "textures/dungeon/image/s_title/logo_d00_5_0.png"
+  ],
+  "389cedb2ffd05ea7.png": [
+    "textures/menu/g_heki6_0.png"
+  ],
+  "38ad6fb24a348b74.png": [
+    "textures/event/e800/d07domari/d07domari02_2_0.png"
+  ],
+  "38d8f13734a0008b.png": [
+    "textures/img/2/skip_0.png"
+  ],
+  "38e7f03fe531a886.png": [
+    "textures/menu/1/npcface/12_0.png"
+  ],
+  "396f4fa19f8ffd93.png": [
+    "textures/event/e00/e70/matchrace_5_0.png"
+  ],
+  "399c34e809ceae87.png": [
+    "textures/menu/1/mntx_0.png"
+  ],
+  "39cbad26ec1ea750.png": [
+    "textures/menu/1/mntx_1.png"
+  ],
+  "3a09357973290eac.png": [
+    "textures/dungeon/image/res_0.png"
+  ],
+  "3b6125be7981dc88.png": [
+    "textures/event/e600/e608/e608telop01_5_0.png"
+  ],
+  "3b76994599d0a2f6.png": [
+    "textures/event/e100/e110/e110telop01_3_0.png"
+  ],
+  "3beddce244ab2484.png": [
+    "textures/event/e800/e808/e808telop01_2_0.png"
+  ],
+  "3bf0814596412c06.png": [
+    "textures/event/e600/e628/e628telop01_1_0.png"
+  ],
+  "3c9431ef4b3b1820.png": [
+    "textures/sg/gyo/grttex_0.png"
+  ],
+  "3cb99ee7034ebd7d.png": [
+    "textures/event/e00/e75/gyoname_4_0.png"
+  ],
+  "3ce1c42005735e5a.png": [
+    "textures/menu/3/dmap0-65f8b77fa2cd-0_2.png",
+    "textures/menu/3/dmap0_2.png",
+    "textures/menu/3/dmap1-10f28be0bf52-0_3.png",
+    "textures/menu/3/dmap1_3.png",
+    "textures/menu/3/dmap2-822d0adec477-0_3.png",
+    "textures/menu/3/dmap2_3.png",
+    "textures/menu/3/dmap3-c95ec23fd77c-0_3.png",
+    "textures/menu/3/dmap3_3.png",
+    "textures/menu/3/dmap4-483492f1d3f8-0_3.png",
+    "textures/menu/3/dmap4_3.png",
+    "textures/menu/3/dmap5-cbf16585180f-0_3.png",
+    "textures/menu/3/dmap5_3.png",
+    "textures/menu/3/dmap6-c76aa41561e2-0_3.png",
+    "textures/menu/3/dmap6_3.png"
+  ],
+  "3d5cf7efc2d42b0b.png": [
+    "textures/dungeon/sphida/sphida_bar_2_0.png"
+  ],
+  "3e3b594f8841419d.png": [
+    "textures/event/e600/e632/e632telop01_5_0.png"
+  ],
+  "3e4fda91c10a1cab.png": [
+    "textures/menu/3/chap2_1.png"
+  ],
+  "3f8c95540afc1e98.png": [
+    "textures/dungeon/image/s_title/logo_d06_2_0.png"
+  ],
+  "3fef4aa4da5a748d.png": [
+    "textures/menu/1/chap4_1.png"
+  ],
+  "4033a5e90c0e0594.png": [
+    "textures/menu/0/dmap3-f1dc4e710160-0_1.png",
+    "textures/menu/0/dmap3_1.png",
+    "textures/menu/1/dmap3-14c30d79d273-0_1.png",
+    "textures/menu/1/dmap3_1.png",
+    "textures/menu/2/dmap3-583c1a8dfc71-0_0.png",
+    "textures/menu/2/dmap3_0.png",
+    "textures/menu/3/dmap3-c95ec23fd77c-0_1.png",
+    "textures/menu/3/dmap3_1.png",
+    "textures/menu/4/dmap3-279dd2086ebc-0_1.png",
+    "textures/menu/4/dmap3_1.png",
+    "textures/menu/5/dmap3-40088d21091d-0_1.png",
+    "textures/menu/5/dmap3_1.png"
+  ],
+  "4126f854f8a6397e.png": [
+    "textures/menu/4/g-f2f1d5b9116d-0_2.png",
+    "textures/menu/4/g_2.png",
+    "textures/menu/4/img-aff20244f7c8-0_2.png",
+    "textures/menu/4/inv_bg-d303af8be958-0_2.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_2.png",
+    "textures/menu/4/inv_bg_2.png",
+    "textures/menu/4/item_1.png"
+  ],
+  "4186550695999e5a.png": [
+    "textures/menu/5/npcface/12_0.png"
+  ],
+  "41c17aa40ea28ea1.png": [
+    "textures/dungeon/image/s_title/logo_d05_4_0.png"
+  ],
+  "4214f5270dc304cd.png": [
+    "textures/menu/aqua/amenu2_0.png"
+  ],
+  "4227f77578863c6b.png": [
+    "textures/title/title1_0.png",
+    "textures/title/title2_0.png",
+    "textures/title/title3_0.png",
+    "textures/title/title4_0.png",
+    "textures/title/title5_0.png"
+  ],
+  "422b3da2f828942f.png": [
+    "textures/event/e600/e636/e636telop01_1_0.png"
+  ],
+  "42655c9fe17154f2.png": [
+    "textures/event/e800/e816/e816telop01_1_0.png"
+  ],
+  "42e32375cffd1053.png": [
+    "textures/img/esystem1_0.png"
+  ],
+  "4309c62f2cb232c9.png": [
+    "textures/meswin/eu/fra/gaiji_0.png"
+  ],
+  "440104fa24b4484d.png": [
+    "textures/menu/2/embedded-offset-353872_1-28fa7a6368f7-0.png",
+    "textures/menu/2/embedded-offset-353872_1-4ec515686542-0.png",
+    "textures/menu/2/embedded-offset-353872_1-d741f38fc1c3-0.png",
+    "textures/menu/2/embedded-offset-353872_1.png"
+  ],
+  "4436477d3be49467.png": [
+    "textures/event/e100/e110/e110telop01_1_0.png"
+  ],
+  "444ae6342c101a42.png": [
+    "textures/menu/4/mntx_1.png"
+  ],
+  "44afad8e82147d13.png": [
+    "textures/menu/3/npcface/18_0.png"
+  ],
+  "4535c3a45cdfc312.png": [
+    "textures/event/e00/e75/gyoname_1_0.png"
+  ],
+  "45b7182df131dd84.png": [
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_1.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_1.png",
+    "textures/menu/1/inv_bg_1.png"
+  ],
+  "45ea184348b02f38.png": [
+    "textures/menu/5/dmap4-fe989d6320df-0_4.png",
+    "textures/menu/5/dmap4_4.png"
+  ],
+  "464af93afd1e839c.png": [
+    "textures/menu/1/g-91024f269b64-0_0.png",
+    "textures/menu/1/g_0.png"
+  ],
+  "464f42a0ceb4fae9.png": [
+    "textures/menu/2/option_0.png"
+  ],
+  "46f542f0a3c5ae6f.png": [
+    "textures/menu/2/embedded-offset-160_1-372f6e8ed436-0.png",
+    "textures/menu/2/embedded-offset-160_1-3da6a49cd1d7-0.png",
+    "textures/menu/2/embedded-offset-160_1-5f4fe0ce2d3f-0.png",
+    "textures/menu/2/embedded-offset-160_1.png",
+    "textures/menu/2/frametex-0d1a77d032a5-0_1.png",
+    "textures/menu/2/frametex-3e9af58d2eee-0_1.png",
+    "textures/menu/2/frametex-c4d36ce8b70f-0_1.png",
+    "textures/menu/2/frametex_1.png"
+  ],
+  "471d4e19f0e10309.png": [
+    "textures/dungeon/image/senmetsu/finish_1_0.png"
+  ],
+  "473cc48c01ff4c46.png": [
+    "textures/event/e800/e816/e816telop01_4_0.png"
+  ],
+  "476a3c54797b0d1a.png": [
+    "textures/etc/g_edit-12ada3ace095-0_1.png"
+  ],
+  "47c1b84c15a54a56.png": [
+    "textures/event/e500/e528/e528telop01_3_0.png"
+  ],
+  "487bc8dbd1346a2a.png": [
+    "textures/sg/fish/linetens-8a7a518b5eff-0_1.png"
+  ],
+  "4892df7cc19a6898.png": [
+    "textures/menu/edmenu_0.png"
+  ],
+  "48bf44bd75a3af62.png": [
+    "textures/menu/0/dmap0-a2e1cb79617d-0_1.png",
+    "textures/menu/0/dmap0_1.png",
+    "textures/menu/1/dmap0-515b557c444a-0_1.png",
+    "textures/menu/1/dmap0_1.png",
+    "textures/menu/2/dmap0-e9e95c8506f5-0_1.png",
+    "textures/menu/2/dmap0_1.png",
+    "textures/menu/3/dmap0-65f8b77fa2cd-0_1.png",
+    "textures/menu/3/dmap0_1.png",
+    "textures/menu/4/dmap0-06d73f5c875d-0_1.png",
+    "textures/menu/4/dmap0_1.png",
+    "textures/menu/5/dmap0-dcf1ac55aef7-0_1.png",
+    "textures/menu/5/dmap0_1.png"
+  ],
+  "48f5906c07f20baa.png": [
+    "textures/dungeon/image/s_title/logo_d03_3_0.png"
+  ],
+  "4992479712965fab.png": [
+    "textures/sg/fish/linetens-e08fb98ba6bb-0_0.png"
+  ],
+  "4a0a81435e412261.png": [
+    "textures/event/e800/d07domari/d07domari04_3_0.png"
+  ],
+  "4a48d089e97c47a4.png": [
+    "textures/menu/0/spectre-e032ffd93099-0_0.png",
+    "textures/menu/0/spectre_0.png",
+    "textures/menu/1/spectre-a1d5d4dc05b1-0_0.png",
+    "textures/menu/1/spectre_0.png",
+    "textures/menu/2/spectre-b0af4c4931b1-0_0.png",
+    "textures/menu/2/spectre_0.png",
+    "textures/menu/3/spectre-5116b59ebec4-0_0.png",
+    "textures/menu/3/spectre_0.png",
+    "textures/menu/4/spectre-49868528c7da-0_0.png",
+    "textures/menu/4/spectre_0.png",
+    "textures/menu/5/spectre-4a3d43d24eda-0_0.png",
+    "textures/menu/5/spectre_0.png",
+    "textures/menu/spectre_0.png"
+  ],
+  "4ba3bc86841f4346.png": [
+    "textures/event/e00/e70/matchrace_4_0.png"
+  ],
+  "4c293e352e50a537.png": [
+    "textures/event/e500/e532/e532telop01_5_0.png"
+  ],
+  "4c7f1ace76d31330.png": [
+    "textures/sg/fish/linetens-cb28a234cedc-0_1.png",
+    "textures/sg/fish/linetens_1.png"
+  ],
+  "4c84e77996527d96.png": [
+    "textures/img/esystem2_0.png"
+  ],
+  "4c985140f0c7e262.png": [
+    "textures/menu/1/npcface/14_0.png"
+  ],
+  "4cd6437474a919f1.png": [
+    "textures/event/e600/e608/e608telop01_1_0.png"
+  ],
+  "4e9cf8f4871c712d.png": [
+    "textures/title/hdd0_3.png"
+  ],
+  "4ec4c49560b575ff.png": [
+    "textures/event/e300/e352/e352telop01_4_0.png"
+  ],
+  "4f19035d8d77c348.png": [
+    "textures/menu/3/npcface/9_0.png"
+  ],
+  "4fd31d54e2dbf650.png": [
+    "textures/title/hdd0_4.png"
+  ],
+  "503c9cbb622763aa.png": [
+    "textures/menu/5/mntx-8e59837f467d-0_0.png"
+  ],
+  "50ad37ec09a1abaa.png": [
+    "textures/dungeon/image/seal/aka_fuuin_5_0.png"
+  ],
+  "50eded9b57aa1c55.png": [
+    "textures/menu/1/mntx-a89b4718196c-0_0.png"
+  ],
+  "51d0c2d0cdc3577b.png": [
+    "textures/menu/3/dmap4-483492f1d3f8-0_4.png",
+    "textures/menu/3/dmap4_4.png"
+  ],
+  "51fe1b9557112c81.png": [
+    "textures/event/e400/e440/e440telop01_4_0.png"
+  ],
+  "524014cf9ad16eef.png": [
+    "textures/dungeon/image/s_title/logo_d02_5_0.png"
+  ],
+  "526b399902f33381.png": [
+    "textures/event/e700/e728/e728telop02_3_0.png"
+  ],
+  "52a26ec2cf3ef0be.png": [
+    "textures/event/e700/e728/e728telop01_3_0.png"
+  ],
+  "52d1220e91bf0f57.png": [
+    "textures/event/e500/e532/e532telop01_1_0.png"
+  ],
+  "530e293fb9ff0a70.png": [
+    "textures/menu/1/npcface/26_0.png",
+    "textures/menu/2/npcface/26_0.png",
+    "textures/menu/4/npcface/26_0.png"
+  ],
+  "544203802cf613af.png": [
+    "textures/img/3/skip_0.png"
+  ],
+  "544d23e20598b267.png": [
+    "textures/event/e700/e728/e728telop02_4_0.png"
+  ],
+  "5472d14684aca976.png": [
+    "textures/event/e700/e728/e728telop05_5_0.png"
+  ],
+  "54c20741d3979a22.png": [
+    "textures/menu/5/option_0.png"
+  ],
+  "54cee92642003ef1.png": [
+    "textures/menu/1/npcface/23_0.png",
+    "textures/menu/2/npcface/23_0.png",
+    "textures/menu/4/npcface/23_0.png"
+  ],
+  "554bc1278ecc6814.png": [
+    "textures/menu/1/omake-a6ab994152a2-0_1.png",
+    "textures/menu/1/omake_1.png",
+    "textures/menu/aqua/amenu1_0.png"
+  ],
+  "559019659b9288c5.png": [
+    "textures/dungeon/image/s_title/logo_d01_3_0.png"
+  ],
+  "55e6baca42606724.png": [
+    "textures/menu/3/npcface/6_0.png"
+  ],
+  "5608668f8f5ee65f.png": [
+    "textures/event/e700/e728/e728telop05_3_0.png"
+  ],
+  "560d1159c1d054f0.png": [
+    "textures/event/e700/e728/e728telop03_2_0.png"
+  ],
+  "561f774b652bdc4b.png": [
+    "textures/event/e400/e416/e416telop01_1_0.png"
+  ],
+  "56949dd40843f586.png": [
+    "textures/event/e800/d07domari/d07domari02_4_0.png"
+  ],
+  "56e73f6c2f5d8e18.png": [
+    "textures/menu/4/img-aff20244f7c8-0_3.png",
+    "textures/menu/4/item_0.png",
+    "textures/menu/4/mosbox_3.png"
+  ],
+  "58759789b843e37c.png": [
+    "textures/event/e100/e110/e110telop01_2_0.png"
+  ],
+  "58b9da1433c59756.png": [
+    "textures/meswin/eu/ita/gaiji_0.png"
+  ],
+  "58c8ddae83c2f64d.png": [
+    "textures/dungeon/image/s_title/logo_d00_4_0.png"
+  ],
+  "59327a4b67d576b2.png": [
+    "textures/menu/0/frametex-11f6848eea4b-0_0.png",
+    "textures/menu/0/frametex-13952aebbb23-0_0.png",
+    "textures/menu/0/frametex-384a5e41f138-0_0.png",
+    "textures/menu/0/frametex-56a0512a6b99-0_0.png",
+    "textures/menu/0/frametex-585d326bc490-0_0.png",
+    "textures/menu/0/frametex-b1318a4da0ee-0_0.png",
+    "textures/menu/0/frametex-b7b798710090-0_0.png",
+    "textures/menu/0/frametex-d55e4e024e3d-0_0.png",
+    "textures/menu/0/frametex-dfc04598e95d-0_0.png",
+    "textures/menu/0/frametex-e795cf239786-0_0.png",
+    "textures/menu/0/frametex-fafb224f54b6-0_0.png",
+    "textures/menu/0/frametex_0.png",
+    "textures/menu/1/frametex-1ee5271b8485-0_0.png",
+    "textures/menu/1/frametex-51c694e54a73-0_0.png",
+    "textures/menu/1/frametex-6d035693a289-0_0.png",
+    "textures/menu/1/frametex-9c4e1c73327c-0_0.png",
+    "textures/menu/1/frametex-a3f0e86f2b56-0_0.png",
+    "textures/menu/1/frametex-dd907e90a34c-0_0.png",
+    "textures/menu/1/frametex-fd410bd742a5-0_0.png",
+    "textures/menu/1/frametex_0.png",
+    "textures/menu/2/embedded-offset-160_0-02dea17a867f-0.png",
+    "textures/menu/2/embedded-offset-160_0-41c425d6770b-0.png",
+    "textures/menu/2/embedded-offset-160_0-933651337094-0.png",
+    "textures/menu/2/embedded-offset-160_0.png",
+    "textures/menu/2/frametex-0d1a77d032a5-0_0.png",
+    "textures/menu/2/frametex-3e9af58d2eee-0_0.png",
+    "textures/menu/2/frametex-c4d36ce8b70f-0_0.png",
+    "textures/menu/2/frametex_0.png",
+    "textures/menu/3/frametex-41af62257139-0_0.png",
+    "textures/menu/3/frametex-4d8b88873980-0_0.png",
+    "textures/menu/3/frametex-6fea8ca2e91b-0_0.png",
+    "textures/menu/3/frametex-7c8c3e1de83c-0_0.png",
+    "textures/menu/3/frametex-cd26abebce32-0_0.png",
+    "textures/menu/3/frametex-cd4b54553bb9-0_0.png",
+    "textures/menu/3/frametex-deb1c1d05a19-0_0.png",
+    "textures/menu/3/frametex_0.png",
+    "textures/menu/4/frametex-07ae67773cfb-0_0.png",
+    "textures/menu/4/frametex-25e8aa9568c1-0_0.png",
+    "textures/menu/4/frametex-603687b94036-0_0.png",
+    "textures/menu/4/frametex-768ee772a535-0_0.png",
+    "textures/menu/4/frametex-de272c8cc447-0_0.png",
+    "textures/menu/4/frametex-e5a952574369-0_0.png",
+    "textures/menu/4/frametex-f1c9a6a5ded9-0_0.png",
+    "textures/menu/4/frametex_0.png",
+    "textures/menu/5/frametex-0320c11ee188-0_0.png",
+    "textures/menu/5/frametex-14655fe50cac-0_0.png",
+    "textures/menu/5/frametex-706cf415557a-0_0.png",
+    "textures/menu/5/frametex-b88d57ed5fd3-0_0.png",
+    "textures/menu/5/frametex-c0564b85b51b-0_0.png",
+    "textures/menu/5/frametex-c0a4c4ecd633-0_0.png",
+    "textures/menu/5/frametex-c7b113edc324-0_0.png",
+    "textures/menu/5/frametex_0.png"
+  ],
+  "595806a9287b1bb9.png": [
+    "textures/dungeon/image/s_title/logo_d03_4_0.png"
+  ],
+  "59a0a4d3f9f58110.png": [
+    "textures/event/e100/e107/e107telop01_2_0.png"
+  ],
+  "59c87bd6b6f56e9d.png": [
+    "textures/event/e400/e440/e440telop01_2_0.png"
+  ],
+  "5aaecdb30bf8e583.png": [
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_3.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_3.png",
+    "textures/menu/2/inv_bg_3.png"
+  ],
+  "5b026e8d6a22ce68.png": [
+    "textures/dungeon/image/s_title/logo_d02_4_0.png"
+  ],
+  "5b425e826abe4ec6.png": [
+    "textures/menu/3/npcface/5_0.png"
+  ],
+  "5b60a3145c37407a.png": [
+    "textures/event/e200/e204/e204telop01_1_0.png"
+  ],
+  "5c11dfa07a773943.png": [
+    "textures/menu/2/mntx_4.png"
+  ],
+  "5c66d4a602d656e3.png": [
+    "textures/menu/4/mntx_5.png"
+  ],
+  "5caac0408c61a9ee.png": [
+    "textures/menu/5/img_0.png"
+  ],
+  "5cd68a5470b2cfbc.png": [
+    "textures/dungeon/sphida/sphida_bar_2_1.png"
+  ],
+  "5d249aa84b329fbd.png": [
+    "textures/menu/1/out-c142b97352e8-0_0.png"
+  ],
+  "5d2d8bd762060602.png": [
+    "textures/menu/4/chap3_1.png"
+  ],
+  "5d42684bdba6d01d.png": [
+    "textures/menu/5/img-3d0ebdd2474b-0_0.png"
+  ],
+  "5d49aac0e74134ca.png": [
+    "textures/menu/0/mn_bg_1.png",
+    "textures/menu/0/op_bg-1e24fc03af0d-0_1.png",
+    "textures/menu/0/op_bg-532fde47a261-0_1.png",
+    "textures/menu/0/op_bg-71e71a220f43-0_1.png",
+    "textures/menu/0/op_bg-82083d4c2ce3-0_1.png",
+    "textures/menu/0/op_bg-f0bf79ce6284-0_1.png",
+    "textures/menu/0/op_bg_1.png",
+    "textures/menu/1/op_bg-61edd4d5e8e7-0_1.png",
+    "textures/menu/1/op_bg_1.png",
+    "textures/menu/2/op_bg-5d491a250f1d-0_1.png",
+    "textures/menu/2/op_bg-748523790ae1-0_1.png",
+    "textures/menu/3/op_bg-c884681ac097-0_1.png",
+    "textures/menu/3/op_bg_1.png",
+    "textures/menu/4/op_bg-0b9763629443-0_1.png",
+    "textures/menu/4/op_bg_1.png",
+    "textures/menu/5/mn_bg_1.png",
+    "textures/menu/5/op_bg-7087e1bfe86f-0_1.png",
+    "textures/menu/5/op_bg_1.png"
+  ],
+  "5d4ac0fa7e7d09c3.png": [
+    "textures/dungeon/minimap/d04f00_0.png",
+    "textures/dungeon/minimap/d04f02_0.png",
+    "textures/dungeon/minimap/d04f02r_0.png"
+  ],
+  "5d9bdb9f4d70b009.png": [
+    "textures/event/e100/e107/e107telop01_1_0.png"
+  ],
+  "5de8dbaa77490ebe.png": [
+    "textures/meswin/eu/spn/pushstart_0.png"
+  ],
+  "5e8cdf24800f85dc.png": [
+    "textures/menu/0/map-17bf30dfc21f-0_0.png",
+    "textures/menu/0/map-1e83b5f6d9ed-0_2.png",
+    "textures/menu/0/map-5ba7e276cd8d-0_0.png",
+    "textures/menu/1/map-1694e1264a3f-0_0.png",
+    "textures/menu/1/map-d69b7f911dc0-0_2.png",
+    "textures/menu/1/map_0.png",
+    "textures/menu/2/embedded-offset-353872_0-c6ac92fc7117-0.png",
+    "textures/menu/2/embedded-offset-353872_0.png",
+    "textures/menu/2/embedded-offset-353872_2-4545bed2a561-0.png",
+    "textures/menu/3/map-2fb4ecf336a3-0_0.png",
+    "textures/menu/3/map-de7d86fedbcb-0_2.png",
+    "textures/menu/3/map_0.png",
+    "textures/menu/4/map-453febef241b-0_0.png",
+    "textures/menu/4/map-537a70f74107-0_2.png",
+    "textures/menu/4/map_0.png",
+    "textures/menu/5/map-b8a661f3739f-0_2.png",
+    "textures/menu/5/map-cff12d4a993a-0_0.png",
+    "textures/menu/5/map_0.png"
+  ],
+  "5eccfb1962d45788.png": [
+    "textures/event/e700/e728/e728telop04_3_0.png"
+  ],
+  "5edf86a00dbef3d1.png": [
+    "textures/img/6/skip_0.png",
+    "textures/img/skip_0.png"
+  ],
+  "5efe3ce8e13d64c4.png": [
+    "textures/menu/1/chap7_1.png"
+  ],
+  "603c20b1d4ad2803.png": [
+    "textures/menu/1/chap3_1.png"
+  ],
+  "60c488f7c847f936.png": [
+    "textures/menu/4/chap2_1.png"
+  ],
+  "6187f29a1303a22d.png": [
+    "textures/event/e700/e728/e728telop06_3_0.png"
+  ],
+  "61cfdd38bf92e5f0.png": [
+    "textures/event/e800/d07domari/d07domari01_2_0.png"
+  ],
+  "620dea881a958bfd.png": [
+    "textures/event/e800/d07domari/d07domari03_3_0.png"
+  ],
+  "62d25154c434ecf1.png": [
+    "textures/menu/1/dmap1-960bbbf220db-0_4.png",
+    "textures/menu/1/dmap1_4.png"
+  ],
+  "63272625166659cf.png": [
+    "textures/event/e800/e808/e808telop01_5_0.png"
+  ],
+  "63cd2c1ceb4870dc.png": [
+    "textures/menu/1/dmap4-fae54b018087-0_4.png",
+    "textures/menu/1/dmap4_4.png"
+  ],
+  "63ff6c885aff45bc.png": [
+    "textures/menu/1/npcface/10_0.png",
+    "textures/menu/2/npcface/10_0.png",
+    "textures/menu/4/npcface/10_0.png"
+  ],
+  "6469866e3631747b.png": [
+    "textures/menu/3/npcface/22_0.png"
+  ],
+  "64a066bd199d2fb9.png": [
+    "textures/event/e700/e728/e728telop05_4_0.png"
+  ],
+  "64e3cf76f2833f14.png": [
+    "textures/menu/3/chap7_1.png"
+  ],
+  "653f95de8e310049.png": [
+    "textures/menu/5/inv_bg-7cba2591df9a-0_3.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_3.png",
+    "textures/menu/5/inv_bg_3.png"
+  ],
+  "65e5824f01b402b3.png": [
+    "textures/menu/0/omake_2.png",
+    "textures/menu/1/omake-a6ab994152a2-0_2.png",
+    "textures/menu/1/omake_2.png",
+    "textures/menu/2/omake-3235dd8a91c2-0_2.png",
+    "textures/menu/2/omake_2.png",
+    "textures/menu/3/omake-8eb2b6c44531-0_2.png",
+    "textures/menu/3/omake_2.png",
+    "textures/menu/4/omake-6b127c8b85c9-0_2.png",
+    "textures/menu/4/omake_2.png",
+    "textures/menu/5/omake-bb47ad91cb7a-0_2.png",
+    "textures/menu/5/omake_2.png"
+  ],
+  "661d57eccdf507f6.png": [
+    "textures/event/e00/e70/kesshou_4_0.png"
+  ],
+  "663085e11e4960e0.png": [
+    "textures/event/e600/e628/e628telop01_2_0.png"
+  ],
+  "66e8b6a85ddd1714.png": [
+    "textures/sg/pb/train_hp_0.png"
+  ],
+  "66f0e779d42dfd30.png": [
+    "textures/menu/2/edmenu-0c859cb11baa-0_0.png",
+    "textures/menu/2/edmenu-139055227d54-0_0.png",
+    "textures/menu/2/edmenu-4aea23022184-0_0.png",
+    "textures/menu/2/edmenu-96bf07536185-0_0.png",
+    "textures/menu/2/edmenu_0.png",
+    "textures/menu/2/img-a1bc16f79d78-0_0.png",
+    "textures/menu/2/omake-3235dd8a91c2-0_3.png",
+    "textures/menu/2/omake_3.png"
+  ],
+  "678298231387a5a6.png": [
+    "textures/menu/3/dmap5-cbf16585180f-0_4.png",
+    "textures/menu/3/dmap5_4.png"
+  ],
+  "6821fe3872e24075.png": [
+    "textures/event/e600/e636/e636telop01_5_0.png"
+  ],
+  "682982a2f13f0637.png": [
+    "textures/event/e00/e70/matchrace_2_0.png"
+  ],
+  "68e0c1f7dec28ea4.png": [
+    "textures/menu/5/npcface/23_0.png"
+  ],
+  "68fd62e9c0bc1f49.png": [
+    "textures/menu/5/dmap1-1dcf3ab1fc17-0_3.png",
+    "textures/menu/5/dmap1_3.png"
+  ],
+  "69d2582b6fe5d28f.png": [
+    "textures/dungeon/articles/tex01_2_12.png"
+  ],
+  "69d88110095ed75a.png": [
+    "textures/event/e700/e728/e728telop03_3_0.png"
+  ],
+  "6a29faa01e3766bb.png": [
+    "textures/dungeon/image/gameover/gameover_3_0.png"
+  ],
+  "6a4a110d7870c72c.png": [
+    "textures/menu/2/chap2_1.png"
+  ],
+  "6ab3cbc3dbd4214c.png": [
+    "textures/dungeon/articles/tex01_4_12.png"
+  ],
+  "6aef054a4a7c633f.png": [
+    "textures/menu/g_heki4_0.png"
+  ],
+  "6b8df95cf00ac9fb.png": [
+    "textures/menu/2/npcface/25_0.png"
+  ],
+  "6bdda1153c63ed3d.png": [
+    "textures/menu/1/frametex-1ee5271b8485-0_1.png",
+    "textures/menu/1/frametex-51c694e54a73-0_1.png",
+    "textures/menu/1/frametex-6d035693a289-0_1.png",
+    "textures/menu/1/frametex-9c4e1c73327c-0_1.png",
+    "textures/menu/1/frametex-a3f0e86f2b56-0_1.png",
+    "textures/menu/1/frametex-dd907e90a34c-0_1.png",
+    "textures/menu/1/frametex-fd410bd742a5-0_1.png",
+    "textures/menu/1/frametex_1.png",
+    "textures/menu/1/img-5864d32979ad-0_1.png",
+    "textures/menu/1/img-b1384f6b5ab9-0_1.png"
+  ],
+  "6be61aaa7ee8fae3.png": [
+    "textures/menu/1/npcface/24_0.png",
+    "textures/menu/2/npcface/24_0.png",
+    "textures/menu/4/npcface/24_0.png"
+  ],
+  "6c799e5cc27b8048.png": [
+    "textures/menu/3/chap1_1.png"
+  ],
+  "6c8583bb3ec27945.png": [
+    "textures/dungeon/image/s_title/logo_d05_1_0.png"
+  ],
+  "6ce1ad720db5d65d.png": [
+    "textures/event/e200/e257/e257telop01_5_0.png"
+  ],
+  "6d075bc2b1516d2b.png": [
+    "textures/menu/2/img-2adb54fd9ac6-0_0.png",
+    "textures/menu/2/img-fc9df7b8115f-0_0.png",
+    "textures/menu/3/img-276d4fe30b05-0_0.png",
+    "textures/menu/3/img-e441655187e2-0_0.png",
+    "textures/menu/4/img-4215ec6f8782-0_0.png",
+    "textures/menu/4/img-4953c861dde0-0_0.png",
+    "textures/menu/5/img-b8443c992df0-0_0.png",
+    "textures/menu/5/img-d414dd4cfb02-0_0.png"
+  ],
+  "6d6ab07b7422c20d.png": [
+    "textures/menu/2/dmap6-a58eb1901953-0_4.png",
+    "textures/menu/2/dmap6_4.png"
+  ],
+  "6d7da0ff60a7c01d.png": [
+    "textures/menu/3/out_1.png"
+  ],
+  "6de8f955ad70ea53.png": [
+    "textures/menu/3/mosbox_0.png",
+    "textures/menu/3/out_0.png"
+  ],
+  "6de9a3ec22fce30a.png": [
+    "textures/menu/4/chap7_1.png"
+  ],
+  "6e004fcd343ac7f9.png": [
+    "textures/menu/5/npcface/2_0.png"
+  ],
+  "6e223fa425e5e276.png": [
+    "textures/menu/4/dmap5-868330b928ba-0_4.png",
+    "textures/menu/4/dmap5_4.png"
+  ],
+  "6f23f68e2c506e34.png": [
+    "textures/event/e700/e728/e728telop01_1_0.png"
+  ],
+  "703ed6f8f10598e5.png": [
+    "textures/menu/1/npcdata_0.png"
+  ],
+  "706368d2f0e7139b.png": [
+    "textures/dungeon/image/s_title/logo_d03_1_0.png"
+  ],
+  "71f082f41568ee3d.png": [
+    "textures/event/e200/e257/e257telop01_4_0.png"
+  ],
+  "7220376143cd4fd6.png": [
+    "textures/menu/1/npcface/20_0.png",
+    "textures/menu/2/npcface/20_0.png",
+    "textures/menu/4/npcface/20_0.png"
+  ],
+  "7241bdaa08a9ff13.png": [
+    "textures/menu/3/omake-8eb2b6c44531-0_0.png",
+    "textures/menu/3/omake_0.png"
+  ],
+  "72611c319f2d001f.png": [
+    "textures/menu/0/item-472817e7920f-0_2.png",
+    "textures/menu/0/item_2.png",
+    "textures/menu/1/item_2.png",
+    "textures/menu/2/item_2.png",
+    "textures/menu/3/item_2.png",
+    "textures/menu/4/item_2.png",
+    "textures/menu/5/item_2.png"
+  ],
+  "72d8b4cfeffda9cb.png": [
+    "textures/menu/3/chap3_1.png"
+  ],
+  "73d34fb8a7e8d5ba.png": [
+    "textures/event/e800/d07domari/d07domari04_2_0.png"
+  ],
+  "7417bc70bb5ff857.png": [
+    "textures/img/hour_0.png"
+  ],
+  "741c3c2adf83521e.png": [
+    "textures/menu/1/omake-a6ab994152a2-0_0.png",
+    "textures/menu/1/omake_0.png"
+  ],
+  "742af2f3b362db01.png": [
+    "textures/event/e700/e728/e728telop06_5_0.png"
+  ],
+  "7452c816fcfc7a29.png": [
+    "textures/menu/5/img-b8443c992df0-0_1.png",
+    "textures/menu/5/img-d414dd4cfb02-0_1.png"
+  ],
+  "747cce9bbb741930.png": [
+    "textures/menu/1/out_0.png"
+  ],
+  "74b2cd2e0dc2dde6.png": [
+    "textures/menu/2/npcface/2_0.png"
+  ],
+  "75bf722b9e4745e9.png": [
+    "textures/event/e300/e336/e336telop01_3_0.png"
+  ],
+  "75d6a83275e3f817.png": [
+    "textures/sg/gyo/grttex_new6_2_0.png"
+  ],
+  "75d6bf864734c118.png": [
+    "textures/title/title3_1.png"
+  ],
+  "75d90053c5a2d4ec.png": [
+    "textures/menu/2/g-3896eddde23e-0_4.png",
+    "textures/menu/2/g_4.png"
+  ],
+  "75ff5ccfa2535de0.png": [
+    "textures/menu/4/mntx-1f2835d9fef1-0_0.png"
+  ],
+  "7616b737f296cad0.png": [
+    "textures/dungeon/image/seal/ao_fuuin_3_0.png"
+  ],
+  "76ab17a866a05097.png": [
+    "textures/sg/gyo/grttex_new4_0.png",
+    "textures/sg/gyo/grttex_new5_0.png"
+  ],
+  "76bb4462f057ef45.png": [
+    "textures/menu/3/mntx-aed6e263faa3-0_2.png"
+  ],
+  "76e80f73a009cf3f.png": [
+    "textures/dungeon/image/s_title/logo_d02_2_0.png"
+  ],
+  "773401d3bf09cec0.png": [
+    "textures/menu/3/npcface/2_0.png"
+  ],
+  "774bc1c8edecfa99.png": [
+    "textures/menu/1/npcface/9_0.png",
+    "textures/menu/2/npcface/9_0.png",
+    "textures/menu/4/npcface/9_0.png"
+  ],
+  "77d1df2e30845bb3.png": [
+    "textures/menu/4/chr_bg-e7daf88ac678-0_1.png",
+    "textures/menu/4/chr_bg_1.png",
+    "textures/menu/4/npcdata_0.png"
+  ],
+  "78ba9d1ad663212c.png": [
+    "textures/etc/g_edit_1.png"
+  ],
+  "79ec94c6b4975539.png": [
+    "textures/event/e500/e516/e516telop01_5_0.png"
+  ],
+  "7a8bedfe2347d640.png": [
+    "textures/event/e600/e608/e608telop01_2_0.png"
+  ],
+  "7aa0c8e988929d26.png": [
+    "textures/menu/4/chap4_1.png"
+  ],
+  "7b094e93950d582f.png": [
+    "textures/menu/5/mntx_3.png"
+  ],
+  "7b09f84b80357ab4.png": [
+    "textures/menu/2/dmap0-e9e95c8506f5-0_4.png",
+    "textures/menu/2/dmap0_4.png"
+  ],
+  "7b235da27dae969b.png": [
+    "textures/menu/4/frametex-07ae67773cfb-0_1.png",
+    "textures/menu/4/frametex-25e8aa9568c1-0_1.png",
+    "textures/menu/4/frametex-603687b94036-0_1.png",
+    "textures/menu/4/frametex-768ee772a535-0_1.png",
+    "textures/menu/4/frametex-de272c8cc447-0_1.png",
+    "textures/menu/4/frametex-e5a952574369-0_1.png",
+    "textures/menu/4/frametex-f1c9a6a5ded9-0_1.png",
+    "textures/menu/4/frametex_1.png",
+    "textures/menu/4/img-4215ec6f8782-0_1.png",
+    "textures/menu/4/img-4953c861dde0-0_1.png"
+  ],
+  "7b511221b30de64c.png": [
+    "textures/sg/gyo/grttex_new2_0.png"
+  ],
+  "7c146a2c2d140f91.png": [
+    "textures/menu/1/npcface/4_0.png",
+    "textures/menu/2/npcface/4_0.png",
+    "textures/menu/4/npcface/4_0.png"
+  ],
+  "7c74ba92d84fc9bc.png": [
+    "textures/menu/2/chap5_1.png"
+  ],
+  "7c8af28617b28a43.png": [
+    "textures/menu/4/map-453febef241b-0_1.png",
+    "textures/menu/4/map-537a70f74107-0_1.png",
+    "textures/menu/4/map-d6a058fcbefb-0_1.png",
+    "textures/menu/4/map_1.png"
+  ],
+  "7cb0e870fc35d9ee.png": [
+    "textures/event/e800/d07domari/d07domari04_5_0.png"
+  ],
+  "7cb643deb5b401f1.png": [
+    "textures/event/e00/e70/honsen_5_0.png"
+  ],
+  "7ccf65c0c5bd010b.png": [
+    "textures/menu/2/img-a1bc16f79d78-0_3.png",
+    "textures/menu/2/item_0.png",
+    "textures/menu/2/mosbox_3.png"
+  ],
+  "7d679b7e96bdfc01.png": [
+    "textures/menu/5/out-e831d06ddaf0-0_0.png"
+  ],
+  "7d9d1c614e712c80.png": [
+    "textures/dungeon/articles/tex01_2_15.png"
+  ],
+  "7dbfa98ccdd67c36.png": [
+    "textures/menu/1/option_0.png"
+  ],
+  "7df784e0f5235ebf.png": [
+    "textures/menu/4/inv_bg-d303af8be958-0_3.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_3.png",
+    "textures/menu/4/inv_bg_3.png"
+  ],
+  "7e3fd5889d22511e.png": [
+    "textures/event/e00/e70/kesshou_3_0.png"
+  ],
+  "7e84eef5561b237f.png": [
+    "textures/event/e00/e75/gyoname_2_0.png"
+  ],
+  "7f0ecd88808d8010.png": [
+    "textures/event/e300/e336/e336telop01_1_0.png"
+  ],
+  "7f84ac7e740fec69.png": [
+    "textures/menu/4/g-f2f1d5b9116d-0_0.png",
+    "textures/menu/4/g_0.png"
+  ],
+  "7f94b4c224dc7add.png": [
+    "textures/menu/aqua/amenu0_1.png",
+    "textures/menu/aqua/amenu1_1.png",
+    "textures/menu/aqua/amenu2_1.png",
+    "textures/menu/aqua/amenu3_1.png",
+    "textures/menu/aqua/amenu4_1.png",
+    "textures/menu/aqua/amenu5_1.png",
+    "textures/menu/aqua/amenu6_1.png"
+  ],
+  "7fe1fce0c20813bd.png": [
+    "textures/event/e700/e728/e728telop04_2_0.png"
+  ],
+  "7ff6670301bbcb12.png": [
+    "textures/menu/1/npcface/13_0.png",
+    "textures/menu/2/npcface/13_0.png",
+    "textures/menu/4/npcface/13_0.png"
+  ],
+  "80d93774f3e702c8.png": [
+    "textures/menu/3/npcface/16_0.png"
+  ],
+  "80f5cba99ba63590.png": [
+    "textures/meswin/eu/ita/pushstart_0.png"
+  ],
+  "8111eee2ea1e8b0a.png": [
+    "textures/dungeon/image/s_title/logo_d04_4_0.png"
+  ],
+  "8130428841e6756d.png": [
+    "textures/dungeon/minimap/d02f01_0.png",
+    "textures/dungeon/minimap/d02f01r_0.png",
+    "textures/dungeon/minimap/d02f01s_0.png",
+    "textures/dungeon/minimap/d05f01_0.png",
+    "textures/dungeon/minimap/d05f01r_0.png",
+    "textures/dungeon/minimap/d05f01s_0.png",
+    "textures/dungeon/minimap/d05f02_0.png",
+    "textures/dungeon/minimap/d07f01_0.png"
+  ],
+  "8137b71d050c58be.png": [
+    "textures/menu/2/img-a1bc16f79d78-0_1.png"
+  ],
+  "8185642367170e5a.png": [
+    "textures/title/hdd1_4.png"
+  ],
+  "825cbae3072c3cdd.png": [
+    "textures/img/esystem0_1.png",
+    "textures/img/esystem1_1.png",
+    "textures/img/esystem2_1.png",
+    "textures/img/esystem3_1.png",
+    "textures/img/esystem4_1.png",
+    "textures/img/esystem5_1.png",
+    "textures/img/esystem6_1.png",
+    "textures/img/esystem_1.png"
+  ],
+  "83d735538f8b5552.png": [
+    "textures/event/e600/e624/e624telop01_2_0.png"
+  ],
+  "84189649e1b3db6e.png": [
+    "textures/event/e00/e75/suuji_1_0.png"
+  ],
+  "849856a938469693.png": [
+    "textures/meswin/gaiji_0.png"
+  ],
+  "85520bc3f070eafc.png": [
+    "textures/menu/3/npcface/14_0.png"
+  ],
+  "85718c19aed50db3.png": [
+    "textures/menu/4/npcface/17_0.png"
+  ],
+  "85899c70c9047443.png": [
+    "textures/event/e700/e728/e728telop03_5_0.png"
+  ],
+  "866febf43c44d314.png": [
+    "textures/menu/g_heki7_0.png"
+  ],
+  "87ab4a58ccd3e50d.png": [
+    "textures/dungeon/image/s_title/logo_d02_1_0.png"
+  ],
+  "87cc86ac1a241c22.png": [
+    "textures/dungeon/articles/tex01_3_15.png"
+  ],
+  "888a21c3f4418b38.png": [
+    "textures/menu/3/npcface/26_0.png"
+  ],
+  "88b8b744c69d64b6.png": [
+    "textures/dungeon/image/s_title/logo_d05_5_0.png"
+  ],
+  "8914e0b57e17fbe8.png": [
+    "textures/menu/4/npcface/12_0.png"
+  ],
+  "8930431ffd8056a3.png": [
+    "textures/menu/0/dmap6-c0f1974892d4-0_0.png",
+    "textures/menu/0/dmap6_0.png",
+    "textures/menu/1/dmap6-2af4509321ed-0_0.png",
+    "textures/menu/1/dmap6_0.png",
+    "textures/menu/2/dmap6-a58eb1901953-0_1.png",
+    "textures/menu/2/dmap6_1.png",
+    "textures/menu/3/dmap6-c76aa41561e2-0_0.png",
+    "textures/menu/3/dmap6_0.png",
+    "textures/menu/4/dmap6-9353d636a854-0_0.png",
+    "textures/menu/4/dmap6_0.png",
+    "textures/menu/5/dmap6-b1d5aebe83e8-0_0.png",
+    "textures/menu/5/dmap6_0.png"
+  ],
+  "8941eeb100fffa44.png": [
+    "textures/img/5/skip_0.png"
+  ],
+  "89b1ffe3a3f59605.png": [
+    "textures/menu/2/npcface/17_0.png"
+  ],
+  "89fac06a88cf96ea.png": [
+    "textures/sg/fish/linetens-3650599f8a10-0_0.png"
+  ],
+  "89fe82d324c417c9.png": [
+    "textures/menu/5/chr_bg-bbc7ec2d05a7-0_1.png",
+    "textures/menu/5/chr_bg_1.png",
+    "textures/menu/5/npcdata_0.png"
+  ],
+  "8a4deacd48c2efeb.png": [
+    "textures/event/e400/e416/e416telop01_5_0.png"
+  ],
+  "8aeedaa7d467ebfc.png": [
+    "textures/menu/3/npcface/11_0.png"
+  ],
+  "8afba457cfdf19df.png": [
+    "textures/event/e800/e808/e808telop01_4_0.png"
+  ],
+  "8b30a74da95646a4.png": [
+    "textures/menu/4/img-5a62afa086cf-0_0.png"
+  ],
+  "8ba907bcfdbe08c5.png": [
+    "textures/menu/4/npcface/18_0.png"
+  ],
+  "8bed9fe242a4744e.png": [
+    "textures/menu/3/dmap2-822d0adec477-0_4.png",
+    "textures/menu/3/dmap2_4.png"
+  ],
+  "8c2c2c062050ee4b.png": [
+    "textures/menu/1/img-76f0cc583a3d-0_0.png"
+  ],
+  "8c3c3860dc5f6aa4.png": [
+    "textures/menu/0/mosbox_2.png",
+    "textures/menu/0/out_2.png",
+    "textures/menu/1/mosbox_2.png",
+    "textures/menu/1/out_2.png",
+    "textures/menu/2/mosbox_2.png",
+    "textures/menu/2/out_2.png",
+    "textures/menu/3/mosbox_2.png",
+    "textures/menu/3/out_2.png",
+    "textures/menu/4/mosbox_2.png",
+    "textures/menu/4/out_2.png",
+    "textures/menu/5/mosbox_2.png",
+    "textures/menu/5/out_2.png"
+  ],
+  "8d11e8363cc376fc.png": [
+    "textures/menu/0/mosbox_1.png",
+    "textures/menu/1/mosbox_1.png",
+    "textures/menu/2/mosbox_1.png",
+    "textures/menu/3/mosbox_1.png",
+    "textures/menu/4/mosbox_1.png",
+    "textures/menu/5/mosbox_1.png"
+  ],
+  "8d3602c53eecebb2.png": [
+    "textures/menu/5/chap1_1.png"
+  ],
+  "8dc767e461b4baec.png": [
+    "textures/event/e700/e728/e728telop06_4_0.png"
+  ],
+  "8df31431ed66461e.png": [
+    "textures/event/e200/e257/e257telop01_1_0.png"
+  ],
+  "8e139f361b499c2d.png": [
+    "textures/menu/1/dmap2-675001dcc0ee-0_4.png",
+    "textures/menu/1/dmap2_4.png"
+  ],
+  "8e69bfcc0571826d.png": [
+    "textures/event/e100/e107/e107telop01_4_0.png"
+  ],
+  "8e7163cfb0d5a65b.png": [
+    "textures/event/e800/d07domari/d07domari02_1_0.png"
+  ],
+  "8e752480eb6fe60b.png": [
+    "textures/menu/1/g-91024f269b64-0_2.png",
+    "textures/menu/1/g_2.png",
+    "textures/menu/1/img-3fe6898a0cd4-0_2.png",
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_2.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_2.png",
+    "textures/menu/1/inv_bg_2.png",
+    "textures/menu/1/item_1.png"
+  ],
+  "8ec9c241c70e1a5d.png": [
+    "textures/sg/gyo/grttex_new5_1.png",
+    "textures/sg/gyo/grttex_new6_1_1.png",
+    "textures/sg/gyo/grttex_new6_2_1.png",
+    "textures/sg/gyo/grttex_new6_3_1.png",
+    "textures/sg/gyo/grttex_new6_4_1.png",
+    "textures/sg/gyo/grttex_new6_5_1.png",
+    "textures/sg/gyo/grttex_new6_6_1.png"
+  ],
+  "8ee7b3388c62781d.png": [
+    "textures/img/4/skip_0.png"
+  ],
+  "8f1d95aea06714aa.png": [
+    "textures/menu/1/mntx_4.png"
+  ],
+  "8f90c3a6e3cab641.png": [
+    "textures/menu/4/out_1.png"
+  ],
+  "8f94bc03a098f633.png": [
+    "textures/event/e500/e516/e516telop01_3_0.png"
+  ],
+  "8ffbcf6dc2f3c112.png": [
+    "textures/title/hdd0_1.png"
+  ],
+  "9036b67b4ca6269e.png": [
+    "textures/menu/1/edmenu-1edf9d6ff82d-0_0.png",
+    "textures/menu/1/edmenu-7db0e6e1b9e3-0_0.png",
+    "textures/menu/1/edmenu-7ff5d2745c11-0_0.png",
+    "textures/menu/1/edmenu-f58999785ecf-0_0.png",
+    "textures/menu/1/edmenu_0.png",
+    "textures/menu/1/img-3fe6898a0cd4-0_0.png",
+    "textures/menu/1/omake-a6ab994152a2-0_3.png",
+    "textures/menu/1/omake_3.png"
+  ],
+  "90938f281e48bc0e.png": [
+    "textures/event/e00/e70/kesshou_1_0.png"
+  ],
+  "90a1b74ac6495a1d.png": [
+    "textures/menu/g_heki1_0.png"
+  ],
+  "90afd638ae25df8e.png": [
+    "textures/menu/1/mntx-a89b4718196c-0_1.png"
+  ],
+  "915f2ffa49254c3c.png": [
+    "textures/menu/5/mntx_2.png"
+  ],
+  "919db2ee86295f0b.png": [
+    "textures/dungeon/sphida/sphida_bar_5_1.png"
+  ],
+  "91b01d15f46bf21d.png": [
+    "textures/menu/2/npcface/16_0.png"
+  ],
+  "921100f3305e4a12.png": [
+    "textures/menu/2/npcface/18_0.png"
+  ],
+  "9273b8c99711bb65.png": [
+    "textures/dungeon/image/seal/shiro_fuuin_4_0.png"
+  ],
+  "928cc454d2692b5e.png": [
+    "textures/event/e300/e336/e336telop01_5_0.png"
+  ],
+  "9298f32785ef2202.png": [
+    "textures/menu/5/dmap5-b0c60ad375d1-0_4.png",
+    "textures/menu/5/dmap5_4.png"
+  ],
+  "92a2ca73449e71d8.png": [
+    "textures/menu/4/mntx-1f2835d9fef1-0_2.png"
+  ],
+  "92ed1bd67edc0235.png": [
+    "textures/img/esystem5_0.png"
+  ],
+  "935c4d10e4cf55f5.png": [
+    "textures/menu/3/img-459cec11f846-0_1.png"
+  ],
+  "93a15858c4ab0e2e.png": [
+    "textures/dungeon/image/s_title/logo_d04_3_0.png"
+  ],
+  "943d062d9fe0d2db.png": [
+    "textures/event/e600/e608/e608telop01_4_0.png"
+  ],
+  "9481b911d3a1971c.png": [
+    "textures/menu/3/chap0_1.png"
+  ],
+  "94b4996948808a16.png": [
+    "textures/event/e00/e75/gyoname2_0.png"
+  ],
+  "94cc3201dfd1b1d8.png": [
+    "textures/menu/4/img_0.png"
+  ],
+  "94cec4eaa44adbdf.png": [
+    "textures/dungeon/image/senmetsu/finish_5_0.png"
+  ],
+  "94dafacb5b293c7e.png": [
+    "textures/menu/5/dmap0-dcf1ac55aef7-0_4.png",
+    "textures/menu/5/dmap0_4.png"
+  ],
+  "950ad6b0ff3fea9d.png": [
+    "textures/menu/2/g-3896eddde23e-0_2.png",
+    "textures/menu/2/g_2.png",
+    "textures/menu/2/img-a1bc16f79d78-0_2.png",
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_2.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_2.png",
+    "textures/menu/2/inv_bg_2.png",
+    "textures/menu/2/item_1.png"
+  ],
+  "95b7b5ab1f119731.png": [
+    "textures/menu/1/chap6_1.png"
+  ],
+  "95e35af9368cf83d.png": [
+    "textures/menu/4/img-516b85943989-0_0.png"
+  ],
+  "967bf4502b98b482.png": [
+    "textures/sg/fish/linetens-cb28a234cedc-0_0.png",
+    "textures/sg/fish/linetens_0.png"
+  ],
+  "96af8478bd6b1466.png": [
+    "textures/event/e300/e352/e352telop01_3_0.png"
+  ],
+  "9725ad2e72430e85.png": [
+    "textures/menu/5/edmenu-16e19a185ed2-0_0.png",
+    "textures/menu/5/edmenu-96351d1d7ab2-0_0.png",
+    "textures/menu/5/edmenu-ec086215de00-0_0.png",
+    "textures/menu/5/edmenu-ee36aacad9cb-0_0.png",
+    "textures/menu/5/edmenu_0.png",
+    "textures/menu/5/img-053056b81b9f-0_0.png",
+    "textures/menu/5/omake-bb47ad91cb7a-0_3.png",
+    "textures/menu/5/omake_3.png"
+  ],
+  "981fef4d9c49dc78.png": [
+    "textures/menu/4/option_0.png"
+  ],
+  "98204e2fa36a2091.png": [
+    "textures/menu/4/dmap3-279dd2086ebc-0_4.png",
+    "textures/menu/4/dmap3_4.png"
+  ],
+  "9868201be8a841f7.png": [
+    "textures/event/e00/e70/yosen_3_0.png"
+  ],
+  "98c9423db7af5373.png": [
+    "textures/menu/4/dmap0-06d73f5c875d-0_2.png",
+    "textures/menu/4/dmap0_2.png",
+    "textures/menu/4/dmap1-19ac8f0f6613-0_4.png",
+    "textures/menu/4/dmap1_4.png",
+    "textures/menu/4/dmap2-7c3fba3d5979-0_4.png",
+    "textures/menu/4/dmap2_4.png",
+    "textures/menu/4/dmap3-279dd2086ebc-0_3.png",
+    "textures/menu/4/dmap3_3.png",
+    "textures/menu/4/dmap4-83581e8ebf5b-0_3.png",
+    "textures/menu/4/dmap4_3.png",
+    "textures/menu/4/dmap5-868330b928ba-0_3.png",
+    "textures/menu/4/dmap5_3.png",
+    "textures/menu/4/dmap6-9353d636a854-0_3.png",
+    "textures/menu/4/dmap6_3.png"
+  ],
+  "995bc90319055408.png": [
+    "textures/title/hdd0_2.png"
+  ],
+  "9a1a2e5c36a6196d.png": [
+    "textures/event/e700/e716/e716telop01_5_0.png"
+  ],
+  "9a2573c0056636a0.png": [
+    "textures/event/e600/e628/e628telop01_4_0.png"
+  ],
+  "9a43cd0636ac4ed9.png": [
+    "textures/menu/3/img-459cec11f846-0_3.png",
+    "textures/menu/3/item_0.png",
+    "textures/menu/3/mosbox_3.png"
+  ],
+  "9a862253eff198de.png": [
+    "textures/menu/3/img_0.png"
+  ],
+  "9b3c8fabca8581dd.png": [
+    "textures/menu/2/chap7_1.png"
+  ],
+  "9b7e207a629919f9.png": [
+    "textures/menu/1/npcface/22_0.png",
+    "textures/menu/2/npcface/22_0.png",
+    "textures/menu/4/npcface/22_0.png"
+  ],
+  "9b8697a3b977d6ab.png": [
+    "textures/menu/4/mntx_0.png"
+  ],
+  "9bad3b351ccb6b86.png": [
+    "textures/menu/1/npcface/16_0.png",
+    "textures/menu/4/npcface/16_0.png"
+  ],
+  "9bde6581ecb017d9.png": [
+    "textures/dungeon/image/s_title/logo_d06_3_0.png"
+  ],
+  "9bf9b0e96579def6.png": [
+    "textures/menu/4/mntx_2.png"
+  ],
+  "9c3e93d7fb67240b.png": [
+    "textures/event/e400/e416/e416telop01_3_0.png"
+  ],
+  "9c4547cf174430c2.png": [
+    "textures/dungeon/image/s_title/logo_d02_3_0.png"
+  ],
+  "9c4c94c030bf4ca2.png": [
+    "textures/menu/2/dmap0-e9e95c8506f5-0_2.png",
+    "textures/menu/2/dmap0_2.png",
+    "textures/menu/2/dmap1-93bdc7fbcf2a-0_3.png",
+    "textures/menu/2/dmap1_3.png",
+    "textures/menu/2/dmap2-d6bc8931ffd5-0_3.png",
+    "textures/menu/2/dmap2_3.png",
+    "textures/menu/2/dmap3-583c1a8dfc71-0_3.png",
+    "textures/menu/2/dmap3_3.png",
+    "textures/menu/2/dmap4-91c580ab661b-0_3.png",
+    "textures/menu/2/dmap4_3.png",
+    "textures/menu/2/dmap5-37bc82f50150-0_3.png",
+    "textures/menu/2/dmap5_3.png",
+    "textures/menu/2/dmap6-a58eb1901953-0_3.png",
+    "textures/menu/2/dmap6_3.png"
+  ],
+  "9c6d5a37016fc096.png": [
+    "textures/menu/0/dmap5-a2efd6b6b444-0_1.png",
+    "textures/menu/0/dmap5_1.png",
+    "textures/menu/1/dmap5-9526b694df50-0_1.png",
+    "textures/menu/1/dmap5_1.png",
+    "textures/menu/2/dmap5-37bc82f50150-0_1.png",
+    "textures/menu/2/dmap5_1.png",
+    "textures/menu/3/dmap5-cbf16585180f-0_1.png",
+    "textures/menu/3/dmap5_1.png",
+    "textures/menu/4/dmap5-868330b928ba-0_1.png",
+    "textures/menu/4/dmap5_1.png",
+    "textures/menu/5/dmap5-b0c60ad375d1-0_1.png",
+    "textures/menu/5/dmap5_1.png"
+  ],
+  "9c7c4ba7cab28b05.png": [
+    "textures/event/e700/e728/e728telop01_5_0.png"
+  ],
+  "9c8e18ab9d6c88b1.png": [
+    "textures/menu/4/dmap4-83581e8ebf5b-0_4.png",
+    "textures/menu/4/dmap4_4.png"
+  ],
+  "9ccf162d9c4fa81c.png": [
+    "textures/event/e700/e728/e728telop06_1_0.png"
+  ],
+  "9db47466c2871ab5.png": [
+    "textures/menu/2/fukusel_0.png"
+  ],
+  "9dda2c4add0b3dcf.png": [
+    "textures/menu/1/chap5_1.png"
+  ],
+  "9e2a84cba458b9b0.png": [
+    "textures/menu/4/dmap1-19ac8f0f6613-0_3.png",
+    "textures/menu/4/dmap1_3.png"
+  ],
+  "9e2b65448c94057d.png": [
+    "textures/menu/2/item_3.png"
+  ],
+  "9e3725b12b71cac7.png": [
+    "textures/event/e700/e728/e728telop02_1_0.png"
+  ],
+  "9e8e6d27b8c39261.png": [
+    "textures/menu/1/img-3fe6898a0cd4-0_3.png",
+    "textures/menu/1/item_0.png",
+    "textures/menu/1/mosbox_3.png"
+  ],
+  "9ecb84c43636f07b.png": [
+    "textures/event/e100/e107/e107telop01_5_0.png"
+  ],
+  "9f907831db748ef1.png": [
+    "textures/img/2/loading_0.png",
+    "textures/img/6/loading_0.png"
+  ],
+  "a03867630b5d9b01.png": [
+    "textures/img/finish_0.png"
+  ],
+  "a0427e16875b27ba.png": [
+    "textures/menu/3/npcface/4_0.png"
+  ],
+  "a04dd27e971d34af.png": [
+    "textures/event/e600/e632/e632telop01_1_0.png"
+  ],
+  "a065b4e8f4163c40.png": [
+    "textures/event/e500/e528/e528telop01_2_0.png"
+  ],
+  "a0b728c0ca674180.png": [
+    "textures/event/e00/e70/matchrace_1_0.png"
+  ],
+  "a1227dd6adf20c0a.png": [
+    "textures/dungeon/articles/tex01_5_12.png",
+    "textures/dungeon/articles/tex01_6_12.png"
+  ],
+  "a184e27dd454b1cb.png": [
+    "textures/event/e00/e70/yosen_1_0.png"
+  ],
+  "a1bc6463e3424413.png": [
+    "textures/event/e700/e728/e728telop01_4_0.png"
+  ],
+  "a2b84f4f70e279fa.png": [
+    "textures/menu/5/npcface/25_0.png"
+  ],
+  "a2e426ec2067a5c5.png": [
+    "textures/img/loading_0.png"
+  ],
+  "a2e9b88a4f9a8ecb.png": [
+    "textures/menu/1/mntx_5.png"
+  ],
+  "a39f9ebdcf3e998f.png": [
+    "textures/menu/3/mntx_5.png"
+  ],
+  "a41c99e3eb484fbb.png": [
+    "textures/menu/2/img_0.png"
+  ],
+  "a42c43f41169c79c.png": [
+    "textures/dungeon/image/s_title/logo_d01_5_0.png"
+  ],
+  "a43564c85c939c8b.png": [
+    "textures/dungeon/image/seal/shiro_fuuin_5_0.png"
+  ],
+  "a4ac50858bc2fb29.png": [
+    "textures/menu/5/mntx-8e59837f467d-0_1.png"
+  ],
+  "a4ca065fc8ab3c65.png": [
+    "textures/dungeon/image/gameover/gameover_4_0.png"
+  ],
+  "a4e284e8caae7ef4.png": [
+    "textures/menu/5/npcface/22_0.png"
+  ],
+  "a560aee63030c941.png": [
+    "textures/dungeon/minimap/d03f01_0.png",
+    "textures/dungeon/minimap/d03f01r_0.png",
+    "textures/dungeon/minimap/d03f01s_0.png",
+    "textures/dungeon/minimap/d03f02_0.png",
+    "textures/dungeon/minimap/d03f02r_0.png",
+    "textures/dungeon/minimap/d03f02s_0.png",
+    "textures/dungeon/minimap/d03f03_0.png",
+    "textures/dungeon/minimap/d03f03r_0.png"
+  ],
+  "a5cbb61c547b3e20.png": [
+    "textures/menu/5/mntx_5.png"
+  ],
+  "a6ec1b78dbad0b4e.png": [
+    "textures/menu/0/dmap0-a2e1cb79617d-0_0.png",
+    "textures/menu/0/dmap0_0.png",
+    "textures/menu/1/dmap0-515b557c444a-0_0.png",
+    "textures/menu/1/dmap0_0.png",
+    "textures/menu/2/dmap0-e9e95c8506f5-0_0.png",
+    "textures/menu/2/dmap0_0.png",
+    "textures/menu/3/dmap0-65f8b77fa2cd-0_0.png",
+    "textures/menu/3/dmap0_0.png",
+    "textures/menu/4/dmap0-06d73f5c875d-0_0.png",
+    "textures/menu/4/dmap0_0.png",
+    "textures/menu/5/dmap0-dcf1ac55aef7-0_0.png",
+    "textures/menu/5/dmap0_0.png"
+  ],
+  "a70229744a52b18d.png": [
+    "textures/menu/3/img-7c7a519a668f-0_0.png"
+  ],
+  "a7339d35fce0b4ce.png": [
+    "textures/menu/3/npcface/1_0.png"
+  ],
+  "a7ad7191a4615fe7.png": [
+    "textures/event/e00/e70/honsen_2_0.png"
+  ],
+  "a9331e59cbc2a070.png": [
+    "textures/menu/5/npcface/14_0.png"
+  ],
+  "aa1a6e4ad5f9b5c9.png": [
+    "textures/title/hdd1_1.png"
+  ],
+  "aa552237742f1c16.png": [
+    "textures/menu/4/g-f2f1d5b9116d-0_4.png",
+    "textures/menu/4/g_4.png"
+  ],
+  "aa8d21f0696f111f.png": [
+    "textures/menu/3/frametex-41af62257139-0_1.png",
+    "textures/menu/3/frametex-4d8b88873980-0_1.png",
+    "textures/menu/3/frametex-6fea8ca2e91b-0_1.png",
+    "textures/menu/3/frametex-7c8c3e1de83c-0_1.png",
+    "textures/menu/3/frametex-cd26abebce32-0_1.png",
+    "textures/menu/3/frametex-cd4b54553bb9-0_1.png",
+    "textures/menu/3/frametex-deb1c1d05a19-0_1.png",
+    "textures/menu/3/frametex_1.png"
+  ],
+  "aa98815ee6f6100e.png": [
+    "textures/menu/1/dmap5-9526b694df50-0_4.png",
+    "textures/menu/1/dmap5_4.png"
+  ],
+  "aaefd043114ca093.png": [
+    "textures/title/hdd1_2.png"
+  ],
+  "ab69b5129c673af8.png": [
+    "textures/meswin/usa/gaiji_0.png"
+  ],
+  "ac1d05140680c419.png": [
+    "textures/dungeon/image/gameover/gameover_0.png",
+    "textures/dungeon/image/gameover/gameover_1_0.png",
+    "textures/dungeon/image/gameover_0.png"
+  ],
+  "ac461947e5b51d82.png": [
+    "textures/menu/2/chap0_1.png"
+  ],
+  "acaa4f57b711e36d.png": [
+    "textures/menu/2/chap6_1.png"
+  ],
+  "acbce6472e9e1f37.png": [
+    "textures/menu/5/npcface/21_0.png"
+  ],
+  "ad83eb39bd9daaea.png": [
+    "textures/menu/4/npcface/25_0.png"
+  ],
+  "ad84aead2d9ede1c.png": [
+    "textures/event/e500/e516/e516telop01_2_0.png"
+  ],
+  "adb411be3e28b314.png": [
+    "textures/menu/2/dmap4-91c580ab661b-0_4.png",
+    "textures/menu/2/dmap4_4.png"
+  ],
+  "adcbb94a6df22267.png": [
+    "textures/menu/5/img-053056b81b9f-0_3.png",
+    "textures/menu/5/item_0.png",
+    "textures/menu/5/mosbox_3.png"
+  ],
+  "ade69aec43452984.png": [
+    "textures/sg/fish/linetens-8a7a518b5eff-0_0.png"
+  ],
+  "adef188cf82153f5.png": [
+    "textures/menu/1/g-91024f269b64-0_4.png",
+    "textures/menu/1/g_4.png"
+  ],
+  "adffb530d1f2714f.png": [
+    "textures/event/e800/d07domari/d07domari03_5_0.png"
+  ],
+  "ae8ea723da9408e3.png": [
+    "textures/menu/5/g-84124a07d7bb-0_0.png",
+    "textures/menu/5/g_0.png"
+  ],
+  "aed48462ace3ebcd.png": [
+    "textures/img/fishitem_0.png",
+    "textures/sg/gyo/fishitem_0.png"
+  ],
+  "af7f7b4f9aecd78c.png": [
+    "textures/menu/0/img-5c657251010d-0_2.png",
+    "textures/menu/0/img-cf3d44aa4563-0_2.png",
+    "textures/menu/0/inv_bg-57d359ee1f97-0_4.png",
+    "textures/menu/0/inv_bg-719a0e05c455-0_4.png",
+    "textures/menu/0/inv_bg_4.png",
+    "textures/menu/2/img-2adb54fd9ac6-0_2.png",
+    "textures/menu/2/img-fc9df7b8115f-0_2.png",
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_4.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_4.png",
+    "textures/menu/2/inv_bg_4.png"
+  ],
+  "b02d02c461ba37f9.png": [
+    "textures/menu/5/npcface/11_0.png"
+  ],
+  "b060cbfa334cec59.png": [
+    "textures/img/esystem4_0.png"
+  ],
+  "b06f37f7bfaafe3d.png": [
+    "textures/dungeon/image/s_title/logo_d01_4_0.png"
+  ],
+  "b0c607c94aee4302.png": [
+    "textures/event/e500/e528/e528telop01_4_0.png"
+  ],
+  "b0d25299a241e037.png": [
+    "textures/menu/1/img_0.png"
+  ],
+  "b0e6f55ef7a012c9.png": [
+    "textures/menu/3/dmap3-c95ec23fd77c-0_4.png",
+    "textures/menu/3/dmap3_4.png"
+  ],
+  "b10e19887b0c626e.png": [
+    "textures/event/e800/d07domari/d07domari03_4_0.png"
+  ],
+  "b12d86046ca749fb.png": [
+    "textures/menu/4/mntx_4.png"
+  ],
+  "b15b1fb6d2fd34bb.png": [
+    "textures/dungeon/minimap/d01f01_0.png",
+    "textures/dungeon/minimap/d06f01_0.png",
+    "textures/dungeon/minimap/d06f02_0.png",
+    "textures/dungeon/minimap/d06f03_0.png"
+  ],
+  "b1dd940427f840dd.png": [
+    "textures/img/allitem_1.png",
+    "textures/menu/0/allitem-747d5b877a73-0_1.png",
+    "textures/menu/0/allitem-9536bf821f19-0_1.png",
+    "textures/menu/0/allitem-b8d3c7b0fdba-0_1.png",
+    "textures/menu/0/allitem_1.png",
+    "textures/menu/1/allitem-11d9a039a64b-0_1.png",
+    "textures/menu/1/allitem-6377e60a5641-0_1.png",
+    "textures/menu/1/allitem-a81acc397a11-0_1.png",
+    "textures/menu/1/allitem-e402b0b629dc-0_1.png",
+    "textures/menu/1/allitem_1.png",
+    "textures/menu/2/allitem-2a0d46714993-0_1.png",
+    "textures/menu/2/allitem-6484ba3227e0-0_1.png",
+    "textures/menu/2/allitem-b156f85fcac8-0_1.png",
+    "textures/menu/2/allitem-df5ad720f934-0_1.png",
+    "textures/menu/2/allitem_1.png",
+    "textures/menu/3/allitem-81201388deda-0_1.png",
+    "textures/menu/3/allitem-8ce246418f3b-0_1.png",
+    "textures/menu/3/allitem-a0b283cedde5-0_1.png",
+    "textures/menu/3/allitem-afcdf86d43d4-0_1.png",
+    "textures/menu/3/allitem_1.png",
+    "textures/menu/4/allitem-3a94dc7ef0e4-0_1.png",
+    "textures/menu/4/allitem-5e4179cf1084-0_1.png",
+    "textures/menu/4/allitem-7edd3d1299fa-0_1.png",
+    "textures/menu/4/allitem-ddf2d985fc99-0_1.png",
+    "textures/menu/4/allitem_1.png",
+    "textures/menu/5/allitem-627bab766c63-0_1.png",
+    "textures/menu/5/allitem-b8554959969a-0_1.png",
+    "textures/menu/5/allitem-bda45699a43c-0_1.png",
+    "textures/menu/5/allitem-e6e9b539c42a-0_1.png",
+    "textures/menu/5/allitem_1.png"
+  ],
+  "b2201b5c55c252ff.png": [
+    "textures/meswin/eu/ger/pushstart_0.png"
+  ],
+  "b2315fddda837802.png": [
+    "textures/menu/allitem_1.png"
+  ],
+  "b377c8ae3c32861a.png": [
+    "textures/dungeon/image/seal/ao_fuuin_4_0.png"
+  ],
+  "b4808b0d55809685.png": [
+    "textures/menu/2/out-6b9927496abc-0_0.png"
+  ],
+  "b49abff3d8d619d9.png": [
+    "textures/img/esystem3_0.png"
+  ],
+  "b4ba5dc7cd6bd9cc.png": [
+    "textures/menu/5/out_1.png"
+  ],
+  "b50df20bb2f35525.png": [
+    "textures/title/lang_select_0.png"
+  ],
+  "b54fb288b7f124af.png": [
+    "textures/event/e400/e440/e440telop01_1_0.png"
+  ],
+  "b6082c3bcb1af387.png": [
+    "textures/menu/0/dmap1-3ab3efd517ea-0_1.png",
+    "textures/menu/0/dmap1_1.png",
+    "textures/menu/1/dmap1-960bbbf220db-0_1.png",
+    "textures/menu/1/dmap1_1.png",
+    "textures/menu/2/dmap1-93bdc7fbcf2a-0_1.png",
+    "textures/menu/2/dmap1_1.png",
+    "textures/menu/3/dmap1-10f28be0bf52-0_1.png",
+    "textures/menu/3/dmap1_1.png",
+    "textures/menu/4/dmap1-19ac8f0f6613-0_1.png",
+    "textures/menu/4/dmap1_1.png",
+    "textures/menu/5/dmap1-1dcf3ab1fc17-0_1.png",
+    "textures/menu/5/dmap1_1.png"
+  ],
+  "b6090368146ad448.png": [
+    "textures/sg/fish/linetens-6d6f2c0f5a4c-0_1.png"
+  ],
+  "b63c59d309d9d6d9.png": [
+    "textures/dungeon/image/s_title/logo_d05_2_0.png"
+  ],
+  "b6734f6ab278c82a.png": [
+    "textures/img/esystem0_0.png",
+    "textures/img/esystem_0.png"
+  ],
+  "b683e2beb5e41d3c.png": [
+    "textures/menu/3/img-276d4fe30b05-0_1.png",
+    "textures/menu/3/img-e441655187e2-0_1.png"
+  ],
+  "b6958250553d2c0e.png": [
+    "textures/menu/5/npcface/6_0.png"
+  ],
+  "b7034f5f8047febd.png": [
+    "textures/event/e00/e70/honsen_4_0.png"
+  ],
+  "b7e7561956d05484.png": [
+    "textures/title/hdd0_0.png"
+  ],
+  "b8365fb80d8108fb.png": [
+    "textures/menu/5/npcface/24_0.png"
+  ],
+  "b83aa3aed7b76163.png": [
+    "textures/menu/4/dmap2-7c3fba3d5979-0_3.png",
+    "textures/menu/4/dmap2_3.png"
+  ],
+  "b88470bafb6f9f1e.png": [
+    "textures/dungeon/image/s_title/logo_d05_3_0.png"
+  ],
+  "b8a41a378ee967e3.png": [
+    "textures/dungeon/articles/tex01_3_12.png"
+  ],
+  "b9563ec99c80cbff.png": [
+    "textures/event/e300/e352/e352telop01_2_0.png"
+  ],
+  "b9a92ba4777d7601.png": [
+    "textures/dungeon/sphida/sphida_bar_1_1.png"
+  ],
+  "b9b2e4c064608630.png": [
+    "textures/menu/5/frametex-0320c11ee188-0_1.png",
+    "textures/menu/5/frametex-14655fe50cac-0_1.png",
+    "textures/menu/5/frametex-706cf415557a-0_1.png",
+    "textures/menu/5/frametex-b88d57ed5fd3-0_1.png",
+    "textures/menu/5/frametex-c0564b85b51b-0_1.png",
+    "textures/menu/5/frametex-c0a4c4ecd633-0_1.png",
+    "textures/menu/5/frametex-c7b113edc324-0_1.png",
+    "textures/menu/5/frametex_1.png"
+  ],
+  "b9b4043a6761764e.png": [
+    "textures/menu/g_heki0_0.png"
+  ],
+  "b9e4fba48e45236e.png": [
+    "textures/dungeon/image/s_title/logo_d06_4_0.png"
+  ],
+  "ba2f870e48940e68.png": [
+    "textures/menu/5/fukusel_0.png"
+  ],
+  "ba9bacbd846d3995.png": [
+    "textures/menu/2/dmap1-93bdc7fbcf2a-0_4.png",
+    "textures/menu/2/dmap1_4.png"
+  ],
+  "bac06fb36c7c6698.png": [
+    "textures/dungeon/image/gameover/gameover_2_0.png"
+  ],
+  "bb6db1f1f1fe3250.png": [
+    "textures/menu/4/dmap6-9353d636a854-0_4.png",
+    "textures/menu/4/dmap6_4.png"
+  ],
+  "bbd4eb778be25c65.png": [
+    "textures/menu/3/dmap6-c76aa41561e2-0_4.png",
+    "textures/menu/3/dmap6_4.png"
+  ],
+  "bc484a925fb86869.png": [
+    "textures/menu/2/out-4c8ce64276bd-0_0.png"
+  ],
+  "bcc0eee46623edb6.png": [
+    "textures/menu/5/npcface/26_0.png"
+  ],
+  "bd6f8ad75e29e2c8.png": [
+    "textures/menu/0/dmap5-a2efd6b6b444-0_0.png",
+    "textures/menu/0/dmap5_0.png",
+    "textures/menu/1/dmap5-9526b694df50-0_0.png",
+    "textures/menu/1/dmap5_0.png",
+    "textures/menu/2/dmap5-37bc82f50150-0_0.png",
+    "textures/menu/2/dmap5_0.png",
+    "textures/menu/3/dmap5-cbf16585180f-0_0.png",
+    "textures/menu/3/dmap5_0.png",
+    "textures/menu/4/dmap5-868330b928ba-0_0.png",
+    "textures/menu/4/dmap5_0.png",
+    "textures/menu/5/dmap5-b0c60ad375d1-0_0.png",
+    "textures/menu/5/dmap5_0.png"
+  ],
+  "be45b837ef5ea66f.png": [
+    "textures/event/e600/e608/e608telop01_3_0.png"
+  ],
+  "beb58c57819b1a56.png": [
+    "textures/menu/2/dmap5-37bc82f50150-0_4.png",
+    "textures/menu/2/dmap5_4.png"
+  ],
+  "beee2dea6fa2258b.png": [
+    "textures/menu/1/mntx_2.png"
+  ],
+  "bf53d1660ee957c2.png": [
+    "textures/menu/5/dmap3-40088d21091d-0_4.png",
+    "textures/menu/5/dmap3_4.png"
+  ],
+  "c0171236201777f5.png": [
+    "textures/menu/4/chap5_1.png"
+  ],
+  "c0b12868453091d6.png": [
+    "textures/dungeon/articles/tex01_4_15.png"
+  ],
+  "c0d10e5c6a6b5733.png": [
+    "textures/dungeon/articles/tex01_5_15.png",
+    "textures/dungeon/articles/tex01_6_15.png"
+  ],
+  "c16dfd6ee751e927.png": [
+    "textures/menu/5/mntx_1.png"
+  ],
+  "c2295ab6e3a8c475.png": [
+    "textures/event/e00/e75/gyoname_5_0.png"
+  ],
+  "c22d9963de9567ec.png": [
+    "textures/event/e800/e808/e808telop01_1_0.png"
+  ],
+  "c254f6aa881997b4.png": [
+    "textures/menu/0/map-5ba7e276cd8d-0_2.png",
+    "textures/menu/1/map-1694e1264a3f-0_2.png",
+    "textures/menu/2/embedded-offset-353872_2.png",
+    "textures/menu/3/map-2fb4ecf336a3-0_2.png",
+    "textures/menu/4/map-453febef241b-0_2.png",
+    "textures/menu/5/map-cff12d4a993a-0_2.png"
+  ],
+  "c2736acfdd3372ab.png": [
+    "textures/menu/3/npcface/15_0.png"
+  ],
+  "c2d01161eefe3038.png": [
+    "textures/menu/3/npcface/12_0.png"
+  ],
+  "c2ec740e9127e8ef.png": [
+    "textures/event/e600/e632/e632telop01_2_0.png"
+  ],
+  "c2fcdd97c411e4a9.png": [
+    "textures/meswin/pushstart_0.png"
+  ],
+  "c3a2fcc987423ae0.png": [
+    "textures/menu/1/map-1694e1264a3f-0_1.png",
+    "textures/menu/1/map-6ae7e217d5e4-0_1.png",
+    "textures/menu/1/map-d69b7f911dc0-0_1.png",
+    "textures/menu/1/map_1.png"
+  ],
+  "c3eae8a72800de6b.png": [
+    "textures/menu/3/g-8b7c1d542727-0_0.png",
+    "textures/menu/3/g_0.png"
+  ],
+  "c414e68f275866e2.png": [
+    "textures/menu/4/out-288bfae9ba70-0_0.png"
+  ],
+  "c4474f6ec81017f8.png": [
+    "textures/event/e800/d07domari/d07domari03_1_0.png"
+  ],
+  "c59f1e574113a7b8.png": [
+    "textures/menu/3/npcface/3_0.png"
+  ],
+  "c5b4bc2f778cfd41.png": [
+    "textures/menu/0/chap5_2.png",
+    "textures/menu/0/chap6_2.png",
+    "textures/menu/0/chap7_2.png",
+    "textures/menu/0/edmenu-1c0b58d3a289-0_1.png",
+    "textures/menu/0/edmenu-1c7927f6f3bc-0_1.png",
+    "textures/menu/0/edmenu-d4ecc501e140-0_1.png",
+    "textures/menu/0/edmenu-fadc13d2636a-0_1.png",
+    "textures/menu/0/edmenu_1.png",
+    "textures/menu/0/g-c9bd1fb56ccf-0_3.png",
+    "textures/menu/0/g_3.png",
+    "textures/menu/0/img-a6c1b4783f4d-0_4.png",
+    "textures/menu/1/chap0_2.png",
+    "textures/menu/1/chap1_2.png",
+    "textures/menu/1/chap2_2.png",
+    "textures/menu/1/chap3_2.png",
+    "textures/menu/1/chap4_2.png",
+    "textures/menu/1/chap5_2.png",
+    "textures/menu/1/chap6_2.png",
+    "textures/menu/1/chap7_2.png",
+    "textures/menu/1/edmenu-1edf9d6ff82d-0_1.png",
+    "textures/menu/1/edmenu-7db0e6e1b9e3-0_1.png",
+    "textures/menu/1/edmenu-7ff5d2745c11-0_1.png",
+    "textures/menu/1/edmenu-f58999785ecf-0_1.png",
+    "textures/menu/1/edmenu_1.png",
+    "textures/menu/1/g-91024f269b64-0_3.png",
+    "textures/menu/1/g_3.png",
+    "textures/menu/2/chap0_2.png",
+    "textures/menu/2/chap1_2.png",
+    "textures/menu/2/chap2_2.png",
+    "textures/menu/2/chap3_2.png",
+    "textures/menu/2/chap4_2.png",
+    "textures/menu/2/chap5_2.png",
+    "textures/menu/2/chap6_2.png",
+    "textures/menu/2/chap7_2.png",
+    "textures/menu/2/edmenu-0c859cb11baa-0_1.png",
+    "textures/menu/2/edmenu-139055227d54-0_1.png",
+    "textures/menu/2/edmenu-4aea23022184-0_1.png",
+    "textures/menu/2/edmenu-96bf07536185-0_1.png",
+    "textures/menu/2/edmenu_1.png",
+    "textures/menu/2/g-3896eddde23e-0_3.png",
+    "textures/menu/2/g_3.png",
+    "textures/menu/2/img-a1bc16f79d78-0_4.png",
+    "textures/menu/3/chap0_2.png",
+    "textures/menu/3/chap1_2.png",
+    "textures/menu/3/chap2_2.png",
+    "textures/menu/3/chap3_2.png",
+    "textures/menu/3/chap4_2.png",
+    "textures/menu/3/chap5_2.png",
+    "textures/menu/3/chap6_2.png",
+    "textures/menu/3/chap7_2.png",
+    "textures/menu/3/edmenu-6a382a30776d-0_1.png",
+    "textures/menu/3/edmenu-753e1432cb96-0_1.png",
+    "textures/menu/3/edmenu-e5f411b316ba-0_1.png",
+    "textures/menu/3/edmenu-fb65d5daca76-0_1.png",
+    "textures/menu/3/edmenu_1.png",
+    "textures/menu/3/g-8b7c1d542727-0_3.png",
+    "textures/menu/3/g_3.png",
+    "textures/menu/4/chap0_2.png",
+    "textures/menu/4/chap1_2.png",
+    "textures/menu/4/chap2_2.png",
+    "textures/menu/4/chap3_2.png",
+    "textures/menu/4/chap4_2.png",
+    "textures/menu/4/chap5_2.png",
+    "textures/menu/4/chap6_2.png",
+    "textures/menu/4/chap7_2.png",
+    "textures/menu/4/edmenu-28dc16fc319f-0_1.png",
+    "textures/menu/4/edmenu-45ab6595dad3-0_1.png",
+    "textures/menu/4/edmenu-6b77b20e3fd3-0_1.png",
+    "textures/menu/4/edmenu-f92f6c6ecdbc-0_1.png",
+    "textures/menu/4/edmenu_1.png",
+    "textures/menu/4/g-f2f1d5b9116d-0_3.png",
+    "textures/menu/4/g_3.png",
+    "textures/menu/5/chap0_2.png",
+    "textures/menu/5/chap1_2.png",
+    "textures/menu/5/chap2_2.png",
+    "textures/menu/5/chap3_2.png",
+    "textures/menu/5/chap4_2.png",
+    "textures/menu/5/chap5_2.png",
+    "textures/menu/5/chap6_2.png",
+    "textures/menu/5/chap7_2.png",
+    "textures/menu/5/edmenu-16e19a185ed2-0_1.png",
+    "textures/menu/5/edmenu-96351d1d7ab2-0_1.png",
+    "textures/menu/5/edmenu-ec086215de00-0_1.png",
+    "textures/menu/5/edmenu-ee36aacad9cb-0_1.png",
+    "textures/menu/5/edmenu_1.png",
+    "textures/menu/5/g-84124a07d7bb-0_3.png",
+    "textures/menu/5/g_3.png"
+  ],
+  "c5f1dd387d1639c8.png": [
+    "textures/menu/5/img-bee288e25c48-0_0.png"
+  ],
+  "c5ffa4282e46b362.png": [
+    "textures/menu/3/dmap1-10f28be0bf52-0_4.png",
+    "textures/menu/3/dmap1_4.png"
+  ],
+  "c6071a8d48e0eecc.png": [
+    "textures/menu/2/chap1_1.png"
+  ],
+  "c77134ce3af2b14c.png": [
+    "textures/title/title5_1.png"
+  ],
+  "c7947ba31d0afa9f.png": [
+    "textures/dungeon/image/s_title/logo_d04_2_0.png"
+  ],
+  "c79e32e84724f4b1.png": [
+    "textures/dungeon/minimap/d04f01_0.png",
+    "textures/dungeon/minimap/d04f01s_0.png"
+  ],
+  "c7a38f01674a9ff9.png": [
+    "textures/menu/1/npcface/1_0.png",
+    "textures/menu/4/npcface/1_0.png"
+  ],
+  "c8751fca26229950.png": [
+    "textures/menu/4/omake-6b127c8b85c9-0_1.png",
+    "textures/menu/4/omake_1.png",
+    "textures/menu/aqua/amenu4_0.png"
+  ],
+  "c87bdbc1acae5451.png": [
+    "textures/menu/5/chap7_1.png"
+  ],
+  "c883c872575641f9.png": [
+    "textures/event/e00/e75/suuji_4_0.png"
+  ],
+  "c898a2c7875a19cb.png": [
+    "textures/event/e800/d07domari/d07domari02_5_0.png"
+  ],
+  "c899372f4a298bfc.png": [
+    "textures/title/title2_1.png"
+  ],
+  "c89b70457bba07e2.png": [
+    "textures/event/e600/e636/e636telop01_3_0.png"
+  ],
+  "c977c81362364401.png": [
+    "textures/menu/0/chr_bg-11a1eb8fe4d8-0_0.png",
+    "textures/menu/0/chr_bg-8b7461d9057b-0_0.png",
+    "textures/menu/0/chr_bg_0.png",
+    "textures/menu/1/chr_bg-1f096b741377-0_0.png",
+    "textures/menu/1/chr_bg_0.png",
+    "textures/menu/2/chr_bg-8f2c86ab9464-0_0.png",
+    "textures/menu/2/chr_bg_0.png",
+    "textures/menu/3/chr_bg-5d52f2e4f0db-0_0.png",
+    "textures/menu/3/chr_bg_0.png",
+    "textures/menu/4/chr_bg-e7daf88ac678-0_0.png",
+    "textures/menu/4/chr_bg_0.png",
+    "textures/menu/5/chr_bg-bbc7ec2d05a7-0_0.png",
+    "textures/menu/5/chr_bg_0.png"
+  ],
+  "caea94ee6c1a2f5f.png": [
+    "textures/menu/5/dmap0-dcf1ac55aef7-0_2.png",
+    "textures/menu/5/dmap0_2.png",
+    "textures/menu/5/dmap1-1dcf3ab1fc17-0_4.png",
+    "textures/menu/5/dmap1_4.png",
+    "textures/menu/5/dmap2-a267b04f95cf-0_4.png",
+    "textures/menu/5/dmap2_4.png",
+    "textures/menu/5/dmap3-40088d21091d-0_3.png",
+    "textures/menu/5/dmap3_3.png",
+    "textures/menu/5/dmap4-fe989d6320df-0_3.png",
+    "textures/menu/5/dmap4_3.png",
+    "textures/menu/5/dmap5-b0c60ad375d1-0_3.png",
+    "textures/menu/5/dmap5_3.png",
+    "textures/menu/5/dmap6-b1d5aebe83e8-0_3.png",
+    "textures/menu/5/dmap6_3.png"
+  ],
+  "cc5a90e5be975971.png": [
+    "textures/event/e700/e728/e728telop02_5_0.png"
+  ],
+  "cc9a68ca10d34ac8.png": [
+    "textures/dungeon/image/frame_0.png"
+  ],
+  "ccab0cb332148e97.png": [
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_1.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_1.png",
+    "textures/menu/2/inv_bg_1.png"
+  ],
+  "cd19cf8daa73c10b.png": [
+    "textures/menu/0/chap0_0.png",
+    "textures/menu/0/chap1_0.png",
+    "textures/menu/0/chap2_0.png",
+    "textures/menu/0/chap3_0.png",
+    "textures/menu/0/chap4_0.png",
+    "textures/menu/0/chap5_0.png",
+    "textures/menu/0/chap6_0.png",
+    "textures/menu/0/chap7_0.png",
+    "textures/menu/1/chap0_0.png",
+    "textures/menu/1/chap1_0.png",
+    "textures/menu/1/chap2_0.png",
+    "textures/menu/1/chap3_0.png",
+    "textures/menu/1/chap4_0.png",
+    "textures/menu/1/chap5_0.png",
+    "textures/menu/1/chap6_0.png",
+    "textures/menu/1/chap7_0.png",
+    "textures/menu/2/chap0_0.png",
+    "textures/menu/2/chap1_0.png",
+    "textures/menu/2/chap2_0.png",
+    "textures/menu/2/chap3_0.png",
+    "textures/menu/2/chap4_0.png",
+    "textures/menu/2/chap5_0.png",
+    "textures/menu/2/chap6_0.png",
+    "textures/menu/2/chap7_0.png",
+    "textures/menu/3/chap0_0.png",
+    "textures/menu/3/chap1_0.png",
+    "textures/menu/3/chap2_0.png",
+    "textures/menu/3/chap3_0.png",
+    "textures/menu/3/chap4_0.png",
+    "textures/menu/3/chap5_0.png",
+    "textures/menu/3/chap6_0.png",
+    "textures/menu/3/chap7_0.png",
+    "textures/menu/4/chap0_0.png",
+    "textures/menu/4/chap1_0.png",
+    "textures/menu/4/chap2_0.png",
+    "textures/menu/4/chap3_0.png",
+    "textures/menu/4/chap4_0.png",
+    "textures/menu/4/chap5_0.png",
+    "textures/menu/4/chap6_0.png",
+    "textures/menu/4/chap7_0.png",
+    "textures/menu/5/chap0_0.png",
+    "textures/menu/5/chap1_0.png",
+    "textures/menu/5/chap2_0.png",
+    "textures/menu/5/chap3_0.png",
+    "textures/menu/5/chap4_0.png",
+    "textures/menu/5/chap5_0.png",
+    "textures/menu/5/chap6_0.png",
+    "textures/menu/5/chap7_0.png"
+  ],
+  "cd3e1d0f578bc5e7.png": [
+    "textures/event/e500/e516/e516telop01_1_0.png"
+  ],
+  "cd9f703871fa583e.png": [
+    "textures/event/e400/e440/e440telop01_5_0.png"
+  ],
+  "cda3468a3d6982f0.png": [
+    "textures/event/e700/e716/e716telop01_1_0.png"
+  ],
+  "cdba7215a4564344.png": [
+    "textures/event/e600/e624/e624telop01_1_0.png"
+  ],
+  "cdf4121e71a1b55a.png": [
+    "textures/menu/4/img-aff20244f7c8-0_1.png"
+  ],
+  "ceb0aa27c3551b31.png": [
+    "textures/menu/5/g-84124a07d7bb-0_4.png",
+    "textures/menu/5/g_4.png"
+  ],
+  "d0aa5c434040dcd5.png": [
+    "textures/sg/gyo/grttex_new6_5_0.png"
+  ],
+  "d1d00df9440e74cc.png": [
+    "textures/menu/5/chap6_1.png"
+  ],
+  "d26ec2ba046edd0d.png": [
+    "textures/menu/3/fukusel_0.png"
+  ],
+  "d2a0763b18516a99.png": [
+    "textures/menu/1/npcface/3_0.png",
+    "textures/menu/2/npcface/3_0.png",
+    "textures/menu/4/npcface/3_0.png"
+  ],
+  "d2a3d856cceca7d2.png": [
+    "textures/menu/3/out-be371463c440-0_0.png"
+  ],
+  "d31cb84f0c8a35eb.png": [
+    "textures/title/title4_1.png"
+  ],
+  "d383c2b36813c874.png": [
+    "textures/menu/1/chap2_1.png"
+  ],
+  "d3aa4a58b3522dbc.png": [
+    "textures/event/e800/d07domari/d07domari01_1_0.png"
+  ],
+  "d455de3c3b848757.png": [
+    "textures/event/e800/d07domari/d07domari02_3_0.png"
+  ],
+  "d477cf199bd07d5b.png": [
+    "textures/menu/5/g-84124a07d7bb-0_2.png",
+    "textures/menu/5/g_2.png",
+    "textures/menu/5/img-053056b81b9f-0_2.png",
+    "textures/menu/5/inv_bg-7cba2591df9a-0_2.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_2.png",
+    "textures/menu/5/inv_bg_2.png",
+    "textures/menu/5/item_1.png"
+  ],
+  "d48c7829bf764080.png": [
+    "textures/menu/5/out-fff6cbacc576-0_0.png"
+  ],
+  "d48e9b3d83325615.png": [
+    "textures/menu/4/edmenu-28dc16fc319f-0_0.png",
+    "textures/menu/4/edmenu-45ab6595dad3-0_0.png",
+    "textures/menu/4/edmenu-6b77b20e3fd3-0_0.png",
+    "textures/menu/4/edmenu-f92f6c6ecdbc-0_0.png",
+    "textures/menu/4/edmenu_0.png",
+    "textures/menu/4/img-aff20244f7c8-0_0.png",
+    "textures/menu/4/omake-6b127c8b85c9-0_3.png",
+    "textures/menu/4/omake_3.png"
+  ],
+  "d4eec724b39b3a1a.png": [
+    "textures/event/e500/e532/e532telop01_3_0.png"
+  ],
+  "d54ef9b4b0bce2ea.png": [
+    "textures/menu/2/mntx_1.png"
+  ],
+  "d557ab50223bdd91.png": [
+    "textures/event/e100/e107/e107telop01_3_0.png"
+  ],
+  "d5c596cf9329d361.png": [
+    "textures/event/e00/e70/yosen_5_0.png"
+  ],
+  "d6586dfc4f145f63.png": [
+    "textures/menu/aqua/amenu5_0.png"
+  ],
+  "d729509984d9849e.png": [
+    "textures/dungeon/sphida/sphida_bar_4_0.png"
+  ],
+  "d732118f535ec9b5.png": [
+    "textures/menu/3/chap6_1.png"
+  ],
+  "d750602a8d8df2b4.png": [
+    "textures/menu/0/npcdata_0.png",
+    "textures/menu/1/chr_bg-1f096b741377-0_1.png",
+    "textures/menu/1/chr_bg_1.png"
+  ],
+  "d7b12b014a15982e.png": [
+    "textures/menu/1/npcface/8_0.png",
+    "textures/menu/2/npcface/8_0.png",
+    "textures/menu/4/npcface/8_0.png"
+  ],
+  "d7f6c5037c32aff9.png": [
+    "textures/menu/3/npcface/23_0.png"
+  ],
+  "d92d2d393d34004e.png": [
+    "textures/menu/5/npcface/3_0.png"
+  ],
+  "d9c30f69d87bcc91.png": [
+    "textures/event/e00/e70/matchrace_3_0.png"
+  ],
+  "da0530da4081ab0b.png": [
+    "textures/menu/4/mntx-1f2835d9fef1-0_1.png"
+  ],
+  "da78da58e0602828.png": [
+    "textures/menu/0/g-c9bd1fb56ccf-0_5.png",
+    "textures/menu/0/g_5.png",
+    "textures/menu/1/g-91024f269b64-0_5.png",
+    "textures/menu/1/g_5.png",
+    "textures/menu/1/img-5864d32979ad-0_2.png",
+    "textures/menu/1/img-b1384f6b5ab9-0_2.png",
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_6.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_6.png",
+    "textures/menu/1/inv_bg_6.png",
+    "textures/menu/2/g-3896eddde23e-0_5.png",
+    "textures/menu/2/g_5.png",
+    "textures/menu/3/g-8b7c1d542727-0_5.png",
+    "textures/menu/3/g_5.png",
+    "textures/menu/3/img-276d4fe30b05-0_2.png",
+    "textures/menu/3/img-e441655187e2-0_2.png",
+    "textures/menu/3/inv_bg-33e308ae00dc-0_6.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_6.png",
+    "textures/menu/3/inv_bg_6.png",
+    "textures/menu/4/g-f2f1d5b9116d-0_5.png",
+    "textures/menu/4/g_5.png",
+    "textures/menu/4/img-4215ec6f8782-0_2.png",
+    "textures/menu/4/img-4953c861dde0-0_2.png",
+    "textures/menu/4/inv_bg-d303af8be958-0_6.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_6.png",
+    "textures/menu/4/inv_bg_6.png",
+    "textures/menu/5/g-84124a07d7bb-0_5.png",
+    "textures/menu/5/g_5.png",
+    "textures/menu/5/img-b8443c992df0-0_2.png",
+    "textures/menu/5/img-d414dd4cfb02-0_2.png",
+    "textures/menu/5/inv_bg-7cba2591df9a-0_6.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_6.png",
+    "textures/menu/5/inv_bg_6.png",
+    "textures/menu/eventdl_0.png"
+  ],
+  "dadaf5b9869dce8b.png": [
+    "textures/menu/3/mntx-aed6e263faa3-0_0.png"
+  ],
+  "db198c2bc0e68a77.png": [
+    "textures/menu/4/chap0_1.png"
+  ],
+  "db7dba2c2adccaf3.png": [
+    "textures/menu/5/npcface/10_0.png"
+  ],
+  "dc5a7344fb4e88c8.png": [
+    "textures/menu/3/npcface/8_0.png"
+  ],
+  "dd338e40249fb11c.png": [
+    "textures/dungeon/image/seal/aka_fuuin_1_0.png"
+  ],
+  "ddb07698e94085ee.png": [
+    "textures/menu/2/dmap3-583c1a8dfc71-0_1.png",
+    "textures/menu/2/dmap3_1.png"
+  ],
+  "ddcbe79405e70432.png": [
+    "textures/menu/3/g-8b7c1d542727-0_2.png",
+    "textures/menu/3/g_2.png",
+    "textures/menu/3/img-459cec11f846-0_2.png",
+    "textures/menu/3/inv_bg-33e308ae00dc-0_2.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_2.png",
+    "textures/menu/3/inv_bg_2.png",
+    "textures/menu/3/item_1.png"
+  ],
+  "ddd3391e42fcf3ad.png": [
+    "textures/menu/1/out-1145e355286e-0_0.png"
+  ],
+  "de4c4118cc854087.png": [
+    "textures/menu/4/mosbox_0.png",
+    "textures/menu/4/out_0.png"
+  ],
+  "deeffb0b636b72c0.png": [
+    "textures/menu/5/mntx_0.png"
+  ],
+  "dfda20b7cab08e6b.png": [
+    "textures/menu/5/omake-bb47ad91cb7a-0_0.png",
+    "textures/menu/5/omake_0.png"
+  ],
+  "e01ebf7ed982583a.png": [
+    "textures/menu/5/mntx-8e59837f467d-0_2.png"
+  ],
+  "e0416233b7fbcf0a.png": [
+    "textures/menu/0/g-c9bd1fb56ccf-0_1.png",
+    "textures/menu/0/g_1.png",
+    "textures/menu/1/g-91024f269b64-0_1.png",
+    "textures/menu/1/g_1.png",
+    "textures/menu/2/g-3896eddde23e-0_1.png",
+    "textures/menu/2/g_1.png",
+    "textures/menu/3/g-8b7c1d542727-0_1.png",
+    "textures/menu/3/g_1.png",
+    "textures/menu/4/g-f2f1d5b9116d-0_1.png",
+    "textures/menu/4/g_1.png",
+    "textures/menu/5/g-84124a07d7bb-0_1.png",
+    "textures/menu/5/g_1.png"
+  ],
+  "e06c48032ffb0eb7.png": [
+    "textures/dungeon/image/s_title/logo_d01_2_0.png"
+  ],
+  "e06ec4a1cd182230.png": [
+    "textures/dungeon/sphida/sphida_bar_3_1.png"
+  ],
+  "e0b0962f53f714e1.png": [
+    "textures/meswin/eu/ger/gaiji_0.png"
+  ],
+  "e0bcfaee8808c41c.png": [
+    "textures/event/e100/e110/eng_e110telop01_0.png"
+  ],
+  "e0cf67e24148622c.png": [
+    "textures/menu/5/npcface/17_0.png"
+  ],
+  "e13c5577bb89991e.png": [
+    "textures/event/e500/e532/e532telop01_4_0.png"
+  ],
+  "e1b2d3686b05bec0.png": [
+    "textures/title/hdd1_0.png"
+  ],
+  "e1bc2c4d548869e5.png": [
+    "textures/sg/gyo/grttex_new_0.png"
+  ],
+  "e237381ee29b8d5c.png": [
+    "textures/event/e700/e728/e728telop05_2_0.png"
+  ],
+  "e2950d5555db217c.png": [
+    "textures/event/e300/e352/e352telop01_1_0.png"
+  ],
+  "e2f8be346159543f.png": [
+    "textures/menu/3/inv_bg-33e308ae00dc-0_1.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_1.png",
+    "textures/menu/3/inv_bg_1.png"
+  ],
+  "e30e091fb43bd8c6.png": [
+    "textures/menu/5/map-ad8c6cbf9bbe-0_1.png",
+    "textures/menu/5/map-b8a661f3739f-0_1.png",
+    "textures/menu/5/map-cff12d4a993a-0_1.png",
+    "textures/menu/5/map_1.png"
+  ],
+  "e389e1eea9555118.png": [
+    "textures/event/e700/e728/e728telop02_2_0.png"
+  ],
+  "e39e0ffd2ee353d9.png": [
+    "textures/menu/1/npcface/6_0.png"
+  ],
+  "e43b4ecc71a96ea1.png": [
+    "textures/menu/5/chap5_1.png"
+  ],
+  "e50cd26613d888ed.png": [
+    "textures/event/e00/e75/suuji_3_0.png"
+  ],
+  "e5a6df6a9e972f9c.png": [
+    "textures/menu/5/dmap6-b1d5aebe83e8-0_4.png",
+    "textures/menu/5/dmap6_4.png"
+  ],
+  "e63cac1246bf8193.png": [
+    "textures/menu/0/dmap4-fe7e1391743c-0_1.png",
+    "textures/menu/0/dmap4_1.png",
+    "textures/menu/1/dmap4-fae54b018087-0_1.png",
+    "textures/menu/1/dmap4_1.png",
+    "textures/menu/3/dmap4-483492f1d3f8-0_1.png",
+    "textures/menu/3/dmap4_1.png",
+    "textures/menu/4/dmap4-83581e8ebf5b-0_1.png",
+    "textures/menu/4/dmap4_1.png",
+    "textures/menu/5/dmap4-fe989d6320df-0_1.png",
+    "textures/menu/5/dmap4_1.png"
+  ],
+  "e66819ceae436593.png": [
+    "textures/event/e700/e728/e728telop06_2_0.png"
+  ],
+  "e6cba9aa03deec78.png": [
+    "textures/menu/3/npcface/19_0.png"
+  ],
+  "e6f40a922ed8a0cc.png": [
+    "textures/menu/2/mntx_2.png"
+  ],
+  "e7c4011ada4635d7.png": [
+    "textures/menu/2/img-2adb54fd9ac6-0_1.png",
+    "textures/menu/2/img-fc9df7b8115f-0_1.png"
+  ],
+  "e7d9699a489b55f3.png": [
+    "textures/menu/0/inv_bg-57d359ee1f97-0_6.png",
+    "textures/menu/0/inv_bg-719a0e05c455-0_6.png",
+    "textures/menu/0/inv_bg_6.png",
+    "textures/menu/1/inv_bg-62a77ddc3e8f-0_5.png",
+    "textures/menu/1/inv_bg-bb8c8edfde11-0_5.png",
+    "textures/menu/1/inv_bg_5.png",
+    "textures/menu/2/inv_bg-09ca8dfb831e-0_6.png",
+    "textures/menu/2/inv_bg-e6c34c5cc689-0_6.png",
+    "textures/menu/2/inv_bg_6.png",
+    "textures/menu/3/inv_bg-33e308ae00dc-0_5.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_5.png",
+    "textures/menu/3/inv_bg_5.png",
+    "textures/menu/4/inv_bg-d303af8be958-0_5.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_5.png",
+    "textures/menu/4/inv_bg_5.png",
+    "textures/menu/5/inv_bg-7cba2591df9a-0_5.png",
+    "textures/menu/5/inv_bg-a1f24b142489-0_5.png",
+    "textures/menu/5/inv_bg_5.png"
+  ],
+  "e8fac562575127dd.png": [
+    "textures/menu/0/dmap4-fe7e1391743c-0_0.png",
+    "textures/menu/0/dmap4_0.png",
+    "textures/menu/1/dmap4-fae54b018087-0_0.png",
+    "textures/menu/1/dmap4_0.png",
+    "textures/menu/2/dmap4-91c580ab661b-0_0.png",
+    "textures/menu/2/dmap4_0.png",
+    "textures/menu/3/dmap4-483492f1d3f8-0_0.png",
+    "textures/menu/3/dmap4_0.png",
+    "textures/menu/4/dmap4-83581e8ebf5b-0_0.png",
+    "textures/menu/4/dmap4_0.png",
+    "textures/menu/5/dmap4-fe989d6320df-0_0.png",
+    "textures/menu/5/dmap4_0.png"
+  ],
+  "e928a62a23dde74e.png": [
+    "textures/sg/gyo/grttex_new6_4_0.png"
+  ],
+  "e944f28b8b8043ee.png": [
+    "textures/menu/4/fukusel_0.png"
+  ],
+  "e94ac3fea298671b.png": [
+    "textures/event/e800/e816/e816telop01_5_0.png"
+  ],
+  "e9d52b77193638f5.png": [
+    "textures/img/1/loading_0.png"
+  ],
+  "e9dadd2bfbc37e93.png": [
+    "textures/event/e500/e516/e516telop01_4_0.png"
+  ],
+  "e9f25f379be808ae.png": [
+    "textures/event/e600/e632/e632telop01_4_0.png"
+  ],
+  "eadf0336669e1ff7.png": [
+    "textures/event/e600/e628/e628telop01_3_0.png"
+  ],
+  "eb6efea2cc5a0848.png": [
+    "textures/menu/1/img-c92048354189-0_0.png"
+  ],
+  "ebb50e8b91e106bc.png": [
+    "textures/menu/3/mntx_1.png"
+  ],
+  "ebca72b75f98555b.png": [
+    "textures/menu/1/mntx_3.png"
+  ],
+  "ec7248bb8b18c6b8.png": [
+    "textures/menu/3/inv_bg-33e308ae00dc-0_3.png",
+    "textures/menu/3/inv_bg-95b5e669d252-0_3.png",
+    "textures/menu/3/inv_bg_3.png"
+  ],
+  "eccf632ca15d506b.png": [
+    "textures/sg/fish/linetens-e08fb98ba6bb-0_1.png"
+  ],
+  "ed224f3c0b73aec0.png": [
+    "textures/menu/5/npcface/13_0.png"
+  ],
+  "ee986a272800d9b8.png": [
+    "textures/menu/5/chap0_1.png"
+  ],
+  "eec34ea3a7493c9e.png": [
+    "textures/dungeon/image/s_title/logo_d03_2_0.png"
+  ],
+  "ef256f0832088f67.png": [
+    "textures/event/e100/e110/e110telop01_4_0.png"
+  ],
+  "ef4e1f42caf0dfa8.png": [
+    "textures/event/e800/d07domari/d07domari01_5_0.png"
+  ],
+  "f045f253096527f6.png": [
+    "textures/menu/3/mntx_2.png"
+  ],
+  "f0bebeed6aec996f.png": [
+    "textures/event/e600/e628/e628telop01_5_0.png"
+  ],
+  "f1051c282f7549cf.png": [
+    "textures/menu/1/fukusel_0.png"
+  ],
+  "f11134031fc680de.png": [
+    "textures/menu/2/mntx-e9ba84704cc8-0_0.png"
+  ],
+  "f18412f9919f8f65.png": [
+    "textures/menu/4/inv_bg-d303af8be958-0_1.png",
+    "textures/menu/4/inv_bg-e875fefb8d15-0_1.png",
+    "textures/menu/4/inv_bg_1.png"
+  ],
+  "f1f225e7db04a986.png": [
+    "textures/event/e700/e728/e728telop03_1_0.png"
+  ],
+  "f268f201bcf45f0e.png": [
+    "textures/dungeon/articles/tex01_1_12.png"
+  ],
+  "f2718dfab1b8ff47.png": [
+    "textures/menu/3/npcface/10_0.png"
+  ],
+  "f2b08b6f936acb73.png": [
+    "textures/dungeon/image/s_title/logo_d04_1_0.png"
+  ],
+  "f2bb1a874273302b.png": [
+    "textures/dungeon/image/frame_basic_0.png"
+  ],
+  "f2e3a02dcffb0516.png": [
+    "textures/menu/2/npcface/12_0.png"
+  ],
+  "f2fd3ea54999945e.png": [
+    "textures/menu/1/mosbox_0.png"
+  ],
+  "f3c083882787a60e.png": [
+    "textures/menu/1/mntx-a89b4718196c-0_2.png"
+  ],
+  "f473c6b0a0587ea1.png": [
+    "textures/menu/2/mosbox_0.png",
+    "textures/menu/2/out_0.png"
+  ],
+  "f49f585bf2a1bd0a.png": [
+    "textures/event/e700/e728/e728telop01_2_0.png"
+  ],
+  "f4c149ab525327ad.png": [
+    "textures/event/e200/e204/e204telop01_4_0.png"
+  ],
+  "f583234186fcf11e.png": [
+    "textures/dungeon/image/seal/shiro_fuuin_2_0.png"
+  ],
+  "f68f9483f8c55a7e.png": [
+    "textures/menu/2/mntx-e9ba84704cc8-0_2.png"
+  ],
+  "f7b734cfed41d692.png": [
+    "textures/menu/2/npcface/6_0.png"
+  ],
+  "f82182fd196d31b3.png": [
+    "textures/menu/1/chap0_1.png"
+  ],
+  "f87801922ff3d7ba.png": [
+    "textures/dungeon/image/seal/ao_fuuin_2_0.png"
+  ],
+  "f8b5bb73d00ce407.png": [
+    "textures/menu/3/g-8b7c1d542727-0_4.png",
+    "textures/menu/3/g_4.png"
+  ],
+  "f926529cd8c881a9.png": [
+    "textures/menu/2/omake-3235dd8a91c2-0_1.png",
+    "textures/menu/2/omake_1.png"
+  ],
+  "f936b868e90f4329.png": [
+    "textures/menu/2/npcface/14_0.png"
+  ],
+  "f9402f010b399387.png": [
+    "textures/img/allitem_0.png",
+    "textures/menu/0/allitem-747d5b877a73-0_0.png",
+    "textures/menu/0/allitem-9536bf821f19-0_0.png",
+    "textures/menu/0/allitem-b8d3c7b0fdba-0_0.png",
+    "textures/menu/0/allitem_0.png",
+    "textures/menu/1/allitem-11d9a039a64b-0_0.png",
+    "textures/menu/1/allitem-6377e60a5641-0_0.png",
+    "textures/menu/1/allitem-a81acc397a11-0_0.png",
+    "textures/menu/1/allitem-e402b0b629dc-0_0.png",
+    "textures/menu/1/allitem_0.png",
+    "textures/menu/2/allitem-2a0d46714993-0_0.png",
+    "textures/menu/2/allitem-6484ba3227e0-0_0.png",
+    "textures/menu/2/allitem-b156f85fcac8-0_0.png",
+    "textures/menu/2/allitem-df5ad720f934-0_0.png",
+    "textures/menu/2/allitem_0.png",
+    "textures/menu/3/allitem-81201388deda-0_0.png",
+    "textures/menu/3/allitem-8ce246418f3b-0_0.png",
+    "textures/menu/3/allitem-a0b283cedde5-0_0.png",
+    "textures/menu/3/allitem-afcdf86d43d4-0_0.png",
+    "textures/menu/3/allitem_0.png",
+    "textures/menu/4/allitem-3a94dc7ef0e4-0_0.png",
+    "textures/menu/4/allitem-5e4179cf1084-0_0.png",
+    "textures/menu/4/allitem-7edd3d1299fa-0_0.png",
+    "textures/menu/4/allitem-ddf2d985fc99-0_0.png",
+    "textures/menu/4/allitem_0.png",
+    "textures/menu/5/allitem-627bab766c63-0_0.png",
+    "textures/menu/5/allitem-b8554959969a-0_0.png",
+    "textures/menu/5/allitem-bda45699a43c-0_0.png",
+    "textures/menu/5/allitem-e6e9b539c42a-0_0.png",
+    "textures/menu/5/allitem_0.png"
+  ],
+  "f9ddae73642c2f65.png": [
+    "textures/menu/0/dmap3-f1dc4e710160-0_0.png",
+    "textures/menu/0/dmap3_0.png",
+    "textures/menu/1/dmap3-14c30d79d273-0_0.png",
+    "textures/menu/1/dmap3_0.png",
+    "textures/menu/3/dmap3-c95ec23fd77c-0_0.png",
+    "textures/menu/3/dmap3_0.png",
+    "textures/menu/4/dmap3-279dd2086ebc-0_0.png",
+    "textures/menu/4/dmap3_0.png",
+    "textures/menu/5/dmap3-40088d21091d-0_0.png",
+    "textures/menu/5/dmap3_0.png"
+  ],
+  "f9e53ee464f09a54.png": [
+    "textures/event/e00/e70/honsen_3_0.png"
+  ],
+  "fa7421a9ef7c493d.png": [
+    "textures/menu/1/npcface/7_0.png",
+    "textures/menu/2/npcface/7_0.png",
+    "textures/menu/4/npcface/7_0.png"
+  ],
+  "fad8e003b4dc1d77.png": [
+    "textures/event/e200/e257/e257telop01_2_0.png"
+  ],
+  "fadbd54f0c04d02e.png": [
+    "textures/menu/4/chap6_1.png"
+  ],
+  "fb360ba91c390300.png": [
+    "textures/menu/g_heki3_0.png"
+  ],
+  "fbeaa4deab191feb.png": [
+    "textures/menu/3/mntx_4.png"
+  ],
+  "fc0151e99eceb5c4.png": [
+    "textures/menu/g_heki5_0.png"
+  ],
+  "fc08b0e6bb4c5f2d.png": [
+    "textures/menu/3/img-40c9f16ae271-0_0.png"
+  ],
+  "fc3509c3ebec8c78.png": [
+    "textures/event/e00/e70/kesshou_5_0.png"
+  ],
+  "fc47a99237b78745.png": [
+    "textures/img/img_0.png"
+  ],
+  "fc98a20105692dd5.png": [
+    "textures/menu/3/npcface/7_0.png"
+  ],
+  "fdd34ed5123e9f6e.png": [
+    "textures/menu/1/npcface/18_0.png"
+  ],
+  "fe26817227e69ecd.png": [
+    "textures/meswin/eu/spn/gaiji_0.png"
+  ],
+  "fe72a91465d72a9f.png": [
+    "textures/menu/5/npcface/18_0.png"
+  ],
+  "fe73595347276a10.png": [
+    "textures/menu/0/map-1e83b5f6d9ed-0_0.png",
+    "textures/menu/1/map-d69b7f911dc0-0_0.png",
+    "textures/menu/2/embedded-offset-353872_0-8aad18901996-0.png",
+    "textures/menu/3/map-de7d86fedbcb-0_0.png",
+    "textures/menu/4/map-537a70f74107-0_0.png",
+    "textures/menu/5/map-b8a661f3739f-0_0.png"
+  ],
+  "ff27fa7c1b7700b8.png": [
+    "textures/title/title1_1.png"
+  ],
+  "ff4ac53573aa7187.png": [
+    "textures/event/e700/e716/e716telop01_3_0.png"
+  ],
+  "ff55c8eb8b94b321.png": [
+    "textures/menu/3/npcface/17_0.png"
+  ],
+  "ffe2bf8aa9071b87.png": [
+    "textures/menu/5/npcface/7_0.png"
+  ]
+}

@@ -168,7 +168,7 @@ jobs:
             otool -L "$build/$binary"
           done > "$metadata/dylibs.txt"
           tar -czf artifacts/macos-gpu-test-runtime.tar.gz -C "$build" \
-            darkchronicle_tests darkchronicle dc2data assets/data.zip scripts fonts glyphs \
+            darkchronicle_tests darkchronicle dc2data assets/data.zip scripts fonts glyphs textures \
             -C "$metadata" source.sha dylibs.txt
 
       - name: Upload the reusable GPU test runtime
@@ -188,7 +188,7 @@ jobs:
       - name: Package the macOS build
         run: |
           mkdir -p artifacts
-          tar -czf artifacts/chronicletwo-macos-arm64.tar.gz -C port/build/macos-arm64-release darkchronicle dc2data scripts glyphs fonts Luau-LICENSE.txt Tracy-LICENSE.txt -C assets data.zip
+          tar -czf artifacts/chronicletwo-macos-arm64.tar.gz -C port/build/macos-arm64-release darkchronicle dc2data scripts glyphs fonts textures Luau-LICENSE.txt Tracy-LICENSE.txt -C assets data.zip
 
       - name: Upload the macOS build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

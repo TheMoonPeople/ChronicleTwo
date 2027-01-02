@@ -50,6 +50,10 @@ std::filesystem::path retail_root;
 std::shared_ptr<const vfs::Mount> base;
 /** Enabled packs in increasing priority order. */
 std::vector<Pack> packs;
+/** Folder holding the shipped replacement textures and their textures.json, or empty. */
+std::filesystem::path bundled_root;
+/** Folded relative names mapped to the shipped texture replacing them. */
+std::unordered_map<std::string, vfs::Ref> bundled;
 /** Folded id of the pack left out of this run, or empty. */
 std::string skipped_pack;
 /** Folded relative names mapped to every pack file replacing them, highest priority first. */
@@ -466,7 +470,38 @@ bool ChangesGame(const Pack &pack) {
 }
 
 /**
- * Maps each name to the files of the enabled packs that replace it, highest priority first.
+ * Reads the shipped textures' index, which maps game-data names to PNGs so that equal textures share one file.
+ */
+void LoadBundled() {
+    bundled.clear();
+    std::error_code error;
+    const auto      index = bundled_root / "textures.json";
+    if (bundled_root.empty() || !std::filesystem::is_regular_file(index, error)) {
+        return;
+    }
+    try {
+        std::vector<uint8_t> text;
+        if (!ReadFileBytes(index, text, 1024ull * 1024)) {
+            throw std::runtime_error("index is unreadable or exceeds 1 MiB");
+        }
+        const auto mount = vfs::OpenDirectory(bundled_root);
+        for (const auto &[file, names] : nlohmann::json::parse(text).items()) {
+            const auto image = vfs::Find(mount, file);
+            if (!image) {
+                throw std::runtime_error(file + " is missing");
+            }
+            for (const auto &name : names) {
+                bundled.insert_or_assign(vfs::FoldKey(name.get<std::string>()), image);
+            }
+        }
+    } catch (const std::exception &exception) {
+        bundled.clear();
+        Diagnostic(index, std::string(exception.what()) + "; shipped textures disabled");
+    }
+}
+
+/**
+ * Maps each name to the files that replace it, highest priority first: the enabled packs', then the shipped texture.
  */
 void BuildOverrides() {
     overrides.clear();
@@ -475,6 +510,9 @@ void BuildOverrides() {
         for (std::size_t index = 0; index < count; ++index) {
             overrides[vfs::FoldKey(pack.mount->Name(index))].emplace_back(pack.mount, index);
         }
+    }
+    for (const auto &[name, image] : bundled) {
+        overrides[name].push_back(image);
     }
 }
 
@@ -630,11 +668,16 @@ std::vector<uint8_t> Downsample(const std::vector<uint8_t> &pixels, uint32_t wid
 
 } // namespace
 
+void SetBundledTextures(const std::filesystem::path &directory) {
+    bundled_root = directory;
+}
+
 void Clear() {
     ClearDecodeCache();
     ClearMemos();
     packs.clear();
     overrides.clear();
+    bundled.clear();
     base.reset();
     retail_root.clear();
     vfs::SetBase(nullptr);
@@ -673,6 +716,8 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
         Diagnostic(native_root, "cannot establish the converted-data location; packs disabled");
         return;
     }
+    LoadBundled();
+    BuildOverrides();
     if (const char *off = std::getenv("KZ_NO_DATAPACKS"); off != nullptr && std::string_view(off) == "1") {
         CT_LOG_INFO(Data, "datapacks: off for this run (KZ_NO_DATAPACKS=1)");
         return;
@@ -755,7 +800,7 @@ void Load(std::shared_ptr<const vfs::Mount> base_mount, const std::filesystem::p
         }
     } catch (const std::exception &exception) {
         packs.clear();
-        overrides.clear();
+        BuildOverrides();
         Diagnostic(config, std::string(exception.what()) + "; packs disabled");
     }
 }
