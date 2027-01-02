@@ -2724,7 +2724,8 @@ void TitleLangSelInit(mgCMemory *memory) {
     memory->Alloc(file_size / 16 + 1);
     mgTexManager.EnterIMGFile(buffer, 1, nullptr, nullptr);
     lang_tex = mgTexManager.GetTexture("lang_select", -1);
-    title_lang_phase = TITLE_LANG_FADE_IN;
+    // Without the picture of the languages, leave at once with English.
+    title_lang_phase = lang_tex != nullptr ? TITLE_LANG_FADE_IN : TITLE_LANG_FADE_OUT;
     title_lang_curxy[0] = 100.0f;
     title_lang_fadealpha = 0x80;
     title_lang_curxy[1] = 100.0f;
