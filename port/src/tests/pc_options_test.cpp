@@ -177,6 +177,7 @@ TEST(PcOptions, BooleanAndEnumChoicesWrapInBothDirections) {
     EXPECT_TRUE(config.fullscreen);
     EXPECT_TRUE(options::StepRow(Find("video.fullscreen"), config, 1));
     EXPECT_FALSE(config.fullscreen);
+    EXPECT_GT(config.window_width, 0); // 0 x 0 would stay fullscreen.
     EXPECT_TRUE(options::StepRow(Find("video.vsync"), config, -1));
     EXPECT_EQ(config.present_mode, ConfigPresentMode::Immediate);
     EXPECT_EQ(Find("video.vsync").value(config), "Off");

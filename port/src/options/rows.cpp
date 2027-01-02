@@ -137,6 +137,21 @@ Row Resolution() {
 }
 
 /**
+ * Chooses between fullscreen and a window, which takes a size when Resolution is Auto.
+ */
+Row WindowMode() {
+    Row row = Choice<&Config::fullscreen>("video.fullscreen", "Window mode", "Applies immediately. Fullscreen uses the desktop.", {"Windowed", "Fullscreen"});
+    row.step = [step = row.step](Config &c, int direction) {
+        step(c, direction);
+        if (!c.fullscreen && c.window_width == 0 && c.window_height == 0) {
+            c.window_width = 1280;
+            c.window_height = 720;
+        }
+    };
+    return row;
+}
+
+/**
  * Names a binding action for the settings pages.
  */
 std::string ActionLabel(std::string_view action) {
@@ -356,7 +371,7 @@ bool PcOnly(std::string_view key) {
 std::vector<Page> MakePages() {
     std::vector<Page> pages{
         {.name = "Display",  .rows = {
-                                Choice<&Config::fullscreen>("video.fullscreen", "Window mode", "Applies immediately. Fullscreen uses the desktop.", {"Windowed", "Fullscreen"}),
+                                WindowMode(),
                                 Resolution(),
                                 VSync(),
                                 Number<&Config::max_fps>("video.max_fps", "Frame cap", "Limits display frames, not game speed.", {0, 30, 50, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360}, 1, " FPS"),
