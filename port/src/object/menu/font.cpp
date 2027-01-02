@@ -25,6 +25,7 @@
 #include "mglib.hpp"
 #include "nd_meswin.hpp"
 #include "platform/config.hpp"
+#include "platform/glyphs.hpp"
 #include "platform/paths.hpp"
 #include "platform/ttffont.hpp"
 #include "render/primitive_submission.hpp"
@@ -66,7 +67,17 @@ struct HankakuKanaTable {
  */
 static FONT_TBL_BIN font_table{};
 
+namespace {
+/**
+ * Width of [select] in the controller styles, which have no word beside the symbol.
+ */
+constexpr int kSelectSymbolW = 28;
+} // namespace
+
 int GetGaijiW(int code) {
+    if (code == GAIJI_CODE_TOP && !glyphs::CurrentStyle().empty()) {
+        return kSelectSymbolW;
+    }
     if (code >= GAIJI_CODE_TOP && code < GAIJI_CODE_END) {
 
         int index = code - 0x8000;

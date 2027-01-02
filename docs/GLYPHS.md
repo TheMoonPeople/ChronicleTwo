@@ -53,7 +53,7 @@ Controller and keyboard). Replace any atlas with your own art and keep the recta
 
 | Texture | Cells |
 | --- | --- |
-| `gaiji` | `select_label` 2,2,52,17; `start_label` 62,2,44,17; `circle` 1,23,20,20; `triangle` 23,23,20,20; `square` 45,23,20,20; `cross` 67,23,20,20; `dpad` 2,68,18,18; `dpad_ud` 24,68,18,18; `dpad_lr` 46,68,18,18; `l2` 5,134,22,17; `l1` 37,134,22,17; `r1` 69,134,22,17; `r2` 101,134,22,17; `start` 14,157,24,15; `start_label@pill` 44,156,45,19; `select` 14,179,24,16; `select_label@pill` 44,177,52,19; `lstick` 137,202,26,27; `rstick` 165,201,26,28 |
+| `gaiji` | `select_label` 2,2,52,17; `start_label` 62,2,44,17; `circle` 1,23,20,20; `triangle` 23,23,20,20; `square` 45,23,20,20; `cross` 67,23,20,20; `dpad` 2,68,18,18; `dpad_ud` 24,68,18,18; `dpad_lr` 46,68,18,18; `l2` 5,134,22,17; `l1` 37,134,22,17; `r1` 69,134,22,17; `r2` 101,134,22,17; `start` 14,157,24,15; `start_label@pill` 44,156,45,19; `select` 13,177,26,20; `select_label@pill` 44,177,52,19; `lstick` 137,202,26,27; `rstick` 165,201,26,28 |
 | `skip` | `triangle` 8,26,20,19 |
 
 Symbols painted into other menu textures are not covered yet; add them under `targets` as they are
