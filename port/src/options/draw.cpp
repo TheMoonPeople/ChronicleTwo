@@ -6,6 +6,7 @@
 
 #include "font.hpp"
 #include "mainloop.hpp"
+#include "menuaqua.hpp"
 #include "menudraw.hpp"
 #include "options/rows.hpp"
 #include "options/screen.hpp"
@@ -67,7 +68,9 @@ void Plate(int x, int y, int width, int height, bool selected) {
 // The page's ground over retail's Options contents.
 void Backdrop() {
     Fill(72, 90, 366, 236, 18, 17, 16);
-    Fill(48, 386, 420, 60, 18, 17, 16);
+    // The English frame fits the help text of Options.
+    const int help_width = LanguageCode == LANG_ENGLISH ? MenuDCMsg[3]->text_w + 12 : 420;
+    Fill(48, 386, help_width, 60, 18, 17, 16);
 }
 
 void Help(const std::string &help) {
