@@ -50,11 +50,13 @@ struct KnownFile {
 // Header words of menu/<language>/*.pac:allmenu.mes and meswin/sysmes_<language>.mes on the PAL disc.
 constexpr KnownFile kKnownFiles[] = {
     {.file = MesFile::kAllMenu, .language = 1, .count = 933, .word1 = 14870},
+    {.file = MesFile::kAllMenu, .language = 1, .count = 931, .word1 = 14456}, // US disc
     {.file = MesFile::kAllMenu, .language = 2, .count = 934, .word1 = 16394},
     {.file = MesFile::kAllMenu, .language = 3, .count = 933, .word1 = 11090},
     {.file = MesFile::kAllMenu, .language = 4, .count = 934, .word1 = 17338},
     {.file = MesFile::kAllMenu, .language = 5, .count = 934, .word1 = 20008},
     {.file = MesFile::kSysMes,  .language = 1, .count = 360, .word1 = 27192},
+    {.file = MesFile::kSysMes,  .language = 1, .count = 365, .word1 = 27824}, // US disc
     {.file = MesFile::kSysMes,  .language = 2, .count = 360, .word1 = 28058},
     {.file = MesFile::kSysMes,  .language = 3, .count = 360, .word1 = 24658},
     {.file = MesFile::kSysMes,  .language = 4, .count = 360, .word1 = 27594},

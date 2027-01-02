@@ -293,6 +293,12 @@ TEST(ItemLimitMessage, EnglishText) {
               "You can only carry {FBFA} \"{FAF9}\".\nPress {FD07} to Move or use the\n\"Throw away\" command to tidy up.");
 }
 
+TEST(ItemLimitMessage, UsEnglishText) {
+    auto pal = ItemLimitTable(933, 14870);
+    auto us = ItemLimitTable(931, 14456);
+    EXPECT_EQ(Text(Line(us, kItemLimitLine)), Text(Line(pal, kItemLimitLine)));
+}
+
 TEST(ItemLimitMessage, UnknownFileKeepsItsText) {
     auto table = ItemLimitTable(933, 1);
     EXPECT_EQ(Text(Line(table, kItemLimitLine)), "You {FD07}");
