@@ -75,8 +75,9 @@ struct Bundle {
     crash_detail::RedactRoots roots;           /**< Private paths replaced in report content. */
 };
 
-Bundle            g_bundle;                    /**< Destination and paths for a crash bundle. */
-std::string       g_build_id;                  /**< Identifier of the running executable. */
+// A crash during static destruction still reads both.
+[[clang::no_destroy]] Bundle      g_bundle;                    /**< Destination and paths for a crash bundle. */
+[[clang::no_destroy]] std::string g_build_id;                  /**< Identifier of the running executable. */
 std::atomic<bool> g_exiting{false};            /**< Indicates that static destruction has begun. */
 char              g_session_fallback[24] = {}; /**< Session identifier used before logging starts. */
 
