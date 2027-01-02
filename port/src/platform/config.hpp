@@ -77,6 +77,7 @@ struct Config : HostSettings {
     float render_scale = 0.0f;
     // input.camera_distance: the walking camera's distance as a multiple of the area's own.
     float camera_distance = 1.0f;
+    bool  background_controller = true; /**< input.background_controller: controllers keep playing while another window has the focus. */
     // audio.dualsense_speaker: the Ridepod's lines, the treasure chests' opening and the menus' effects
     // play on a DualSense speaker when one is found instead of the TV.
     bool dualsense_speaker = true;

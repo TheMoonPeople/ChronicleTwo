@@ -3,6 +3,7 @@
 
 #include <utility>
 
+#include "platform/config.hpp"
 #include "platform/input.hpp"
 #include "platform/input_script.hpp"
 #include "platform/input_startup.hpp"
@@ -78,6 +79,32 @@ TEST_F(InputStickSettings, DefaultsReverseRightStickWhileLeftStickStaysUninverte
             InputSetLookOnLeftStick(false);
         }
     }
+}
+
+TEST_F(InputStickSettings, ControllerPlaysBehindAnotherWindowUnlessTurnedOff) {
+    SDL_ResetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS);
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    ASSERT_TRUE(SDL_InitSubSystem(SDL_INIT_VIDEO)) << SDL_GetError();
+    SDL_Window *window = SDL_CreateWindow("background", 64, 64, SDL_WINDOW_HIDDEN);
+    ASSERT_NE(window, nullptr) << SDL_GetError();
+    ASSERT_EQ(SDL_GetKeyboardFocus(), nullptr);
+
+    const Config saved = ConfigGet();
+    for (bool background : {true, false, true}) {
+        Config config = saved;
+        config.background_controller = background;
+        ConfigChange(config);
+        InputApplyGameConfig(config);
+        ASSERT_TRUE(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, true));
+        InputPoll();
+        EXPECT_EQ((InputGetPad(0).buttons & kInputCross) != 0, background);
+        ASSERT_TRUE(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, false));
+        InputPoll();
+    }
+    ConfigChange(saved);
+    SDL_DestroyWindow(window);
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 }
 
 TEST(InputStartup, HeadlessLeavesControllerSubsystemsOff) {

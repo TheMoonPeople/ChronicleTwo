@@ -55,6 +55,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "input.stick_invert_y",
         "input.dualsense_haptics",
         "input.haptics_strength",
+        "input.background_controller",
         "input.glyphs",
         "input.glyph_device",
         "game.autosave",
@@ -129,8 +130,8 @@ TEST(PcOptions, ViewRowsCloseTheDisplayAndControlsPages) {
     ASSERT_GE(display.size(), 3u);
     EXPECT_EQ(std::vector<std::string>(display.end() - 3, display.end()), (std::vector<std::string>{"video.show_fps", "video.fov", "video.render_scale"}));
     const auto controls = keys("Controls");
-    ASSERT_GE(controls.size(), 3u);
-    EXPECT_EQ(std::vector<std::string>(controls.end() - 3, controls.end()), (std::vector<std::string>{"input.mouse_zoom", "input.mouse_fixed_look", "input.camera_distance"}));
+    ASSERT_GE(controls.size(), 4u);
+    EXPECT_EQ(std::vector<std::string>(controls.end() - 4, controls.end()), (std::vector<std::string>{"input.mouse_zoom", "input.mouse_fixed_look", "input.camera_distance", "input.background_controller"}));
 }
 
 TEST(PcOptions, FieldOfViewAndRenderScaleNameTheirZeroAndStepThroughPresets) {

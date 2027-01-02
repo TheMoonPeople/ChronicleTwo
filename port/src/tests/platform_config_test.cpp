@@ -168,6 +168,13 @@ TEST_F(PlatformConfig, DualSenseSpeakerIsOnByDefaultAndRoundTrips) {
     }
 }
 
+TEST_F(PlatformConfig, BackgroundControllerIsOnByDefaultAndRoundTrips) {
+    EXPECT_TRUE(ConfigParse("{}").background_controller);
+    Config config = ConfigParse(R"({"input": {"background_controller": false}})");
+    EXPECT_FALSE(config.background_controller);
+    EXPECT_FALSE(ConfigParse(ConfigSerialize(config)).background_controller);
+}
+
 TEST_F(PlatformConfig, LegacyTickRatesNeverOverrideSixty) {
     ASSERT_TRUE(ConfigParse(R"({"game": {"tick_rate": 25}})").tick_rate == 60.0);
     ASSERT_TRUE(ConfigParse(R"({"game": {"tick_rate": 240}})").tick_rate == 60.0);
