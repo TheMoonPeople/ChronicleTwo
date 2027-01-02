@@ -163,6 +163,22 @@ TEST(FontPort, MapsEveryPalFontPage) {
     EXPECT_EQ(dc2::font::Character(LANG_ENGLISH, 3, {table.data(), 3}), 0u);
 }
 
+TEST(FontPort, EnglishDrawsTheAccentedLettersOfTheNameScreen) {
+    ConfigRoot config;
+    FontState  state;
+    config.Select("original");
+    EXPECT_EQ(GetHalfFontNo('\xE9'), FontNo('e'));
+    config.Select("sharp");
+    const int accented = GetHalfFontNo('\xE9');
+    EXPECT_EQ(dc2::font::Character(LANG_ENGLISH, accented, AsciiTable()), char32_t{0xE9});
+    EXPECT_EQ(CFont{}.CheckHalfFont(accented), 1);
+    // The painter reads the font number back from the cell.
+    int        page = -1;
+    const RECT cell = GetRectFontTex(accented, &page);
+    EXPECT_EQ(page, 0);
+    EXPECT_EQ(cell.y / FONT_TEX_CHAR_H * FONT_TEX_COLUMNS + cell.x / FONT_TEX_CHAR_W, accented);
+}
+
 TEST(FontPort, LookupTerminatesForEmptySingleEntryAndInvalidTables) {
     FontState state;
     auto     *header = reinterpret_cast<FONT_TBL_BIN *>(GetYoyakuTblTop() - offsetof(FONT_TBL_BIN, yoyaku_tbl));

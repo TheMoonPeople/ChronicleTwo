@@ -88,6 +88,20 @@ int GetGaijiH(int code) {
     return 0;
 }
 
+namespace {
+/**
+ * Font number of the first accented letter in English, past the last font page.
+ */
+constexpr int kEnglishAccentTop = 4 * FONT_TEX_PAGE_CHARS;
+
+/**
+ * Whether a font number is one of the accented letters in English.
+ */
+bool IsEnglishAccent(int font_no) {
+    return font_no >= kEnglishAccentTop && font_no < kEnglishAccentTop + ALPHABETICAL_CHARA_NUM;
+}
+} // namespace
+
 RECT GetRectFontTex(int font_no, int *tex_no) {
     int font = font_no;
 
@@ -114,6 +128,8 @@ RECT GetRectFontTex(int font_no, int *tex_no) {
     } else if (font < 0x980) {
         *tex_no = 3;
         font -= 0x720;
+    } else if (IsEnglishAccent(font)) {
+        *tex_no = 0;
     } else {
         return rect;
     }
@@ -199,7 +215,7 @@ int CFont::CheckKanjiFont(int font_no) {
 }
 
 int CFont::CheckHalfFont(int font_no) {
-    if (font_no == 0xFF02) {
+    if (font_no == 0xFF02 || IsEnglishAccent(font_no)) {
         return 1;
     }
 
@@ -372,10 +388,6 @@ u16 GetAlphabeticalFontNo_uc(u8 ch) {
     };
     int i = {};
 
-    if (LanguageCode == 1) {
-        return 0;
-    }
-
     u8 key = {};
 
     if (ch == 0x9C) {
@@ -386,6 +398,11 @@ u16 GetAlphabeticalFontNo_uc(u8 ch) {
 
     for (i = 0; i < 63; i++) {
         if (key == table.code[i]) {
+            if (LanguageCode == LANG_ENGLISH) {
+                // The bitmap font has only the plain letters.
+                constexpr char kPlain[] = "!aoo?AAAAAAACEEEEIIIINOOOOOUUUUYsaaaaaaaceeeeiiiinooooouuuuyyOo";
+                return dc2::font::Proportional() ? kEnglishAccentTop + i : GetHalfFontNo(kPlain[i]);
+            }
             return i + 0x5E;
         }
     }
@@ -957,6 +974,9 @@ char32_t Character(int language, int font_no, std::span<const std::uint8_t> tabl
         }
         return font_no >= FONT_NO_FONT_GAIJI_TOP ? kFontGaiji[font_no - FONT_NO_FONT_GAIJI_TOP]
                                                  : kAccented[font_no - FONT_NO_ALPHABETICAL_TOP];
+    }
+    if (IsEnglishAccent(font_no)) {
+        return kAccented[font_no - kEnglishAccentTop];
     }
     if (static_cast<std::size_t>(font_no) >= table.size() / 2) {
         return 0;
