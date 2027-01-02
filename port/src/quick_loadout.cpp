@@ -6,9 +6,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <map>
 #include <numbers>
-#include <print>
+#include <ostream>
 #include <span>
 
 #include "actionchara.hpp"
@@ -146,12 +147,9 @@ std::filesystem::path SlotsPath() { return PathsSaveRoot() / "quick_loadout.txt"
 
 void LoadSlots() {
     slots_loaded = true;
-    std::FILE *file = std::fopen(SlotsPath().string().c_str(), "r");
-    if (file == nullptr) {
-        return;
-    }
-    char line[256];
-    while (std::fgets(line, sizeof line, file) != nullptr) {
+    std::ifstream file(SlotsPath());
+    char          line[256];
+    while (file.getline(line, sizeof line)) {
         int  chara = -1;
         int  slot = -1;
         int  item = 0;
@@ -169,13 +167,12 @@ void LoadSlots() {
             entry.name[i] = static_cast<char>(value);
         }
     }
-    std::fclose(file);
 }
 
 void SaveSlots() {
-    std::FILE *file = std::fopen(SlotsPath().string().c_str(), "w");
-    if (file == nullptr) {
-        CT_LOG_ERROR(Save, "quick loadout: cannot write {}", SlotsPath().string());
+    std::ofstream file(SlotsPath());
+    if (!file) {
+        CT_LOG_ERROR(Save, "quick loadout: cannot write {}", PathsDisplay(SlotsPath()));
         return;
     }
     for (int chara = 0; chara < kCharas; chara++) {
@@ -191,7 +188,6 @@ void SaveSlots() {
             std::println(file, "");
         }
     }
-    std::fclose(file);
 }
 
 const char *ItemName(const CGameDataUsed *item) {
