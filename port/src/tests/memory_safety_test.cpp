@@ -94,6 +94,20 @@ TEST(BoundedText, CopyTruncatesWithoutSplittingShiftJis) {
     EXPECT_EQ(std::string_view(field.data()), "a\x81w");
 }
 
+TEST(BoundedText, EuropeanAccentsAreSingleBytes) {
+    std::array<char, 32> field{};
+    for (int language = LANG_ENGLISH; language <= LANG_SPANISH; ++language) {
+        const LanguageScope scope(language);
+        for (const std::string_view text : {"cl\xE9", "cl\xE9 stellaire", "clef \xE0 poison", "\"cl\xE9\"", "c\x9Cur"}) {
+            EXPECT_EQ(dc2::text::Copy(field, text), text.size());
+            EXPECT_EQ(dc2::text::View(std::span<const char>(field)), text);
+            EXPECT_EQ(dc2::text::CaptionPrefix(text, text.size()), text);
+        }
+        EXPECT_EQ(dc2::text::Fit("\xE9\xE9\xE9", 2), "\xE9\xE9");
+        EXPECT_EQ(dc2::text::Fit("a\x81w", 2), "a");
+    }
+}
+
 TEST(BoundedText, ViewStopsAtTheFieldEnd) {
     constexpr char unterminated[3] = {'a', 'b', 'c'};
     static_assert(dc2::text::View(unterminated) == "abc");

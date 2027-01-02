@@ -9,6 +9,8 @@
 #include <string_view>
 #include <type_traits>
 
+#include "menucommon.hpp"
+
 /**
  *
  * Bounded reads and writes of the game's fixed-size, NUL-terminated text fields.
@@ -18,10 +20,13 @@ namespace dc2::text {
 
 /**
  *
- * Whether a byte opens a two-byte Shift-JIS character.
+ * Whether a byte opens a two-byte Shift-JIS character in the current language.
  *
  */
 constexpr bool IsShiftJisLead(unsigned char byte) {
+    if ((byte >= 0xE0 || byte == 0x9C) && CheckNowEurope() != 0) {
+        return false;
+    }
     return (byte >= 0x81 && byte <= 0x9F) || (byte >= 0xE0 && byte <= 0xFC);
 }
 
