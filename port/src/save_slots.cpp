@@ -171,6 +171,27 @@ SaveSlotState ReadImage(const fs::path &path, std::uintmax_t size, SaveDocument 
     return SaveSlotState::Ready;
 }
 
+/**
+ * Takes what the save list shows from a complete image.
+ */
+SaveSlotState ImageInfo(const SAVEDATA_FORMAT *image, SAVEDATA_INFO &info) {
+    // Ver2 can be loaded and converted, but its raw header must not grant
+    // unlocks, debug codes or newest-save priority before that conversion.
+    info.state = std::memcmp(image->version, kVersion4, sizeof(kVersion4)) == 0 ? 1 : 0;
+    info.map_no = static_cast<s16>(image->map_no);
+    info.program_loop_no = static_cast<s16>(image->program_loop_no);
+    info.dungeon_no = static_cast<s16>(image->dungeon_no);
+    info.floor_id = static_cast<s16>(image->floor_id);
+    info.progress = static_cast<s16>(image->save_data.game_progress);
+    info.play_time = image->save_data.play_time;
+    info.unique_counter = info.state ? image->unique_counter : 0;
+    info.omake_flag = info.state ? image->omake_flag : 0;
+    info.costume_bit = info.state ? image->costume_bit : 0;
+    info.debug_code = info.state ? image->debug_code : 0;
+    info.fish_num = image->fish_num;
+    return SaveSlotState::Ready;
+}
+
 SaveSlotState ReadImageHeader(const fs::path &path, std::uintmax_t size, SAVEDATA_INFO &info) {
     if (size != sizeof(SAVEDATA_FORMAT)) {
         return SaveSlotState::WrongSize;
@@ -193,21 +214,7 @@ SaveSlotState ReadImageHeader(const fs::path &path, std::uintmax_t size, SAVEDAT
     if (image->incomplete) {
         return SaveSlotState::Incomplete;
     }
-    // Ver2 can be loaded and converted, but its raw header must not grant
-    // unlocks, debug codes or newest-save priority before that conversion.
-    info.state = std::memcmp(image->version, kVersion4, sizeof(kVersion4)) == 0 ? 1 : 0;
-    info.map_no = static_cast<s16>(image->map_no);
-    info.program_loop_no = static_cast<s16>(image->program_loop_no);
-    info.dungeon_no = static_cast<s16>(image->dungeon_no);
-    info.floor_id = static_cast<s16>(image->floor_id);
-    info.progress = static_cast<s16>(image->save_data.game_progress);
-    info.play_time = image->save_data.play_time;
-    info.unique_counter = info.state ? image->unique_counter : 0;
-    info.omake_flag = info.state ? image->omake_flag : 0;
-    info.costume_bit = info.state ? image->costume_bit : 0;
-    info.debug_code = info.state ? image->debug_code : 0;
-    info.fish_num = image->fish_num;
-    return SaveSlotState::Ready;
+    return ImageInfo(image.get(), info);
 }
 
 SaveSlotState ReadHeader(const fs::path &path, std::uintmax_t size, SAVEDATA_INFO &info) {
@@ -642,6 +649,13 @@ FilesResult SaveSlotWrite(const fs::path &path, const SaveDocument &document, bo
     const auto        result = FilesWrite(path, text.data(), text.size(), replace);
     if (result == FilesResult::kWritten) {
         header_cache.erase(path);
+        CachedHeader    header{.size = text.size()};
+        std::error_code error;
+        header.modified = fs::last_write_time(path, error);
+        if (!error) {
+            header.state = ImageInfo(&document.image, header.info);
+            header_cache[path] = header;
+        }
     }
     CT_LOG_DEBUG(Save, "save slots: write {}: {}", PathsDisplay(path),
                  result == FilesResult::kWritten ? "written" : "not written");
