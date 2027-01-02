@@ -3095,6 +3095,7 @@ void EventTimeDraw() {
         }
 
         mgCDrawPrim prim;
+        const gfx::UiAnchorScope side({.left_until = 256.0f, .right_from = 256.0f});
 
         if (EdEventInfo.stopwatch_style == EVENT_STOPWATCH_STYLE_WINDOW) {
             prim.Begin(MG_PRIM_SPRITE);
