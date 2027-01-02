@@ -37,8 +37,8 @@ constexpr std::uint32_t kMouseRight = 2;
 Repeat        g_repeat;
 bool          g_tracking = false;
 bool          g_pointing = false;
-float         g_pointer_x = 0;
-float         g_pointer_y = 0;
+/** Last mouse position in UI coordinates. */
+Point         g_pointer;
 std::uint32_t g_buttons = 0;
 std::string   g_wait_source;
 bool          g_drain = false;
@@ -133,8 +133,7 @@ void Activate(const Hit &hit) {
 
 InputMenuMouse Pointer() {
     const auto &sample = MenuMouseTake();
-    g_pointer_x = sample.x;
-    g_pointer_y = sample.y;
+    g_pointer = {.x = sample.x, .y = sample.y};
     g_pointing = sample.pointing;
     // This page handles its own clicks; they must not also reach the retail Options screen as pad edges.
     MenuMouseSetButtons(0);
@@ -153,8 +152,7 @@ void Track(bool on) {
     g_screen = {};
     g_pointing = false;
     const auto &sample = MenuMouseTake();
-    g_pointer_x = sample.x;
-    g_pointer_y = sample.y;
+    g_pointer = {.x = sample.x, .y = sample.y};
 }
 
 } // namespace
@@ -281,7 +279,7 @@ bool Run() {
     return g_screen.open || g_drain;
 }
 
-Point PointerPosition() { return CurrentView(g_screen).ToPage({.x = g_pointer_x, .y = g_pointer_y}); }
+Point PointerPosition() { return CurrentView(g_screen).ToPage(g_pointer); }
 
 bool Pointing() { return g_tracking && g_pointing; }
 

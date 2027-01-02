@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <format>
+#include <numbers>
 
 #include "actionchara.hpp"
 #include "character.hpp"
@@ -659,6 +660,7 @@ void InitInitBuildUpInfoEffectPos();
 #include "asset_directory.hpp"
 #include "assets/data_registry.hpp"
 #include "log/log.hpp"
+#include "menu_mouse.hpp"
 #include "menu_mouse_item.hpp"
 #include "menu_world.hpp"
 #include "mg_memory.hpp"
@@ -2681,6 +2683,7 @@ void CMenuPosDataForm::Initialize() {
     }
 
     counter = 0;
+    cursor_counter = 0;
     parts_num = 0;
     parts = nullptr;
     chara = nullptr;
@@ -3647,7 +3650,11 @@ int CMenuPosDataForm::MenuFormStep() {
     }
 
     GetNextMovePos(next);
-    counter += 1;
+    ++counter;
+    cursor_counter += MenuMouseSwayStep();
+    if (cursor_counter > 100000) {
+        cursor_counter = 0;
+    }
 
     if (counter > 100000) {
         counter = 0;
@@ -3901,19 +3908,21 @@ void CMenuPosDataForm::MenuFormDrawNormal(int x, int y, float sway_x, float sway
             continue;
         }
 
+        const bool is_cursor = part->dtype == MENUFORMPARTS_DTYPE_CURSOR;
+        const int  sway_frame = is_cursor ? cursor_counter : counter;
         put.Set(sway_x + part->x, sway_y + part->y, part->w, part->h);
 
         if (part->vibe_cnt[0] != 0) {
-            put.left += static_cast<u_int>(part->viber[0]) * cosf(PI / part->vibe_cnt[0] * counter);
+            put.left += static_cast<u_int>(part->viber[0]) * cosf(std::numbers::pi_v<float> / part->vibe_cnt[0] * sway_frame);
             put.left = static_cast<int>(put.left);
         }
 
         if (part->vibe_cnt[1] != 0) {
-            put.top += static_cast<u_int>(part->viber[1]) * sinf(PI / part->vibe_cnt[1] * counter);
+            put.top += static_cast<u_int>(part->viber[1]) * sinf(std::numbers::pi_v<float> / part->vibe_cnt[1] * sway_frame);
             put.top = static_cast<int>(put.top);
         }
 
-        if (part->dtype == MENUFORMPARTS_DTYPE_CURSOR) {
+        if (is_cursor) {
             menu_cursor_pos cursor = at_3428;
             cursor.pos[0] = put.left;
             cursor.pos[1] = put.top;
@@ -3925,6 +3934,7 @@ void CMenuPosDataForm::MenuFormDrawNormal(int x, int y, float sway_x, float sway
 
             MenuReloadTexture(tex_block, cursor_tex->block);
             MenuCursorDraw(cursor_tex, cursor.pos, menu_cursor_rotation_angle, static_cast<u8>(MenuCursorReverseFlag), rgba[3], 1.0f);
+            MenuMouseNoteSway({.x = put.left - (sway_x + part->x), .y = put.top - (sway_y + part->y)});
             continue;
         }
 

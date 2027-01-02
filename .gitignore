@@ -35,6 +35,7 @@ ctx.c
 
 # AI
 AGENTS.md
+!/port/AGENTS.md
 
 /port/build/
 /port/run/

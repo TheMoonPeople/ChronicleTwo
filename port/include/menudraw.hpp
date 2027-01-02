@@ -657,7 +657,8 @@ public:
     MENUFORMPARTS_TYPE *parts;        /**< Parts of the form. */
     CMenuPosDataForm   *prev;         /**< Previous form in the draw list. */
     CMenuPosDataForm   *next;         /**< Next form in the draw list. */
-    u8                  unk_78[0x8];
+    int                 cursor_counter; /**< Animation frame for the hand, which slows down while the mouse moves. */
+    u8                  unk_7c[0x4];
 
     /**
      *

@@ -14,6 +14,7 @@
 #include "gamedata.hpp"
 #include "mainloop.hpp"
 #include "memory/tracked_copy.hpp"
+#include "menu_mouse.hpp"
 #include "menuaqua.hpp"
 #include "menucls1.hpp"
 #include "menucommon.hpp"
@@ -2627,15 +2628,15 @@ void CNameRegiMenu::StepMarkCursor() {
     cursor_snap = 0;
 
     if (mode != NAMEREGI_MODE_MESSAGE) {
-        cursor_cnt++;
+        cursor_cnt += MenuMouseSwayStep();
     }
 }
 
 void CNameRegiMenu::DrawMarkCursor() {
-    float pos[2];
-    pos[0] = cursor_x + 6.0f * cosf(mgAngleLimit(0.05235988f * static_cast<float>(cursor_cnt)));
-    pos[1] = cursor_y + 4.0f * sinf(mgAngleLimit(0.10471976f * static_cast<float>(cursor_cnt)));
+    const auto sway = MenuHandSway(cursor_cnt);
+    float      pos[2] = {cursor_x + sway.x, cursor_y + sway.y};
     MenuCursorDraw(NameRegiCursor, pos, 0.0f, 0, 0x80, 0.8f);
+    MenuMouseNoteSway(sway);
 }
 
 void CNameRegiMenu::DrawSelectedWord() {

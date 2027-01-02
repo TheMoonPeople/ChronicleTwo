@@ -12,11 +12,14 @@
 #include "mainloop.hpp"
 #include "menu_mouse_item.hpp"
 #include "menudraw.hpp"
+#include "mg_math.hpp"
 #include "mglib.hpp"
+#include "platform/clock.hpp"
 #include "platform/config.hpp"
 #include "platform/input.hpp"
 #include "platform/mouse.hpp"
 #include "platform/window.hpp"
+#include "present_timing.hpp"
 #include "render/renderer.hpp"
 
 namespace {
@@ -29,12 +32,18 @@ double          wheel_remainder = 0;
 int             hand_frame = -1;
 unsigned        hand_index = 0;
 
+/**
+ * Stores the last menu hand drawn and the offsets used to animate the mouse pointer.
+ */
 struct Hand {
     gfx::InterpKey      key = 0;
     gfx::TextureBinding texture;
     gfx::LogicalRect    uv{};
     float               rotation = 0, scale = 1;
     int                 alpha = 128, seen = -100;
+    kz::Vec2f           sway{};     /**< Hand offset from the mouse position. */
+    kz::Vec2f           previous{}; /**< Hand offset in the previous game frame. */
+    std::int64_t        tick = 0;   /**< Tick when the menu drew this hand. */
 } hand;
 
 struct Choices {
@@ -493,9 +502,35 @@ gfx::InterpKey MenuMouseNoteHand(const gfx::TextureBinding &texture, gfx::Logica
     const auto key = MenuMouseNextHandKey();
     ++hand_index;
     if (enabled) {
-        hand = {.key = key, .texture = texture, .uv = uv, .rotation = rotation, .scale = scale, .alpha = alpha, .seen = mgPortFrameCount()};
+        const int now = mgPortFrameCount();
+        // Several menus can draw a hand in one frame. The pointer replaces the last one.
+        if (hand.seen != now) {
+            hand.previous = hand.seen == now - 1 ? hand.sway : kz::Vec2f{};
+        }
+        hand.key = key;
+        hand.texture = texture;
+        hand.uv = uv;
+        hand.rotation = rotation;
+        hand.scale = scale;
+        hand.alpha = alpha;
+        hand.seen = now;
+        hand.sway = {};
+        hand.tick = ClockTickCount();
     }
     return key;
+}
+
+void MenuMouseNoteSway(kz::Vec2f sway) {
+    hand.sway = sway;
+}
+
+kz::Vec2f MenuHandSway(int frame) {
+    return {.x = 6.0f * std::cos(mgAngleLimit(0.05235988f * frame)),
+            .y = 4.0f * std::sin(mgAngleLimit(0.10471976f * frame))};
+}
+
+int MenuMouseSwayStep() {
+    return !sample.pointing || !sample.moved || mgPortFrameCount() % 4 == 0;
 }
 
 bool MenuMousePointerVisible() {
@@ -516,8 +551,11 @@ void MenuMouseDraw() {
     state.alpha_func = gfx::AlphaFunc::Greater;
     const float c = std::cos(hand.rotation);
     const float s = std::sin(hand.rotation);
-    // The pointing fingertip is at the far edge, halfway down the hand's atlas cell. The hand is
-    // never mirrored, so its body stays on the same side of the hotspot on every target.
+    // Smooth the hand animation between game frames. Mouse movement takes effect immediately.
+    const float alpha = PresentFrameAlpha(static_cast<double>(ClockTickCount() - hand.tick), ClockTickFraction(), mgFrameRate);
+    const float hand_x = point.x + std::lerp(hand.previous.x, hand.sway.x, alpha);
+    const float hand_y = point.y + std::lerp(hand.previous.y, hand.sway.y, alpha);
+    // Rotate around the fingertip, halfway down the right edge of the sprite.
     const float   tip_x = hand.uv.w * hand.scale;
     const float   tip_y = hand.uv.h * hand.scale * 0.5f;
     const float   texture_scale = mgPortTextureScale(hand.texture.texture);
@@ -526,8 +564,8 @@ void MenuMouseDraw() {
         const float x = (i & 1 ? tip_x : 0) - tip_x;
         const float y = (i & 2 ? hand.uv.h * hand.scale : 0) - tip_y;
         auto       &v = vertices[i];
-        v.x = point.x + x * c - y * s;
-        v.y = point.y + x * s + y * c;
+        v.x = hand_x + x * c - y * s;
+        v.y = hand_y + x * s + y * c;
         v.u = (hand.uv.x + (i & 1 ? hand.uv.w : 0)) * texture_scale;
         v.v = (hand.uv.y + (i & 2 ? hand.uv.h : 0)) * texture_scale;
         v.color[0] = v.color[1] = v.color[2] = 128;

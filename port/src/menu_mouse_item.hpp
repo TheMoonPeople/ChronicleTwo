@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "kazarov/vec2.hpp"
 #include "menu_mouse.hpp"
 
 class CMenuKeyFunc;
@@ -9,9 +10,7 @@ class CMenuPosDataForm;
 
 namespace menumouse {
 
-struct Point {
-    float x = 0, y = 0;
-};
+using Point = kz::Vec2f;
 
 struct Rect {
     float              x = 0, y = 0, w = 0, h = 0;

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "gfx/gfx.hpp"
+#include "kazarov/vec2.hpp"
 
 namespace options {
 
@@ -50,10 +51,7 @@ struct Hit {
     int     direction = 0;
 };
 
-struct Point {
-    float x;
-    float y;
-};
+using Point = kz::Vec2f;
 
 // The PC SETTINGS entry and page, in UI units with a 4-unit margin.
 constexpr gfx::LogicalRect kEntryBounds{.x = 280, .y = 47, .w = 168, .h = 33};

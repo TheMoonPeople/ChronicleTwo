@@ -43,6 +43,7 @@
 #include "memcard.hpp"
 #include "memory/tracked_copy.hpp"
 #include "menu_character_assets.hpp"
+#include "menu_mouse.hpp"
 #include "menuaqua.hpp"
 #include "menuchr.hpp"
 #include "menucls1.hpp"
@@ -6989,12 +6990,13 @@ void CMenuCostumeSel::Draw() {
     CalcMenu1(static_cast<float>(cursor_y_pos), &cursor_y, 4.0f, 0.0f, 0);
 
     if (cursor_tex != nullptr && cursor_show) {
-        float cursor_pos[2];
-        cursor_pos[0] = cursor_x + 6.0f * cosf(cursor_wave);
-        cursor_pos[1] = cursor_y + 4.0f * sinf(cursor_wave_y);
+        const kz::Vec2f sway{.x = 6.0f * cosf(cursor_wave), .y = 4.0f * sinf(cursor_wave_y)};
+        float           cursor_pos[2] = {cursor_x + sway.x, cursor_y + sway.y};
         MenuCursorDraw(cursor_tex, cursor_pos, 0.0f, 0, 0x80, 1.0f);
-        cursor_wave += 0.05235988f;
-        cursor_wave_y += 0.10471976f;
+        MenuMouseNoteSway(sway);
+        const int step = MenuMouseSwayStep();
+        cursor_wave += 0.05235988f * step;
+        cursor_wave_y += 0.10471976f * step;
 
         if (!(cursor_wave < PI)) {
             cursor_wave -= TWO_PI;

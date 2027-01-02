@@ -606,6 +606,32 @@ TEST_F(MenuMouseInput, RetailOptionsHitUsesVisibleButtonAndSelectsItsChoice) {
     EXPECT_EQ(menu.choice, 1);
 }
 
+TEST_F(MenuMouseInput, MouseMotionSlowsOnlyTheHandAnimation) {
+    MENUFORMPARTS_TYPE parts[2]{};
+    parts[0].dtype = MENUFORMPARTS_DTYPE_CURSOR;
+    parts[0].active = parts[0].draw_flag = 1;
+    CMenuPosDataForm form{};
+    form.parts = parts;
+    form.parts_num = 2;
+    const auto advance = [&](int dx) {
+        form.counter = form.cursor_counter = 0;
+        for (int i = 0; i < 16; ++i) {
+            InputSetScriptedDevices({.mouse_dx = static_cast<float>(i % 2 ? dx : -dx)});
+            Tick();
+            MenuMouseTake();
+            form.MenuFormStep();
+        }
+        EXPECT_EQ(form.counter, 16);
+        return form.cursor_counter;
+    };
+    MenuMouseEnable(true);
+    EXPECT_EQ(advance(0), 16);
+    EXPECT_EQ(advance(1), 4);
+    EXPECT_EQ(advance(0), 16);
+    parts[0].draw_flag = 0;
+    EXPECT_EQ(advance(1), 4);
+}
+
 TEST_F(MenuMouseInput, MultipleHandsKeepDistinctReplacementKeys) {
     MenuMouseEnable(true);
     InputSetScriptedDevices({.mouse_dx = 1});

@@ -1886,20 +1886,19 @@ void TitleModeDraw() {
         TitleInfo->cursor_y = cursor_goal_y;
     }
 
-    float sway_x = mgAngleLimit(0.05235988f * static_cast<float>(TitleInfo->cursor_count));
-    float sway_y = mgAngleLimit(0.10471976f * static_cast<float>(TitleInfo->cursor_count));
-    float cursor_x = TitleInfo->cursor_x + 6.0f * cosf(sway_x);
-    float cursor_y = 11.0f + TitleInfo->cursor_y + 4.0f * sinf(sway_y);
-
     if (TitleMCCheckNow == 0) {
+        const auto  sway = MenuHandSway(TitleInfo->cursor_count);
+        const float cursor_x = TitleInfo->cursor_x + sway.x;
+        const float cursor_y = 11.0f + TitleInfo->cursor_y + sway.y;
         PrimQuad(Tex_Logo, cursor_x, cursor_y, mgRect<int>(0, 0x28, 0x28, 0x18), fptosi(TitleInfo->cursor_alpha), 0x80, 0x80, 0x80);
+        MenuMouseNoteSway(sway);
     }
 
     if (TitleMCCheckNow != 0 || TitlePhase == 0x14) {
         TitleMCCheckDraw();
     }
 
-    TitleInfo->cursor_count++;
+    TitleInfo->cursor_count += MenuMouseSwayStep();
 
     if (TitleInfo->cursor_count > 10000000) {
         TitleInfo->cursor_count = 0;
@@ -3158,13 +3157,13 @@ void TitleLangSelDraw() {
 
         CalcMenu1(cursor_goal_x, &title_lang_curxy[0], 4.0f, 0.0f, 0);
         CalcMenu1(cursor_goal_y, &title_lang_curxy[1], 4.0f, 0.0f, 0);
-        float sway_x = mgAngleLimit(0.05235988f * static_cast<float>(title_lang_cursor_cnt));
-        float sway_y = mgAngleLimit(0.10471976f * static_cast<float>(title_lang_cursor_cnt));
-        float cursor_x = title_lang_curxy[0] + 6.0f * cosf(sway_x);
-        float cursor_y = 10.0f + title_lang_curxy[1] + 4.0f * sinf(sway_y);
+        const auto  sway = MenuHandSway(title_lang_cursor_cnt);
+        const float cursor_x = title_lang_curxy[0] + sway.x;
+        const float cursor_y = 10.0f + title_lang_curxy[1] + sway.y;
         cursor_rect.Set(0xD8, 0x168, 0x28, 0x18);
         PrimQuad(lang_tex, cursor_x, cursor_y, cursor_rect, 0x80, 0x80, 0x80, 0x80);
-        title_lang_cursor_cnt++;
+        MenuMouseNoteSway(sway);
+        title_lang_cursor_cnt += MenuMouseSwayStep();
 
         if (title_lang_cursor_cnt > 10000000) {
             title_lang_cursor_cnt = 0;

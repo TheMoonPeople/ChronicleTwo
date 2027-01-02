@@ -4135,6 +4135,7 @@ void ClsMes::DrawSelectCursor(mgCDrawPrim *prim) {
     y = fptosi(draw_off_y + ty);
     cursor_dst.Set(x, y, cursor_w, cursor_h);
     set2DSprite(prim, cursor_dst, cursor_src, &cursor_color);
+    MenuMouseNoteSway({.x = static_cast<float>(offset_x), .y = static_cast<float>(offset_y)});
 }
 
 void ClsMes::DrawEquipment(mgCDrawPrim *prim) {
@@ -4964,7 +4965,7 @@ void ClsMes::StepSelectCursor(int steps) {
         for (int i = 0; i < steps; ++i) {
             cursor_x = (cursor_x + goal_cursor_x) / 2;
             cursor_y = (cursor_y + goal_cursor_y) / 2;
-            ++cursor_time;
+            cursor_time += MenuMouseSwayStep();
         }
     }
     if (fade < 1 || alpha <= 0 || !buff || font_h <= 0) {

@@ -2234,6 +2234,20 @@ TEST(MglibPresent, MenuPointerKeepsOneFacingWithItsFingertipOnTheHotspot) {
     EXPECT_LT(draw->vertices[0].u, draw->vertices[1].u);
     EXPECT_NEAR((draw->vertices[1].x + draw->vertices[3].x) / 2, point.x, 0.0001f);
     EXPECT_NEAR((draw->vertices[1].y + draw->vertices[3].y) / 2, point.y, 0.0001f);
+    // The fingertip moves halfway to the new offset on the first tick and reaches it on the second.
+    ASSERT_EQ(mgFrameRate, 2);
+    MenuMouseNoteSway({.x = 6, .y = -4});
+    for (const float blend : {0.5f, 1.0f}) {
+        gfx::BeginRecording();
+        MenuMouseDraw();
+        const auto swayed = gfx::EndRecording();
+        ASSERT_EQ(gfx::ListStats(*swayed).draws_2d, 1u);
+        const auto *hand = std::get_if<gfx::detail::Draw2DEntry>(&swayed->entries.front());
+        ASSERT_NE(hand, nullptr);
+        EXPECT_NEAR((hand->vertices[1].x + hand->vertices[3].x) / 2, point.x + 6 * blend, 0.0001f);
+        EXPECT_NEAR((hand->vertices[1].y + hand->vertices[3].y) / 2, point.y - 4 * blend, 0.0001f);
+        ClockPump();
+    }
     MenuMouseEnable(false);
     InputSetScriptedDevices({});
     InputSetMenuMouse(false);

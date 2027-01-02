@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "gfx/gfx.hpp"
+#include "kazarov/vec2.hpp"
 
 struct MenuMouseRect {
     float              x, y, w, h;
@@ -116,9 +117,26 @@ void                            MenuMouseDraw();
 inline constexpr gfx::InterpKey kMenuMouseHandKey = 0x4d454e5548414e44;
 bool                            MenuMousePointerVisible();
 MenuMouseSample                 MenuMouseDisplaySample();
-// The pointer keeps one facing, so a mirrored retail hand (Max on the Character page) passes no facing.
+/**
+ * Records the menu hand that the mouse pointer replaces, ignoring any horizontal flip.
+ */
 gfx::InterpKey MenuMouseNoteHand(const gfx::TextureBinding &texture, gfx::LogicalRect uv,
                                  float rotation = 0, int alpha = 128, float scale = 1);
+
+/**
+ * Offsets the hand sprite without moving the point used for clicks.
+ */
+void MenuMouseNoteSway(kz::Vec2f sway);
+
+/**
+ * Returns the horizontal and vertical offsets for the standard menu hand animation.
+ */
+kz::Vec2f MenuHandSway(int frame);
+
+/**
+ * Returns 1 every fourth game frame while the mouse moves and every frame otherwise.
+ */
+int MenuMouseSwayStep();
 
 // Exclusive adapters translate this sampled frame into retail buttons.
 void MenuMouseSetButtons(int buttons);
