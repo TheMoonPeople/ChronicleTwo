@@ -91,6 +91,11 @@ u_long128 *BuffReadData;
 
 namespace {
 /**
+ * Texture block of the loading picture, after those of the event images.
+ */
+constexpr int kLoadingTexBlock = 0x56;
+
+/**
  * Owns the dungeon monster controller so its arena members are destroyed before the dungeon backing is reset.
  */
 std::unique_ptr<CMonsterMan> &DungeonMonsterOwner() {
@@ -379,7 +384,7 @@ void memoryInit() {
 void InitDungeonMain(INIT_LOOP_ARG arg) {
     SetCurrentDir(nullptr);
     memoryInit();
-    nowload.tex_block = 0x51;
+    nowload.tex_block = kLoadingTexBlock;
     nowload.unk_4 = 1;
     nowload.step_count = 10;
     arg.mc_load = 0;
