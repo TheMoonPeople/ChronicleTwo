@@ -349,6 +349,7 @@ bool PcOnly(std::string_view key) {
         "input.menu_pointer_acceleration",
         "input.mouse_zoom",
         "input.mouse_fixed_look",
+        "input.background_controller",
     };
     return std::ranges::find(keys, key) != std::end(keys);
 }
@@ -393,6 +394,7 @@ std::vector<Page> MakePages() {
                                  Choice<&Config::mouse_zoom>("input.mouse_zoom", "Mouse wheel zoom", "Wheel changes camera distance while walking.\nMenus use the wheel for selection instead.", {"Off", "On"}),
                                  Choice<&Config::mouse_fixed_look>("input.mouse_fixed_look", "Fixed camera mouse look", "Gently look around fixed-camera rooms.\nThe view returns when the mouse rests.", {"Off", "On"}),
                                  Number<&Config::camera_distance>("input.camera_distance", "Camera distance", "How far the walking camera follows. 100% is the\narea's own distance; walls still pull it in.", {.5, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2}, 100, "%"),
+                                 Choice<&Config::background_controller>("input.background_controller", "Background controller", "Controllers keep playing while another window\nis in front.", {"Off", "On"}),
                              }},
         {.name = "Game",     .rows = {
                              Choice<&Config::autosave>("game.autosave", "Autosave", "Saves on arriving in a town or on a dungeon floor.\nThe load screen lists it first.", {"Off", "On"}),

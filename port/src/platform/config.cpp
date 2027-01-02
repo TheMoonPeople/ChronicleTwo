@@ -410,6 +410,9 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     if (name == "input.keyboard_walk") {
         return ReadBool(value, s.keyboard_walk);
     }
+    if (name == "input.background_controller") {
+        return ReadBool(value, config.background_controller);
+    }
     if (name == "input.touchpad") {
         return ReadBool(value, s.touchpad);
     }
@@ -615,6 +618,7 @@ std::string ConfigSerialize(const Config &config) {
     root["input"]["mouse_fixed_look"] = config.mouse_fixed_look;
     root["input"]["menu_pointer_speed"] = Shortest(config.menu_pointer_speed);
     root["input"]["menu_pointer_acceleration"] = config.menu_pointer_acceleration;
+    root["input"]["background_controller"] = config.background_controller;
     root["input"]["touchpad"] = s.touchpad;
     root["input"]["touchpad_sensitivity"] = Shortest(s.touchpad_sensitivity);
     root["input"]["lightbar"] = s.lightbar;
