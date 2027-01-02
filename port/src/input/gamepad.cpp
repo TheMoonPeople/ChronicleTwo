@@ -596,6 +596,15 @@ void CGamePad::UpDate() {
         previous_pad[port] = pad[port];
         read_pad(&pad[port], port, 0);
     }
+    if (key_lock2) {
+        // Either controller plays while the debug pad is locked.
+        pad[0].button |= pad[1].button;
+        for (auto axis : {&PAD_STATUS::left_x, &PAD_STATUS::left_y, &PAD_STATUS::right_x, &PAD_STATUS::right_y}) {
+            if (AxisCalibration(pad[0].*axis) == 0) {
+                pad[0].*axis = pad[1].*axis;
+            }
+        }
+    }
 
     const bool playback = capture_mode == PAD_CAPTURE_PLAY;
     if (capture_mode == PAD_CAPTURE_RECORD) {

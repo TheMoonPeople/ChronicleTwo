@@ -265,6 +265,54 @@ TEST_F(MenuInput, FieldMovementKeysDoNotSuppressDpadRepeatOrSecondPadLock) {
     EXPECT_EQ(GamePad__2.GetLX(), 0);
 }
 
+TEST_F(MenuInput, EitherControllerPlaysWhileTheDebugPadIsLocked) {
+    InputScript script;
+    std::string error;
+    ASSERT_TRUE(InputScriptParse("0 pad1\n0 pad2\n4 pad2 cross 255 128 128 0\n5 pad1 circle 40 128 128 128\n6 pad2\n7 pad1\n", script, error)) << error;
+    InputScriptInstall(std::move(script));
+    ClockSetUnbounded(true);
+    ClockReset();
+    GamePad__2.Init();
+    GamePad__2.DebugKeyLock(1);
+    for (int frame = 0; frame < 4; ++frame) {
+        InputScriptApply(frame);
+        GamePad__2.UpDate();
+    }
+    InputScriptApply(4);
+    GamePad__2.UpDate();
+    EXPECT_TRUE(GamePad__2.Down(PAD_CROSS));
+    EXPECT_FALSE(GamePad__2.On2(PAD_CROSS));
+    EXPECT_EQ(GamePad__2.GetLX(), 128);
+    EXPECT_EQ(GamePad__2.GetRY(), -128);
+    InputScriptApply(5);
+    GamePad__2.UpDate();
+    EXPECT_FALSE(GamePad__2.Down(PAD_CROSS));
+    EXPECT_TRUE(GamePad__2.On(PAD_CROSS));
+    EXPECT_TRUE(GamePad__2.Down(PAD_CIRCLE));
+    EXPECT_EQ(GamePad__2.GetLX(), -62);
+    InputScriptApply(6);
+    GamePad__2.UpDate();
+    EXPECT_TRUE(GamePad__2.Up(PAD_CROSS));
+    EXPECT_EQ(GamePad__2.GetLX(), -62);
+}
+
+TEST_F(MenuInput, UnlockedDebugPadStaysApart) {
+    InputScript script;
+    std::string error;
+    ASSERT_TRUE(InputScriptParse("0 pad1\n0 pad2 cross\n", script, error)) << error;
+    InputScriptInstall(std::move(script));
+    ClockSetUnbounded(true);
+    ClockReset();
+    GamePad__2.Init();
+    GamePad__2.DebugKeyLock(0);
+    for (int frame = 0; frame < 4; ++frame) {
+        InputScriptApply(frame);
+        GamePad__2.UpDate();
+    }
+    EXPECT_FALSE(GamePad__2.On(PAD_CROSS));
+    EXPECT_TRUE(GamePad__2.On2(PAD_CROSS));
+}
+
 } // namespace
 
 TEST_F(MenuInput, MouseMotionCannotReachMenuSticksOrRetailDirectionConversion) {

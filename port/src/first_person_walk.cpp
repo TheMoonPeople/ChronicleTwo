@@ -100,6 +100,9 @@ float CGamePad::GetLXf() {
     if (this == &GamePad__2 && FirstPersonLookOwns()) {
         CGamePad look = *this;
         look.pad[0].left_x = InputGetLookPad(0).left_x;
+        if (key_lock2 && look.GetLX() == 0) {
+            look.pad[0].left_x = InputGetLookPad(1).left_x;
+        }
         const float stick = look.GetLX() / 128.0f;
         return stick != 0 ? stick : static_cast<float>(On(PAD_RIGHT) - On(PAD_LEFT));
     }
@@ -113,6 +116,9 @@ float CGamePad::GetLYf() {
     if (this == &GamePad__2 && FirstPersonLookOwns()) {
         CGamePad look = *this;
         look.pad[0].left_y = InputGetLookPad(0).left_y;
+        if (key_lock2 && look.GetLY() == 0) {
+            look.pad[0].left_y = InputGetLookPad(1).left_y;
+        }
         const float stick = look.GetLY() / 128.0f;
         return stick != 0 ? stick : static_cast<float>(On(PAD_DOWN) - On(PAD_UP));
     }
