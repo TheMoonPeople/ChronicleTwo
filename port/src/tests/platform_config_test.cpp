@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "mainloop.hpp"
 #include "platform/config.hpp"
 #include "platform/config_io.hpp"
 #include "platform/paths.hpp"
@@ -226,6 +227,24 @@ TEST_F(PlatformConfig, RenderThreadDefaultsToAsyncAndRoundTrips) {
     const Config parsed = ConfigParse(ConfigSerialize(config));
     ASSERT_TRUE(parsed.render_thread == ConfigRenderThread::Off);
     ASSERT_TRUE(parsed == config);
+}
+
+TEST_F(PlatformConfig, LanguageDefaultsToAutoAndRoundTrips) {
+    ASSERT_EQ(Config{}.language, ConfigLanguage::Auto);
+    ASSERT_EQ(ConfigParse(R"({"game": {"language": "klingon"}})").language, ConfigLanguage::Auto);
+    Config config;
+    config.language = ConfigLanguage::Spanish;
+    ASSERT_TRUE(ConfigParse(ConfigSerialize(config)) == config);
+}
+
+TEST_F(PlatformConfig, LanguageFromLocaleFallsBackToEnglish) {
+    EXPECT_EQ(LanguageFromLocale("en"), LANG_ENGLISH);
+    EXPECT_EQ(LanguageFromLocale("fr"), LANG_FRENCH);
+    EXPECT_EQ(LanguageFromLocale("de"), LANG_GERMAN);
+    EXPECT_EQ(LanguageFromLocale("it"), LANG_ITALIAN);
+    EXPECT_EQ(LanguageFromLocale("es"), LANG_SPANISH);
+    EXPECT_EQ(LanguageFromLocale("nl"), LANG_ENGLISH);
+    EXPECT_EQ(LanguageFromLocale(""), LANG_ENGLISH);
 }
 
 TEST_F(PlatformConfig, SkipIntroDefaultsToOffAndRoundTrips) {

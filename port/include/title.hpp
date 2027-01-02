@@ -16,8 +16,8 @@
 /**
  * @file
  * Declares the title main loop mode: the attract movie, the title screen and
- * its menu, the memory card check, the copyright and logo display, the hard
- * disk installer and the boot-time language selection.
+ * its menu, the memory card check, the copyright and logo display and the
+ * hard disk installer.
  */
 
 /**
@@ -36,7 +36,20 @@ enum TitleMode {
     TITLE_MODE_HDD_INSTALL  = 5,  /**< Hard disk installer. */
     TITLE_MODE_TITLE_RETURN = 6,  /**< Return to the title screen keeping the menu cursor; only held by next_mode. */
     TITLE_MODE_SUBGAME_MENU = 7,  /**< Mini-game save menu opened from the extras menu. */
-    TITLE_MODE_LANG_SELECT  = 8,  /**< Language selection. */
+};
+
+// clang-format on
+
+/**
+ *
+ * Where the title mode starts, as its INIT_LOOP_ARG::event_no holds it.
+ *
+ */
+// clang-format off
+enum TitleBootEvent {
+    TITLE_BOOT_TITLE          = 0, /**< The copyright notice on the first start, then the title screen. */
+    TITLE_BOOT_RUSH_MOVIE     = 1, /**< The attract movie. */
+    TITLE_BOOT_OPTIONS_RETURN = 2, /**< The title menu with Options chosen. */
 };
 
 // clang-format on
@@ -204,20 +217,6 @@ enum TitleCameraPhaseNo {
 
 /**
  *
- * Steps of the language selection, as title_lang_phase holds them.
- *
- */
-// clang-format off
-enum TitleLangPhase {
-    TITLE_LANG_FADE_IN  = 0, /**< Fading the screen in. */
-    TITLE_LANG_SELECT   = 1, /**< Choosing a language. */
-    TITLE_LANG_FADE_OUT = 2, /**< Fading the screen out. */
-};
-
-// clang-format on
-
-/**
- *
  * Extras that InitOmakeEnv prepares.
  *
  */
@@ -376,39 +375,6 @@ void TitleExit();
  * @size 0xB90
  */
 int TitleLoop();
-
-/**
- *
- * Loads the language selection screen into the given memory and resets its
- * state.
- *
- * @mangled TitleLangSelInit__FP9mgCMemory
- * @address 0x2A8DA0
- * @size 0x100
- */
-void TitleLangSelInit(mgCMemory *memory);
-
-/**
- *
- * Runs one frame of the language selection, and returns the chosen
- * language once it has faded out, or 0 before then. @see LanguageCodeNo
- *
- * @mangled TitleLangSelKey__Fv
- * @address 0x2A8EA0
- * @size 0x150
- */
-int TitleLangSelKey();
-
-/**
- *
- * Draws the language selection: the language rows, the cursor and the
- * fade.
- *
- * @mangled TitleLangSelDraw__Fv
- * @address 0x2A9000
- * @size 0x270
- */
-void TitleLangSelDraw();
 
 /**
  *

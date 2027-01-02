@@ -71,7 +71,7 @@ constexpr Translation kTranslations[] = {
     {"Shared badge EXP", {"EXP de badge partagée", "Geteilte Abzeichen-EXP", "EXP distintivi condivisa", "EXP de insignias común"}},
     {"Other unlocked badges gain 25% of Monica's EXP.", {"Les autres badges gagnent un quart de l'absorption.", "Andere Abzeichen erhalten ein Viertel der Absorption.", "Gli altri distintivi assorbono un quarto.", "Las otras insignias absorben una cuarta parte."}},
     {"Skip startup logos", {"Passer les logos", "Startlogos überspringen", "Salta loghi iniziali", "Saltar logos de inicio"}},
-    {"Skips the logos after you choose a language.", {"Passe les logos après le choix de la langue.", "Überspringt die Logos nach der Sprachwahl.", "Salta i loghi dopo la scelta della lingua.", "Omite los logos tras elegir el idioma."}},
+    {"Goes straight to the title screen.", {"Va directement à l'écran titre.", "Startet direkt mit dem Titelbildschirm.", "Passa subito alla schermata del titolo.", "Va directo a la pantalla de título."}},
     // Video.
     {"Window mode", {"Mode d'affichage", "Fenstermodus", "Modalità finestra", "Modo de ventana"}},
     {"Fullscreen uses the desktop's resolution.", {"Le plein écran utilise la résolution du bureau.", "Vollbild nutzt die Auflösung des Desktops.", "Lo schermo intero usa la risoluzione del desktop.", "La pantalla completa usa la resolución del escritorio."}},
@@ -124,6 +124,13 @@ constexpr Translation kTranslations[] = {
     {"Shows enemies' names in dungeons.", {"Affiche le nom des ennemis dans les donjons.", "Zeigt die Namen der Gegner in Dungeons.", "Mostra i nomi dei nemici nei dungeon.", "Muestra los nombres de los enemigos en mazmorras."}},
     {"Remember selection", {"Mémoire du curseur", "Zeiger merken", "Memoria cursore", "Memoria del cursor"}},
     {"Menus reopen where you left them.", {"Les menus se rouvrent où tu les as laissés.", "Menüs öffnen sich an der letzten Stelle.", "I menu si riaprono dove li hai lasciati.", "Los menús se abren donde los dejaste."}},
+    {"Language", {"Langue", "Sprache", "Lingua", "Idioma"}},
+    {"Auto follows your system. Applies at the title screen.", {"Auto suit ton système. Appliqué à l'écran titre.", "Auto folgt dem System. Gilt ab dem Titelbildschirm.", "Auto segue il sistema. Si applica al titolo.", "Auto sigue tu sistema. Se aplica en el título."}},
+    {"English", {"Anglais", "Englisch", "Inglese", "Inglés"}},
+    {"French", {"Français", "Französisch", "Francese", "Francés"}},
+    {"German", {"Allemand", "Deutsch", "Tedesco", "Alemán"}},
+    {"Italian", {"Italien", "Italienisch", "Italiano", "Italiano"}},
+    {"Spanish", {"Espagnol", "Spanisch", "Spagnolo", "Español"}},
     // Controls.
     {"Mouse sensitivity", {"Sensibilité souris", "Mausempfindlichkeit", "Sensibilità mouse", "Sensibilidad del ratón"}},
     {"How far the camera turns with the mouse.", {"Rotation de la caméra avec la souris.", "Wie weit sich die Kamera mit der Maus dreht.", "Quanto gira la telecamera con il mouse.", "Cuánto gira la cámara con el ratón."}},

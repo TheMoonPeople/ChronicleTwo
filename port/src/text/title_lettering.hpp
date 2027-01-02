@@ -12,7 +12,7 @@ namespace dc2::text {
 
 /**
  *
- * Draws a language or title menu button as a blank plate lettered in ChronicleTwoTitle in place of its painted cell.
+ * Draws a title menu button as a blank plate lettered in ChronicleTwoTitle in place of its painted cell.
  *
  */
 bool DrawTitleLettering(mgCDrawPrim &prim, float x, float y, mgRect<int> cell);
@@ -42,7 +42,7 @@ std::array<TitlePlatePiece, 9> TitlePlatePieces(int cell_x, int cell_y, float w,
 
 /**
  *
- * Describes a lettered cell of the language or title atlas and the text each language's cell paints.
+ * Describes a lettered cell of the title atlas and the text each language's cell paints.
  *
  */
 struct TitleLabel {
@@ -53,13 +53,6 @@ struct TitleLabel {
     int              plate_dy; /**< Texels below the cell's top that its plate starts, less one. */
     std::string_view text[5];  /**< Text of each PAL language, indexed by LanguageCode - LANG_ENGLISH. */
 };
-
-/**
- *
- * Returns the language menu's buttons.
- *
- */
-std::span<const TitleLabel> TitleLanguageLabels();
 
 /**
  *

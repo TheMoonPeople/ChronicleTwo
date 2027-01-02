@@ -65,6 +65,7 @@ constexpr auto kUnit = [](auto value) { return value >= 0 && value <= 1; };
 
 constexpr const char *kPresentModeNames[] = {"fifo", "mailbox", "immediate"};
 constexpr const char *kRenderThreadNames[] = {"off", "lockstep", "async"};
+constexpr const char *kLanguageNames[] = {"auto", "english", "french", "german", "italian", "spanish"};
 constexpr const char *kAspectNames[] = {"auto", "4:3"};
 constexpr const char *kFpsDetailNames[] = {"fps", "ticks", "all"};
 constexpr const char *kHapticsNames[] = {"off", "vibration", "full"};
@@ -244,6 +245,9 @@ bool Apply(Config &config, std::string_view name, const Json &value) {
     HostSettings &s = config;
     if (name == "game.debug_mode") {
         return ReadBool(value, config.debug_mode);
+    }
+    if (name == "game.language") {
+        return ReadEnum(value, kLanguageNames, config.language);
     }
     if (name == "game.autosave") {
         return ReadBool(value, config.autosave);
@@ -570,6 +574,7 @@ std::string ConfigSerialize(const Config &config) {
     }
     Json root;
     root["game"]["debug_mode"] = config.debug_mode;
+    root["game"]["language"] = kLanguageNames[static_cast<std::size_t>(config.language)];
     root["game"]["autosave"] = config.autosave;
     root["game"]["quick_loadout_title"] = config.quick_loadout_plate ? "plate" : "bar";
     root["game"]["skip_intro"] = config.skip_intro;

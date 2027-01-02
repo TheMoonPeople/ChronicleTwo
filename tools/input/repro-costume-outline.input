@@ -1,22 +1,18 @@
 # Reach costume selection and turn Max to expose filtered outline seams.
-# Capture frame 3070 at 1280x960 with --screenshot-display 8.
-300 circle
-306
-320 cross
-326
-900 start
-906
-1200 circle
-1206
-1500 cross
-1506
-2450 start
-2456
-2600 mouse:0,-220
-2601
-2650 mouse1
-2651
-2900 cross
-2906
-3000 128 128 255 128
-3400
+# Capture frame 2726 at 1280x960 with --screenshot-display 8.
+556 start
+562
+856 circle
+862
+1156 cross
+1162
+2106 start
+2112
+2256 mouse:0,-220
+2257
+2306 mouse1
+2307
+2556 cross
+2562
+2656 128 128 255 128
+3056

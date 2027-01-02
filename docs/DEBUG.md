@@ -141,4 +141,4 @@ rendered checkpoints, not guarantees that each scene is interactive that early.
 At the first dungeon's floor list, `tools/input/save-dungeon-start.input` saves
 File 1 on card 1 and shows Save complete by frame 1700. From an ordinary boot
 with that save, `tools/input/continue-dungeon-start.input` uses Continue and
-returns to the floor list by frame 5000. Always replay against a copied save root.
+returns to the floor list by frame 4656. Always replay against a copied save root.

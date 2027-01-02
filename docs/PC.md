@@ -765,7 +765,7 @@ Each arena's high-water mark is tracked, and `MainLoop` logs `mg_memory: <name> 
 
 `port/src/platform/mainloop.cpp` retains the retail boot and mode-dispatch order. Native changes include pointer-width alignment; mapped arenas and native-sized sub-game storage; retained static helpers through link-name bridges; writable file paths; and arena high-water reporting. `InitCDFile` runs from `main` before renderer startup.
 
-Launch hooks prepare an explicit scene jump and give requested items on arrival. Jumps skip the ordinary boot logo and select English. `game.skip_intro` keeps the language select but drops the boot logo's fades, the copyright notice and the Level-5 logo movie. Configured debug mode or a jump unlocks debug controls; the one-controller modifier, developer-menu chord and capture/resume handling are native additions. Mode changes cut interpolation, and the final frame border follows the live visible extent rather than fixed retail screen edges. Ordinary launches preserve the retail scene route and default debug gate.
+Launch hooks prepare an explicit scene jump and give requested items on arrival. Jumps skip the ordinary boot logo and run in English unless `game.language` names a language. `game.skip_intro` drops the boot logo's fades, the copyright notice and the Level-5 logo movie. Configured debug mode or a jump unlocks debug controls; the one-controller modifier, developer-menu chord and capture/resume handling are native additions. Mode changes cut interpolation, and the final frame border follows the live visible extent rather than fixed retail screen edges. Ordinary launches preserve the retail scene route and default debug gate.
 
 ## config.json
 
@@ -784,6 +784,7 @@ Writes are atomic: the file is written as `config.json.tmp` and renamed over `co
 | Key | Type | Default | Values | Meaning |
 |---|---|---|---|---|
 | `game.debug_mode` | bool | false | | the boot debug unlock, and the pad-1 chord; see [DEBUG.md](DEBUG.md) |
+| `game.language` | string | auto | auto, english, french, german, italian, spanish | the game's language; auto follows the system's |
 | `game.autosave` | bool | true | | write the autosave on arriving in a town or on a dungeon floor |
 | `game.quick_loadout_title` | string | bar | bar, plate | the quick loadout panel's title on a bar, or on a plate like the EXP gauge's; see [QUICK_LOADOUT.md](QUICK_LOADOUT.md) |
 | `game.auto_use_event_item` | bool | false | | an event that asks for one item the bag holds is handed it without the item picker; see "Auto-use event items" |
@@ -902,6 +903,10 @@ A failed write shows a warning. Settings still work in the current session. Chec
 `tools/input/pc-settings.input` visits all six tabs, a key rebind, Escape cancellation, and return to retail Options from `--jump town:10 --fast-load`. Its comments give capture frames. `tools/input/pc-settings-mouse.input` exercises clicking and mouse-button capture at `--window 1280x960`. Use fresh save roots and `--screenshot-display 2` for both.
 
 `tools/input/pc-settings-display.input` checks fullscreen, return to windowed, and resizing in a real window. Start with a fresh config containing a nonzero window size, omit `--window`, and stop at frame 940. The optional `PcSettingsReplay` CTests run the headless pad and mouse flows and assert the saved configuration when `DC2_DATA` is available.
+
+The game starts in the system's language (`SDL_GetPreferredLocales`, its first entry) when that is English, French, German, Italian or Spanish, and in English otherwise; there is no language menu at boot. **Language** in the Interface section overrides it, and **Auto** returns to the system's.
+
+The title mode applies a changed setting as it starts (`ApplyLanguageSetting`, `port/src/platform/mainloop.cpp`), because its pictures and the game's text are loaded with it. Closing Options on the title screen restarts the title mode at its menu; a change made during a game takes effect on returning to the title. `SDL_PREFERRED_LOCALES=de_DE` in the environment stands in for the system's language.
 
 ### Monster transformation settings
 
@@ -1980,20 +1985,16 @@ at frame 365 of `--jump town:10 --fast-load --input tools/input/jump-town-menu-p
 
 #### Title lettering
 
-The language menu at boot and the title menu paint their buttons whole: a bronze-framed plate with its label in
-it, 208x52 texels in a 210x54 cell, in `title/lang_select.img` (the five languages, each named in itself) and in
-each language's `title%d.img` atlas (`moji`: New Game, Continue, Install, Options and Extras, the Free Race and
+The title menu paints its buttons whole: a bronze-framed plate with its label in
+it, 208x52 texels in a 210x54 cell, in each language's `title%d.img` atlas (`moji`: New Game, Continue, Install, Options and Extras, the Free Race and
 Spheda practice buttons of the extras menu, and the Push START line). With `video.text_font` sharp,
 `dc2::text::DrawTitleLettering` (`port/src/text/title_lettering.cpp`) draws them for every language: the port's
-`PrimQuad(mgCDrawPrim *, float, float, mgRect<int>)` (`port/src/object/menu/menudraw.cpp`), which both menus draw
+`PrimQuad(mgCDrawPrim *, float, float, mgRect<int>)` (`port/src/object/menu/menudraw.cpp`), which the menu draws
 through, asks it about each cell before writing the sprite. A button becomes a blank plate with its label lettered
-in ChronicleTwoTitle; Push START becomes its line lettered alone. The language menu runs inside `SCElogoFade`,
-before the game's own fonts, messages and gaiji are loaded, so the lettering draws from the TrueType face
-directly.
+in ChronicleTwoTitle; Push START becomes its line lettered alone. The lettering draws from the TrueType face directly.
 
 The blank plate is cut at draw time from the user's own atlas, so no art ships. Every plate of an atlas has the
-same frame; the one whose label is shortest in all five languages (Extras on the title atlas, Italiano on the
-language atlas) holds no lettering left of column 64, from column 140, above row 12 or from row 36, and its
+same frame; the one whose label is shortest in all five languages (Extras) holds no lettering left of column 64, from column 140, above row 12 or from row 36, and its
 middle is a flat fill. Its corners and edges are drawn as they are, and column 60 is stretched across the middle
 (`TitlePlatePieces`, nine pieces that also draw a plate of any other size, corners kept and edges stretched).
 The pieces cut the whole 210x54 cell, the empty texel round the plate included, so the plate's edge texels (the
@@ -2025,8 +2026,7 @@ another face), so one font matches English's best. The mean per-texel error over
 ChronicleTwoMessage at its measured size. The font holds ASCII and every
 accented letter and mark ChronicleTwoMessage has; the source is the port's own font, pinned by its SHA-256, and
 the Apache License carries over. The labels are set as painted: ink centred half a texel left of the plate's
-middle, on the fitted baseline 33.7 texels below its top lowered by a pixel at 1080p, the language atlas's an eighth wider than the title
-atlas's; a label wider than 166 texels is narrowed to fit, as the longest paintings are. They are lit grey (217, 85% white, by eye)
+middle, on the fitted baseline 33.7 texels below its top lowered by a pixel at 1080p; a label wider than 166 texels is narrowed to fit, as the longest paintings are. They are lit grey (217, 85% white, by eye)
 with a fine near-black (13) stroke half a texel wide, and, as the painting's dark lies mostly right of and below
 its strokes, that shape's shadow cast a texel and a half right and three quarters of one down, shading off to 65%
 as it leaves the letters. The labels' strings are in the port, in each language as its atlas
@@ -2041,7 +2041,7 @@ whole target pixels, from its pen or centred on its ink. `Lettering.ReadsUtf8`,
 `TitleLettering.EveryLabelIsInTheTitleFont`, `TitleLettering.PlatePiecesTileThePlate` and
 `TitleLettering.OnlyTheTitleCellsAreLettered` cover the decoding, the labels' characters and fit, the blank
 plate's pieces and the cells lettered; `MenuFont.Check` checks ChronicleTwoTitle's characters and wider capitals
-and that the tools rebuild it byte for byte. The language menu is on screen at frame 500 of a plain start; `--jump
+and that the tools rebuild it byte for byte. `--jump
 title` with START at frame 500 shows the title menu at frame 640.
 
 `mgInitFont` returns 0 and `mgCloseFont` does nothing. The port keeps no console, because retail never draws it: `font_draw_flag` is never set.
@@ -2176,7 +2176,7 @@ The retail `CSound::Stop`, `SetVol`, `SetStereoMode` and the stream methods othe
 ### Open
 
 The title is reached headless. Earlier PAL-rate validation with `DC2_AUDIO_WAV`
-captured 48 kHz stereo: silent through the language select, then the logo and
+captured 48 kHz stereo: silent at first, then the logo and
 title music (RMS about 750 at the title, peaks near 24,000). The capture is
 closed cleanly on a `--frames` exit: `main` registers `AudioShutdown` with
 `atexit`, so the output stops before the mixer's statics are destroyed. The

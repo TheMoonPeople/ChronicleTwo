@@ -18,6 +18,18 @@ enum class ConfigAspect {
     FourThree,
 };
 
+/**
+ * Lists the values of game.language, numbered after Auto as LanguageCode is.
+ */
+enum class ConfigLanguage {
+    Auto, /**< The system's language, or English when the game lacks it. */
+    English,
+    French,
+    German,
+    Italian,
+    Spanish,
+};
+
 // input.dualsense_haptics: what a DualSense's actuators play (see dualsense_haptics.hpp).
 enum class ConfigHaptics {
     Off,       // Classic rumble only.
@@ -48,6 +60,7 @@ struct Config : HostSettings {
     bool               interpolation = kConfigInterpolationDefault;
     ConfigRenderThread render_thread = ConfigRenderThread::Async;
     bool               debug_mode = false;
+    ConfigLanguage     language = ConfigLanguage::Auto; /**< Language the player chose, or Auto to follow the system. */
     bool               autosave = true;
     // game.quick_loadout_title "plate": the quick loadout's title on a plate like the EXP gauge's, not on a bar.
     bool quick_loadout_plate = false;

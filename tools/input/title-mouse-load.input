@@ -1,29 +1,25 @@
 # --window 1280x960; an isolated copy of a save root.
 # Continue opens the flat list directly. Click the first file, Yes, acknowledge.
-300 circle
-306
-320 cross
-326
-900 start
-906
-1200 circle
-1206
-1500 cross
-1506
-2450 start
-2456
-2600 mouse:0,-110
-2601
-2650 mouse1
-2651
-3500 mouse:0,-80
-3501
-3600 mouse1
-3601
-3800 mouse:-90,140
-3801
-3900 mouse1
-3901
-4400 mouse1
-4401
-# Capture 4700: the selected save has loaded.
+556 start
+562
+856 circle
+862
+1156 cross
+1162
+2106 start
+2112
+2256 mouse:0,-110
+2257
+2306 mouse1
+2307
+3156 mouse:0,-80
+3157
+3256 mouse1
+3257
+3456 mouse:-90,140
+3457
+3556 mouse1
+3557
+4056 mouse1
+4057
+# Capture 4356: the selected save has loaded.

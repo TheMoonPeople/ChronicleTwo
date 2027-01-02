@@ -1,8 +1,11 @@
 #include "common.h"
 
+#include <SDL3/SDL_locale.h>
+#include <SDL3/SDL_stdinc.h>
 #include <libgraph.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -11,7 +14,9 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "charaviewlp.hpp"
@@ -43,6 +48,7 @@
 #include "nowload.hpp"
 #include "npccfg.hpp"
 #include "padcontrol.hpp"
+#include "platform/config.hpp"
 #include "savedata.hpp"
 #include "scene.hpp"
 #include "scenesnd.hpp"
@@ -51,6 +57,7 @@
 #include "sndviewlp.hpp"
 #include "subgame.hpp"
 #include "sysmes.hpp"
+#include "test_hooks.hpp"
 #include "texviewlp.hpp"
 #include "title.hpp"
 #include "userdata.hpp"
@@ -403,6 +410,45 @@ void LanguageChange(int language, u_long128 *buffer) {
     LoadGameInfo(&InfoStack);
     InitPauseData();
     InitPadTable(LanguageCode);
+}
+
+namespace {
+
+/** Language last applied from the setting. */
+int applied_language = LANG_ENGLISH;
+
+/**
+ * Returns the language the setting asks for.
+ */
+int SettingLanguage() {
+    const ConfigLanguage chosen = ConfigGet().language;
+    if (chosen != ConfigLanguage::Auto) {
+        return static_cast<int>(chosen);
+    }
+    // Keep jumps the same on every system.
+    if (GameHasJump()) {
+        return LANG_ENGLISH;
+    }
+    const std::unique_ptr<SDL_Locale *, decltype(&SDL_free)> locales(SDL_GetPreferredLocales(nullptr), &SDL_free);
+    const SDL_Locale *const                                  first = locales ? locales.get()[0] : nullptr;
+    return LanguageFromLocale(first && first->language ? first->language : "");
+}
+
+} // namespace
+
+LanguageCodeNo LanguageFromLocale(std::string_view language) {
+    constexpr std::array<std::pair<std::string_view, LanguageCodeNo>, 4> languages{
+        {{"fr", LANG_FRENCH}, {"de", LANG_GERMAN}, {"it", LANG_ITALIAN}, {"es", LANG_SPANISH}}
+    };
+    const auto *const found = std::ranges::find(languages, language, &std::pair<std::string_view, LanguageCodeNo>::first);
+    return found == languages.end() ? LANG_ENGLISH : found->second;
+}
+
+bool LanguageSettingChanged() { return SettingLanguage() != applied_language; }
+
+void ApplyLanguageSetting() {
+    applied_language = SettingLanguage();
+    LanguageChange(applied_language, read_buffer);
 }
 
 void MainLoop();
@@ -1598,7 +1644,8 @@ void MainLoop() {
     mgInit(MG_SCREEN_MODE_512X480, 3);
     PortPlayTimeCountFlag = false;
     mgInitVSyncCallBack(PortPlayTimeVSyncCallback);
-    LanguageCode = GameHasJump() ? LANG_ENGLISH : LANG_FRENCH;
+    applied_language = SettingLanguage();
+    LanguageCode = applied_language;
     CrashContextSet(CrashKey::Loop, "boot");
     if (!GameHasJump()) {
         SCElogoFade(0, memory);

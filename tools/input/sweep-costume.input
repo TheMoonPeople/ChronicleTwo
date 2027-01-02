@@ -1,4 +1,4 @@
-# Language select, logos, title; START at the title enters the next mode.
+# --jump title --fast-load: START at the title enters the next mode.
 300 circle
 306
 320 cross

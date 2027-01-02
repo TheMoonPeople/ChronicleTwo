@@ -16,7 +16,7 @@ function(matrix_scene name input frame)
         SKIP_RETURN_CODE 77 TIMEOUT 900 RUN_SERIAL TRUE LABELS "matrix;gpu")
 endfunction()
 
-matrix_scene(Title tools/input/sweep-title.input 2400)
+matrix_scene(Title tools/input/sweep-title.input 2056)
 matrix_scene(Costume tools/input/sweep-costume.input 1100 --jump title --fast-load)
 set_tests_properties(Matrix.Costume PROPERTIES TIMEOUT 1800)
 

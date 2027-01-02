@@ -13,24 +13,15 @@
 namespace dc2::text {
 namespace {
 
-// Every plate is 208 by 52 texels inside a 210 by 54 cell, and every plate of one atlas has the same frame; only
-// the lettering differs. The blank is cut from the plate whose lettering is shortest in every language (Extras on
-// the title atlas, Italiano on the language atlas): its ends left of column 64 and from column 140, and its rows
-// above 12 and from 36, hold no lettering in any of them, and its middle is a flat fill, so column 60 drawn across
-// stands in for it. Outside the lettering the blank matches every painted plate of all five languages to within
-// 0.0003 of full scale per channel. It is cut as the whole cell, the empty texel round the plate with it, so the
-// plate's edge texels (the knob at its foot on the right) are inside the sprite as retail draws them, and a
-// filtered draw does not soften them against the next cell.
+// Every plate is 208 by 52 texels inside a 210 by 54 cell, and every plate has the same frame; only the lettering
+// differs. The blank is cut from the plate whose lettering is shortest in every language (Extras): its ends left
+// of column 64 and from column 140, and its rows above 12 and from 36, hold no lettering in any of them, and its
+// middle is a flat fill, so column 60 drawn across stands in for it. Outside the lettering the blank matches every
+// painted plate of all five languages to within 0.0003 of full scale per channel. It is cut as the whole cell, the
+// empty texel round the plate with it, so the plate's edge texels (the knob at its foot on the right) are inside
+// the sprite as retail draws them, and a filtered draw does not soften them against the next cell.
 constexpr int kCellW = 210, kCellH = 54;
 constexpr int kLeft = 65, kRight = 69, kTop = 13, kBottom = 17, kFillColumn = 61;
-
-constexpr TitleLabel kLanguage[] = {
-    {.x = 0, .y = 0,   .w = 210, .h = 54, .plate_dy = 1, .text = {"English"} },
-    {.x = 0, .y = 54,  .w = 210, .h = 54, .plate_dy = 1, .text = {"Français"}},
-    {.x = 0, .y = 108, .w = 210, .h = 54, .plate_dy = 1, .text = {"Deutsch"} },
-    {.x = 0, .y = 162, .w = 210, .h = 54, .plate_dy = 1, .text = {"Italiano"}},
-    {.x = 0, .y = 216, .w = 210, .h = 54, .plate_dy = 1, .text = {"Español"} },
-};
 
 // The title atlas's buttons in English, French, German, Italian and Spanish, as title1..5.img paint them. The
 // Options cell starts a texel into its plate (and takes a row of the Extras plate's rim below it); the plate is
@@ -66,10 +57,10 @@ constexpr LetteringStyle kPrompt = {
 };
 
 // Measured on the painted plates: the lettering's ink is centred half a texel left of the plate's middle, on the
-// fitted baseline lowered by a pixel at 1080p (0.444 of a texel) by eye, at the fitted em (the font's units over 64; its narrowness is in the font). The language atlas
-// paints its names an eighth wider. A label too long for the plate's flat middle is narrowed to fit, as the
+// fitted baseline lowered by a pixel at 1080p (0.444 of a texel) by eye, at the fitted em (the font's units over
+// 64; its narrowness is in the font). A label too long for the plate's flat middle is narrowed to fit, as the
 // painting narrows it.
-constexpr float kEm = 1971.0f / 64.0f, kBaseline = 33.688f + 0.444f, kLanguageWiden = 25.0f / 22.2f, kWidest = 166.0f;
+constexpr float kEm = 1971.0f / 64.0f, kBaseline = 33.688f + 0.444f, kWidest = 166.0f;
 // Push START: a 13-texel cap, as wide as ChronicleTwoMessage's at an em of 20 across, centred where the painted
 // lines are, on row 37 of the atlas.
 constexpr float kPromptEmY = 23.4f, kPromptEmX = 27.9f, kPromptWidest = 190.0f, kPromptCentre = 98.0f;
@@ -145,8 +136,6 @@ std::array<TitlePlatePiece, 9> TitlePlatePieces(int cell_x, int cell_y, float w,
     };
 }
 
-std::span<const TitleLabel> TitleLanguageLabels() { return kLanguage; }
-
 std::span<const TitleLabel> TitleMenuLabels() { return kMenu; }
 
 std::span<const TitleLabel> TitlePushStartLabels() { return kPushStart; }
@@ -156,10 +145,6 @@ bool DrawTitleLettering(mgCDrawPrim &prim, float x, float y, mgRect<int> cell) {
     const bool quit = cell.left == kMenu[2].x && cell.top == kMenu[2].y;
     if ((!ConfigGet().font_sharp && !quit) || !prim.prim.TME) {
         return false;
-    }
-    if (Is(prim, "lang_select")) {
-        const TitleLabel *label = Find(kLanguage, cell);
-        return label && DrawButton(prim, x, y, *label, label->text[0], kLanguage[3].x, kLanguage[3].y, kEm * kLanguageWiden);
     }
     if (GetNowLoopNo() != LOOP_TITLE || LanguageCode < LANG_ENGLISH || LanguageCode > LANG_SPANISH || !Is(prim, "moji")) {
         return false;

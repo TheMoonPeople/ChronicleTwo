@@ -513,6 +513,7 @@ std::vector<Page> MakePages() {
         }},
         {.name = "Bindings", .rows = Bindings()},
         {.name = "Interface", .rows = {
+            Choice<&Config::language>("game.language", "Language", "Auto follows your system. Applies at the title screen.", {"Auto", "English", "French", "German", "Italian", "Spanish"}),
             Number<&Config::ui_scale>("video.ui_scale", "UI scale", "Size of menus and HUD. This menu stays at 100%.", {0.5, 0.65, 0.75, 0.85, 1, 1.1, 1.25, 1.5}, 100, "%"),
             ButtonSymbols(),
             Saved<&SV_CONFIG_OPTION::message_speed>("save.message_speed", "Message speed", "Fast shows each message at once.", kNormalIsZero),
@@ -533,7 +534,7 @@ std::vector<Page> MakePages() {
             Toggle<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster forms hit harder and share Monica's defence."),
             Toggle<&Config::transformation_exp>("game.transformation_exp", "Double badge EXP", "Doubles the EXP earned by the active badge."),
             Toggle<&Config::shared_badge_exp>("game.shared_badge_exp", "Shared badge EXP", "Other unlocked badges gain 25% of Monica's EXP."),
-            Toggle<&Config::skip_intro>("game.skip_intro", "Skip startup logos", "Skips the logos after you choose a language."),
+            Toggle<&Config::skip_intro>("game.skip_intro", "Skip startup logos", "Goes straight to the title screen."),
         }},
     };
     // clang-format on

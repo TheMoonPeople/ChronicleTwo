@@ -687,25 +687,13 @@ void SCElogoFade(int fade_out, mgCMemory *memory) {
     if (!fade_out) {
         GamePad__2.WaitEnable();
         GamePad__2.UpDate();
-        TitleLangSelInit(memory);
-
-        int language = 0;
-        do {
-            mgBeginFrame(nullptr);
-            language = TitleLangSelKey();
-            TitleLangSelDraw();
-            GamePad__2.UpDate();
-            mgEndFrame(nullptr);
-        } while (language <= 0);
-
-        LanguageCode = language;
         BeginIntro(ConfigGet().skip_intro);
         if (skip_intro) {
             return;
         }
 
         char path[0x80];
-        std::snprintf(path, sizeof(path), "textures/title/title%d.json", language);
+        std::snprintf(path, sizeof(path), "textures/title/title%d.json", LanguageCode);
         int image_size = {};
 
         void *image = memory->stGetTop();

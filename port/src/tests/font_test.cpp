@@ -304,13 +304,13 @@ TEST(Lettering, ReadsUtf8) {
     EXPECT_EQ(read, expected);
 }
 
-// Every label the title and language menus letter, in every language, is drawn by ChronicleTwoTitle, and none
+// Every label the title menu letters, in every language, is drawn by ChronicleTwoTitle, and none
 // needs narrowing by more than 30% to fit its plate's flat middle.
 TEST(TitleLettering, EveryLabelIsInTheTitleFont) {
     const ttffont::Face *face = dc2::font::FaceOf(dc2::font::Typeface::Title);
     ASSERT_NE(face, nullptr);
     int labels = 0;
-    for (const auto table : {dc2::text::TitleLanguageLabels(), dc2::text::TitleMenuLabels(), dc2::text::TitlePushStartLabels()}) {
+    for (const auto table : {dc2::text::TitleMenuLabels(), dc2::text::TitlePushStartLabels()}) {
         for (const dc2::text::TitleLabel &label : table) {
             for (const std::string_view text : label.text) {
                 for (std::size_t at = 0; at < text.size();) {
@@ -322,7 +322,7 @@ TEST(TitleLettering, EveryLabelIsInTheTitleFont) {
             }
         }
     }
-    EXPECT_EQ(labels, 5 + 7 * 5 + 5);
+    EXPECT_EQ(labels, 7 * 5 + 5);
     for (const dc2::text::TitleLabel &label : dc2::text::TitleMenuLabels()) {
         for (const std::string_view text : label.text) {
             EXPECT_GT(166.0f / dc2::text::LetteringAdvance(dc2::font::Typeface::Title, text), 1971.0f / 64.0f * 0.7f) << text;

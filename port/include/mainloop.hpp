@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <span>
+#include <string_view>
 
 #include "font.hpp"
 #include "gamepad.hpp"
@@ -54,7 +55,7 @@ enum MainLoopMode {
 enum LanguageCodeNo {
     LANG_JAPANESE = 0, /**< Japanese. */
     LANG_ENGLISH  = 1, /**< English. */
-    LANG_FRENCH   = 2, /**< French, the language the game starts in. */
+    LANG_FRENCH   = 2, /**< French. */
     LANG_GERMAN   = 3, /**< German. */
     LANG_ITALIAN  = 4, /**< Italian. */
     LANG_SPANISH  = 5, /**< Spanish, the last language the debug menu offers. */
@@ -657,6 +658,27 @@ int GetPlayTimeCountFlag();
  * @size 0xC0
  */
 void LanguageChange(int language, u_long128 *buffer);
+
+/**
+ *
+ * Returns the game's language for an ISO 639 code, or English when the game lacks it.
+ *
+ */
+LanguageCodeNo LanguageFromLocale(std::string_view language);
+
+/**
+ *
+ * Reports whether the language setting asks for another language than the one last applied from it.
+ *
+ */
+bool LanguageSettingChanged();
+
+/**
+ *
+ * Applies the language setting and reloads the game's text through the bound read buffer.
+ *
+ */
+void ApplyLanguageSetting();
 
 /**
  *

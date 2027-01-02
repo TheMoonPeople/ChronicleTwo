@@ -51,6 +51,7 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "input.stick_invert_y",
         "input.haptics_strength",
         "input.glyph_device",
+        "game.language",
         "game.autosave",
         "game.skip_intro",
         "game.auto_use_event_item",

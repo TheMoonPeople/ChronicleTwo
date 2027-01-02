@@ -1,137 +1,133 @@
 # Requires game.debug_mode=true in the replay save root config.json.
 # Retail debug event select, then dialogue and short movement probes.
-300 circle
-306
-320 cross
-326
-500 l1 l2 r1 r2 r3
-506
-520 start select
-526
-900 pad1 circle
-902 pad1
-940 pad1 down
-942 pad1
-952 pad1 down
-954 pad1
-964 pad1 down
-966 pad1
-976 pad1 down
-978 pad1
+156 l1 l2 r1 r2 r3
+162
+176 start select
+182
+556 pad1 circle
+558 pad1
+596 pad1 down
+598 pad1
+608 pad1 down
+610 pad1
+620 pad1 down
+622 pad1
+632 pad1 down
+634 pad1
+644 pad1 down
+646 pad1
+656 pad1 down
+658 pad1
+688 pad1 circle
+690 pad1
+748 pad1 right
+750 pad1
+808 pad1 right
+810 pad1
+868 pad1 down
+870 pad1
+928 pad1 down
+930 pad1
 988 pad1 down
 990 pad1
-1000 pad1 down
-1002 pad1
-1032 pad1 circle
-1034 pad1
-1092 pad1 right
-1094 pad1
-1152 pad1 right
-1154 pad1
-1212 pad1 down
-1214 pad1
-1272 pad1 down
-1274 pad1
-1332 pad1 down
-1334 pad1
-1392 pad1 down
-1394 pad1
-1452 pad1 circle
-1454 pad1
-1532 pad1
-1592 pad1 cross
-1595 pad1
-1622 pad1 circle
-1625 pad1
-1652 pad1 170 64 128 128
-1692 pad1
-1712 pad1 86 192 128 128
-1752 pad1
-1832 pad1 cross
-1835 pad1
-1862 pad1 circle
-1865 pad1
-1892 pad1 170 64 128 128
-1932 pad1
-1952 pad1 86 192 128 128
-1992 pad1
-2072 pad1 cross
-2075 pad1
-2102 pad1 circle
-2105 pad1
-2132 pad1 170 64 128 128
-2172 pad1
-2192 pad1 86 192 128 128
-2232 pad1
-2312 pad1 cross
-2315 pad1
-2342 pad1 circle
-2345 pad1
-2372 pad1 170 64 128 128
-2412 pad1
-2432 pad1 86 192 128 128
-2472 pad1
-2552 pad1 cross
-2555 pad1
-2582 pad1 circle
-2585 pad1
-2612 pad1 170 64 128 128
-2652 pad1
-2672 pad1 86 192 128 128
-2712 pad1
-2792 pad1 cross
-2795 pad1
-2822 pad1 circle
-2825 pad1
-2852 pad1 170 64 128 128
-2892 pad1
-2912 pad1 86 192 128 128
-2952 pad1
-3032 pad1 cross
-3035 pad1
-3062 pad1 circle
-3065 pad1
-3092 pad1 170 64 128 128
-3132 pad1
-3152 pad1 86 192 128 128
-3192 pad1
-3272 pad1 cross
-3275 pad1
-3302 pad1 circle
-3305 pad1
-3332 pad1 170 64 128 128
-3372 pad1
-3392 pad1 86 192 128 128
-3432 pad1
-3512 pad1 cross
-3515 pad1
-3542 pad1 circle
-3545 pad1
-3572 pad1 170 64 128 128
-3612 pad1
-3632 pad1 86 192 128 128
-3672 pad1
-3752 pad1 cross
-3755 pad1
-3782 pad1 circle
-3785 pad1
-3812 pad1 170 64 128 128
-3852 pad1
-3872 pad1 86 192 128 128
-3912 pad1
-3992 pad1 cross
-3995 pad1
-4022 pad1 circle
-4025 pad1
-4052 pad1 170 64 128 128
-4092 pad1
-4112 pad1 86 192 128 128
-4152 pad1
-4232 pad1 cross
-4235 pad1
-4262 pad1 circle
-4265 pad1
-4292 pad1 170 64 128 128
-4332 pad1
-4352 pad1 86 192 128 128
-4392 pad1
+1048 pad1 down
+1050 pad1
+1108 pad1 circle
+1110 pad1
+1188 pad1
+1248 pad1 cross
+1251 pad1
+1278 pad1 circle
+1281 pad1
+1308 pad1 170 64 128 128
+1348 pad1
+1368 pad1 86 192 128 128
+1408 pad1
+1488 pad1 cross
+1491 pad1
+1518 pad1 circle
+1521 pad1
+1548 pad1 170 64 128 128
+1588 pad1
+1608 pad1 86 192 128 128
+1648 pad1
+1728 pad1 cross
+1731 pad1
+1758 pad1 circle
+1761 pad1
+1788 pad1 170 64 128 128
+1828 pad1
+1848 pad1 86 192 128 128
+1888 pad1
+1968 pad1 cross
+1971 pad1
+1998 pad1 circle
+2001 pad1
+2028 pad1 170 64 128 128
+2068 pad1
+2088 pad1 86 192 128 128
+2128 pad1
+2208 pad1 cross
+2211 pad1
+2238 pad1 circle
+2241 pad1
+2268 pad1 170 64 128 128
+2308 pad1
+2328 pad1 86 192 128 128
+2368 pad1
+2448 pad1 cross
+2451 pad1
+2478 pad1 circle
+2481 pad1
+2508 pad1 170 64 128 128
+2548 pad1
+2568 pad1 86 192 128 128
+2608 pad1
+2688 pad1 cross
+2691 pad1
+2718 pad1 circle
+2721 pad1
+2748 pad1 170 64 128 128
+2788 pad1
+2808 pad1 86 192 128 128
+2848 pad1
+2928 pad1 cross
+2931 pad1
+2958 pad1 circle
+2961 pad1
+2988 pad1 170 64 128 128
+3028 pad1
+3048 pad1 86 192 128 128
+3088 pad1
+3168 pad1 cross
+3171 pad1
+3198 pad1 circle
+3201 pad1
+3228 pad1 170 64 128 128
+3268 pad1
+3288 pad1 86 192 128 128
+3328 pad1
+3408 pad1 cross
+3411 pad1
+3438 pad1 circle
+3441 pad1
+3468 pad1 170 64 128 128
+3508 pad1
+3528 pad1 86 192 128 128
+3568 pad1
+3648 pad1 cross
+3651 pad1
+3678 pad1 circle
+3681 pad1
+3708 pad1 170 64 128 128
+3748 pad1
+3768 pad1 86 192 128 128
+3808 pad1
+3888 pad1 cross
+3891 pad1
+3918 pad1 circle
+3921 pad1
+3948 pad1 170 64 128 128
+3988 pad1
+4008 pad1 86 192 128 128
+4048 pad1

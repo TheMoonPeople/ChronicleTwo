@@ -1,24 +1,20 @@
 # Ordinary boot -> Continue -> newest existing save -> confirm -> acknowledge.
 # --save must be an isolated copy of a save fixture.
-300 circle
-306
-320 cross
-326
-900 start
-906
-1200 circle
-1206
-1500 cross
-1506
-2450 start
-2456
-2850 cross
-2856
-3300 cross
-3306
-3420 left
-3426
-3450 cross
-3456
-3800 cross
-3806
+556 start
+562
+856 circle
+862
+1156 cross
+1162
+2106 start
+2112
+2506 cross
+2512
+2956 cross
+2962
+3076 left
+3082
+3106 cross
+3112
+3456 cross
+3462

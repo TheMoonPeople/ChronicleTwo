@@ -1,7 +1,6 @@
 #include "common.h"
 #include "mw_runtime.h"
 
-#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -73,7 +72,6 @@ int            CheckHDDInstall();
 int            RushMovieKey();
 void           TitleDraw();
 void           DrawMenuDl(int x, int y, int width, int alpha, float rate);
-int            GetSelectLanguageNo();
 void           TitleHDDInstallDraw();
 static CScene *TitleScene;
 
@@ -115,13 +113,13 @@ static mgCTexture      *Tex_Chronicle;
 static mgCTexture      *Tex_Logo;
 static mgCTexture      *Tex_TrialMsg;
 
-void               TitleModeInit();
-void               CalcPushAlpha(int index, float *alpha);
-int                CheckAppInstallForTitle();
-static s8          TitleBootEventNo;
-u8                 GameBootInit;
-u8                 TitleHDDCheckFlag = 1;
-static void        TitleBootInit();
+void        TitleModeInit();
+void        CalcPushAlpha(int index, float *alpha);
+int         CheckAppInstallForTitle();
+static s8   TitleBootEventNo;
+u8          GameBootInit;
+u8          TitleHDDCheckFlag = 1;
+static void TitleBootInit();
 
 /**
  *
@@ -181,12 +179,6 @@ static mgCMemory Stack_MenuCharaBuff_Fix;
  */
 static HDD_INFO HDDINFO;
 
-/**
- *
- * Memory stack reserved for the language selection screen.
- *
- */
-static mgCMemory   lang_stack;
 static CMovie     *RushMovie;
 static mgCTexture *RushWork;
 
@@ -336,48 +328,6 @@ static s8 TitleSkipLogoFlag;
  *
  */
 static s32 OmakePlayEnableAttr;
-
-/**
- *
- * Points to the language menu row and cursor texture.
- *
- */
-static mgCTexture *lang_tex;
-
-/**
- *
- * Counts frames for the language menu cursor wobble.
- *
- */
-static int title_lang_cursor_cnt;
-
-/**
- *
- * Holds the black overlay alpha for language menu transitions.
- *
- */
-static int title_lang_fadealpha;
-
-/**
- *
- * Selects the language menu fade and input phase.
- *
- */
-static int title_lang_phase;
-
-/**
- *
- * Holds the selected language menu row.
- *
- */
-static int title_lang_select;
-
-/**
- *
- * Holds the eased language menu cursor coordinates.
- *
- */
-static float title_lang_curxy[2];
 
 /**
  *
@@ -563,7 +513,13 @@ void TitleInit(INIT_LOOP_ARG arg) {
     GamePad__2.MenuModeOn(0x78);
 
     if (GameBootInit == 0) {
-        TitleBootEventNo = 0;
+        TitleBootEventNo = TITLE_BOOT_TITLE;
+    }
+
+    if (LanguageSettingChanged()) {
+        TitleScene->read_buffer_storage = dc2::memory::ArenaBuffer::Bind(DataBuffer, dc2::memory::RemainingBytes(DataBuffer), main_stack);
+        BindReadBuffer(dc2::memory::RemainingBytes(DataBuffer), DataBuffer, main_stack);
+        ApplyLanguageSetting();
     }
 
     TitleBootInit();
@@ -674,10 +630,15 @@ static void TitleBootInit() {
     TitleScene->fade.Initialize();
     DCRuncherMode = 0;
 
-    if (TitleBootEventNo == 1) {
+    if (TitleBootEventNo == TITLE_BOOT_RUSH_MOVIE) {
         TitleInfo->mode = TITLE_MODE_RUSH_MOVIE;
         TitleInfo->next_mode = TITLE_MODE_NONE;
-    } else if (TitleBootEventNo == 0) {
+    } else if (TitleBootEventNo == TITLE_BOOT_OPTIONS_RETURN) {
+        dc2::memory::CopyTrackedBytes(&TitleInfo->config, &GetSaveData()->config, sizeof(SV_CONFIG_OPTION));
+        TitleInfo->select = TITLE_MENU_OPTION;
+        TitleInfo->mode = TITLE_MODE_NONE;
+        TitleInfo->next_mode = TITLE_MODE_TITLE_RETURN;
+    } else if (TitleBootEventNo == TITLE_BOOT_TITLE) {
         if (GameBootInit == 0) {
             TitleInfo->mode = TITLE_MODE_COPYRIGHT;
             TitleCopyRightInit();
@@ -729,17 +690,6 @@ int TitleLoop() {
     int menu_closed = 0;
 
     switch (TitleInfo->mode) {
-        case TITLE_MODE_LANG_SELECT:
-            if (TitleLangSelKey() != 0) {
-                TitleBootEventNo = 0;
-                GetMainScene()->read_buffer_storage = dc2::memory::ArenaBuffer::Bind(DataBuffer, dc2::memory::RemainingBytes(DataBuffer), GetMainStack());
-                auto *language_buffer = DataBuffer.stGetTop();
-                BindReadBuffer(dc2::memory::RemainingBytes(DataBuffer), DataBuffer, GetMainStack());
-                LanguageChange(GetSelectLanguageNo(), language_buffer);
-                BeginIntro(ConfigGet().skip_intro);
-                TitleBootInit();
-            }
-            break;
         case TITLE_MODE_COPYRIGHT:
             if (TitleCopyRightStep() != 0) {
                 TitleInfo->next_mode = TITLE_MODE_TITLE;
@@ -882,6 +832,14 @@ int TitleLoop() {
         MenuMainExit();
         GamePad__2.SetAutoRepeat(PAD_UP | PAD_DOWN, 0xF, 4);
         GamePad__2.MenuModeOn(0x78);
+
+        // The title's pictures and text are loaded with it, so a new language takes a restart.
+        if (TitleInfo->next_mode == TITLE_MODE_TITLE_RETURN && LanguageSettingChanged()) {
+            INIT_LOOP_ARG arg;
+            arg.event_no = TITLE_BOOT_OPTIONS_RETURN;
+            NextLoop(LOOP_TITLE, arg);
+            return 1;
+        }
     }
 
     if (next_loop == 1) {
@@ -1110,9 +1068,6 @@ void TitleDraw() {
     mgSetRenderInfo(TitleProjection, 3.0f, 30000.0f);
 
     switch (TitleInfo->mode) {
-        case TITLE_MODE_LANG_SELECT:
-            TitleLangSelDraw();
-            break;
         case TITLE_MODE_COPYRIGHT:
             TitleCopyRightDraw();
             break;
@@ -1203,7 +1158,7 @@ int RushMovieKey() {
                     }
                 }
 
-                if (TitleBootEventNo == 1) {
+                if (TitleBootEventNo == TITLE_BOOT_RUSH_MOVIE) {
                     return TITLE_KEY_RUSH_MOVIE;
                 }
 
@@ -2691,140 +2646,6 @@ int CheckHDDInstall() {
     }
 
     return 0;
-}
-
-namespace {
-/**
- *
- * Screen rectangles of the five language rows, which the picker draws and the mouse selects.
- *
- */
-std::array<MenuMouseRect, 5> TitleLanguageRows() {
-    std::array<MenuMouseRect, 5> rows{};
-    const auto                   x = static_cast<float>((mgScreenWidth / 2) - 105);
-    float                        y = 70.0f;
-    for (auto &row : rows) {
-        row = {.x = x, .y = y, .w = 210.0f, .h = 54.0f};
-        y += 60.0f;
-    }
-    return rows;
-}
-} // namespace
-
-void TitleLangSelInit(mgCMemory *memory) {
-    int file_size = {};
-    u8 *buffer = {};
-
-    GamePad__2.SetAutoRepeat(PAD_UP | PAD_DOWN, 0xF, 4);
-    GamePad__2.MenuModeOn(0x78);
-    title_lang_select = 0;
-    mgFrameRate = 1;
-    buffer = reinterpret_cast<u8 *>(memory->stGetTop());
-    LoadFile2("textures/title/lang_select.json", dc2::memory::AvailableFrom(*memory, buffer), &file_size, 0);
-    memory->Alloc(file_size / 16 + 1);
-    mgTexManager.EnterIMGFile(buffer, 1, nullptr, nullptr);
-    lang_tex = mgTexManager.GetTexture("lang_select", -1);
-    title_lang_phase = TITLE_LANG_FADE_IN;
-    title_lang_curxy[0] = 100.0f;
-    title_lang_fadealpha = 0x80;
-    title_lang_curxy[1] = 100.0f;
-    title_lang_cursor_cnt = 0;
-}
-
-int TitleLangSelKey() {
-    switch (title_lang_phase) {
-        case TITLE_LANG_FADE_IN:
-            title_lang_fadealpha -= 6;
-
-            if (title_lang_fadealpha <= 0) {
-                title_lang_fadealpha = 0;
-                title_lang_phase += 1;
-            }
-
-            break;
-        case TITLE_LANG_SELECT:
-            if (GamePad__2.Down(PAD_UP) != 0) {
-                title_lang_select -= 1;
-            }
-
-            if (GamePad__2.Down(PAD_DOWN) != 0) {
-                title_lang_select += 1;
-            }
-
-            if (title_lang_select < 0) {
-                title_lang_select = 4;
-            }
-
-            if (title_lang_select > 4) {
-                title_lang_select = 0;
-            }
-
-            title_lang_select = MenuMouseRows(TitleLanguageRows(), title_lang_select, 0);
-            if (GamePad__2.Down(PAD_CROSS) != 0) {
-                title_lang_phase += 1;
-            }
-
-            break;
-        case TITLE_LANG_FADE_OUT:
-            title_lang_fadealpha += 6;
-
-            if (title_lang_fadealpha >= 0x80) {
-                title_lang_fadealpha = 0x80;
-                mgTexManager.DeleteBlock(0);
-                mgFrameRate = 2;
-                lang_tex = nullptr;
-                GamePad__2.AutoRepeatOff();
-                GamePad__2.MenuModeOff();
-                return title_lang_select + 1;
-            }
-
-            break;
-    }
-
-    return 0;
-}
-
-/**
- *
- * Returns the language number selected by the title language menu.
- *
- */
-int GetSelectLanguageNo() {
-    return title_lang_select + 1;
-}
-
-void TitleLangSelDraw() {
-    if (lang_tex != nullptr) {
-        mgTexManager.ReloadTexture(lang_tex->block, (sceVif1Packet *) nullptr);
-        const auto  rows = TitleLanguageRows();
-        const float cursor_goal_x = rows.front().x - 38.0f;
-        const float cursor_goal_y = rows[title_lang_select].y + 12.0f;
-        int         tex_y = 0;
-        mgRect<int> row_rect;
-        mgRect<int> cursor_rect;
-
-        for (const auto &row : rows) {
-            row_rect.Set(0, tex_y, static_cast<int>(row.w), static_cast<int>(row.h));
-            PrimQuad(lang_tex, row.x, row.y, row_rect, 0x80, 0x80, 0x80, 0x80);
-            tex_y += static_cast<int>(row.h);
-        }
-
-        CalcMenu1(cursor_goal_x, &title_lang_curxy[0], 4.0f, 0.0f, 0);
-        CalcMenu1(cursor_goal_y, &title_lang_curxy[1], 4.0f, 0.0f, 0);
-        const auto  sway = MenuHandSway(title_lang_cursor_cnt);
-        const float cursor_x = title_lang_curxy[0] + sway.x;
-        const float cursor_y = 10.0f + title_lang_curxy[1] + sway.y;
-        cursor_rect.Set(0xD8, 0x168, 0x28, 0x18);
-        PrimQuad(lang_tex, cursor_x, cursor_y, cursor_rect, 0x80, 0x80, 0x80, 0x80);
-        MenuMouseNoteSway(sway);
-        title_lang_cursor_cnt += MenuMouseSwayStep();
-
-        if (title_lang_cursor_cnt > 10000000) {
-            title_lang_cursor_cnt = 0;
-        }
-
-        DrawMenuFillBox(0.0f, 0.0f, 512.0f, 448.0f, title_lang_fadealpha, 0, 0, 0);
-    }
 }
 
 int TitleSelectInit;

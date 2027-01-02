@@ -553,7 +553,7 @@ enum class Typeface {
     Message, /**< ChronicleTwoMessage, the game's text. */
     Menu,    /**< ChronicleTwoMenu, the pause menu's painted words. */
     Board,   /**< ChronicleTwoBoard, the pause menu's time board. */
-    Title,   /**< ChronicleTwoTitle, the title and language menus' buttons. */
+    Title,   /**< ChronicleTwoTitle, the title menu's buttons. */
 };
 
 /**
