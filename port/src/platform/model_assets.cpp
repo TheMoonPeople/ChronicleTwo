@@ -659,6 +659,14 @@ std::shared_ptr<Document> Read(const std::filesystem::path &relative, bool allow
             continue;
         }
         try {
+            auto gameplay = relative;
+            auto sources = datapacks::Candidates(gameplay.replace_extension(".game.json"));
+            sources.append_range(datapacks::GameplayCandidates(gameplay.replace_extension().replace_extension(".character.json")));
+            const auto stamp = path.Display() + '|' + vfs::Stamp(path);
+            const auto key = stamp + '|' + datapacks::ImageDecodeKey("gameplay", sources);
+            if (const auto found = documents.find(key); found != documents.end() && (allow_standard || !found->second->standard_only)) {
+                return found->second;
+            }
             std::string sidecar_error;
             std::string sidecar_identity;
             auto        game = ParseGameplay(relative, sidecar_error, sidecar_identity);
@@ -675,11 +683,6 @@ std::shared_ptr<Document> Read(const std::filesystem::path &relative, bool allow
                     {"frames",         Json::array()},
                     {"meshes",         Json::array()}
                 });
-            }
-            const auto stamp = path.Display() + '|' + vfs::Stamp(path);
-            const auto key = stamp + '|' + (standard_only ? std::string("standard") : sidecar_identity);
-            if (const auto found = documents.find(key); found != documents.end()) {
-                return found->second;
             }
             std::vector<uint8_t> data;
             if (!datapacks::ReadFileBytes(path, data)) {
