@@ -509,27 +509,6 @@ void MergeChanges(Json &root, const Json &before, const Json &after, const std::
     }
 }
 
-bool WriteReplacing(const std::filesystem::path &path, std::string_view text) {
-    std::filesystem::path temp = path;
-    temp += ".tmp";
-    std::error_code error;
-    {
-        std::ofstream file(temp, std::ios::binary | std::ios::trunc);
-        file << text;
-        file.close();
-        if (!file) {
-            std::filesystem::remove(temp, error);
-            return false;
-        }
-    }
-    std::filesystem::rename(temp, path, error);
-    if (error) {
-        std::filesystem::remove(temp, error);
-        return false;
-    }
-    return true;
-}
-
 } // namespace
 
 Config ConfigParse(std::string_view text) {
@@ -686,7 +665,8 @@ bool ConfigSave() {
     } else {
         root = after;
     }
-    g_saved = WriteReplacing(path, root.dump(4) + "\n");
+    const std::string text = root.dump(4) + "\n";
+    g_saved = FilesWrite(path, text.data(), text.size(), true) == FilesResult::kWritten;
     if (g_saved) {
         g_persisted = g_config;
     } else {
