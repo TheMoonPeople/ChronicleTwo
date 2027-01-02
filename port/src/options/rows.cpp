@@ -119,7 +119,7 @@ Row Resolution() {
     Row row{.key = "video.width", .label = "Resolution", .help = "Window size. Fullscreen uses the desktop.\nCommand-line --window overrides this setting."};
     row.value = [](const Config &c) {
         if (c.window_width == 0 && c.window_height == 0) {
-            return std::string("Desktop");
+            return std::string("Auto");
         }
         return std::format("{} x {}", c.window_width, c.window_height);
     };

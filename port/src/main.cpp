@@ -208,6 +208,7 @@ Options ParseOptions(int argc, const char **argv) {
 void ReportPipelineProgress(std::uint32_t done, std::uint32_t total) {
     static std::uint32_t    reported = 0;
     constexpr std::uint32_t kSteps = 4;
+    WindowKeepResponsive();
     if (total == 0) {
         return;
     }
