@@ -602,7 +602,7 @@ SaveSlotList SaveSlotScan(bool include_autosave) {
         ImportLegacy(save, list, entries);
     }
     ImportLegacyAutosave();
-    std::set<fs::path> seen;
+    std::set<fs::path> seen{SaveSlotAutosavePath()};
     if (include_autosave) {
         SaveSlot slot;
         slot.number = -1;
