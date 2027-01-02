@@ -34,11 +34,11 @@ constexpr TitleLabel kLanguage[] = {
 
 // The title atlas's buttons in English, French, German, Italian and Spanish, as title1..5.img paint them. The
 // Options cell starts a texel into its plate (and takes a row of the Extras plate's rim below it); the plate is
-// drawn where it is.
+// drawn where it is. Quit is not painted: its row takes the cell painted Install.
 constexpr TitleLabel kMenu[] = {
     {.x = 302, .y = 40,  .w = 210, .h = 54, .plate_dy = 1,  .text = {"New Game", "Nouvelle partie", "Neues Spiel", "Nuova Partita", "Nueva partida"}                                   },
     {.x = 302, .y = 94,  .w = 210, .h = 54, .plate_dy = 1,  .text = {"Continue", "Continuer", "Fortsetzen", "Continua", "Continuar"}                                                   },
-    {.x = 302, .y = 148, .w = 210, .h = 54, .plate_dy = 1,  .text = {"Install", "Installer", "Installieren", "Installa", "Instalar"}                                                   },
+    {.x = 302, .y = 148, .w = 210, .h = 54, .plate_dy = 1,  .text = {"Quit", "Quitter", "Beenden", "Esci", "Salir"}                                                                    },
     {.x = 302, .y = 204, .w = 210, .h = 54, .plate_dy = -1, .text = {"Options", "Options", "Optionen", "Opzioni", "Opciones"}                                                          },
     {.x = 302, .y = 256, .w = 210, .h = 54, .plate_dy = 1,  .text = {"Extras", "Bonus", "Extras", "Extra", "Extras"}                                                                   },
     {.x = 92,  .y = 202, .w = 210, .h = 54, .plate_dy = 1,  .text = {"Free Race", "Compétition libre", "Freies Rennen", "Gara Aperta", "Carrera extra"}                                },
@@ -152,7 +152,9 @@ std::span<const TitleLabel> TitleMenuLabels() { return kMenu; }
 std::span<const TitleLabel> TitlePushStartLabels() { return kPushStart; }
 
 bool DrawTitleLettering(mgCDrawPrim &prim, float x, float y, mgRect<int> cell) {
-    if (!ConfigGet().font_sharp || !prim.prim.TME) {
+    // Quit has no painting to fall back to, so the original text font letters it too.
+    const bool quit = cell.left == kMenu[2].x && cell.top == kMenu[2].y;
+    if ((!ConfigGet().font_sharp && !quit) || !prim.prim.TME) {
         return false;
     }
     if (Is(prim, "lang_select")) {

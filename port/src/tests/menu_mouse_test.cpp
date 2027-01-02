@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <limits>
+#include <utility>
 
 #include "gamepad.hpp"
 #include "mainloop.hpp"
@@ -21,8 +22,13 @@
 #include "render/renderer.hpp"
 #include "save_slots.hpp"
 #include "stubs/menuop.hpp"
+#include "title.hpp"
 
 extern CSaveMenuClass *MouseSave asm("MenuMouse_Save");
+extern TITLE_INFO     *MouseTitle asm("MenuMouse_Title");
+extern short           MouseTitlePhase asm("MenuMouse_TitlePhase");
+extern unsigned char   MouseTitleHDD asm("MenuMouse_TitleHDD");
+extern int             MouseLoopNo asm("MainLoop_LoopNo");
 
 namespace {
 constexpr MenuMouseRect rows[] = {
@@ -169,6 +175,33 @@ TEST_F(MenuMouseInput, ClicksUseRetailDownWithoutChangingStoredPadButtons) {
     GamePad__2.key_lock = 1;
     EXPECT_FALSE(GamePad__2.Down(PAD_CROSS));
     GamePad__2.key_lock = 0;
+}
+
+TEST_F(MenuMouseInput, TitleMenuEndsWithQuit) {
+    TITLE_INFO title;
+    title.mode = TITLE_MODE_TITLE;
+    MouseTitle = &title;
+    MouseTitlePhase = TITLE_PHASE_MENU;
+    MouseTitleHDD = 0;
+    const int loop = std::exchange(MouseLoopNo, LOOP_TITLE);
+    const int language = std::exchange(LanguageCode, LANG_ENGLISH);
+    MenuMouseEnable(true);
+    // From the pointer's start at 256,240 to the middle of the last row, then below the menu.
+    InputSetScriptedDevices({.mouse_dy = 95});
+    MenuCheckPushButton();
+    EXPECT_EQ(title.select, TITLE_MENU_QUIT);
+    Tick();
+    InputSetScriptedDevices({.mouse_buttons = 1});
+    EXPECT_EQ(MenuCheckPushButton(), MENU_PUSH_BUTTON_DECIDE);
+    InputSetScriptedDevices({});
+    Tick();
+    MenuCheckPushButton();
+    Tick();
+    InputSetScriptedDevices({.mouse_buttons = 1, .mouse_dy = 50});
+    EXPECT_EQ(MenuCheckPushButton(), 0);
+    LanguageCode = language;
+    MouseLoopNo = loop;
+    MouseTitle = nullptr;
 }
 
 TEST_F(MenuMouseInput, HeldClickCannotSelectWhenMenuOpens) {

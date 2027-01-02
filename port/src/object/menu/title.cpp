@@ -1465,7 +1465,7 @@ static int TitleModeKey() {
                 TitleInfo->select = 0;
             }
 
-            if (TitleHDDCheckFlag != 0) {
+            if (TitleHDDCheckFlag != 0 || kTitleQuit) {
                 if (TitleInfo->select > TITLE_MENU_HDD_INSTALL) {
                     TitleInfo->select = TITLE_MENU_HDD_INSTALL;
                 }
@@ -1489,6 +1489,10 @@ static int TitleModeKey() {
                     TitleInfo->cursor_alpha = 128.0f;
                 } else if (TitleInfo->select == TITLE_MENU_CONTINUE) {
                     TitlePhase = TITLE_PHASE_CONTINUE;
+                    TitleScene->fade.FadeOut(0x1E, 0.0f, 0.0f, 0.0f);
+                    MenuSePlay(SYSTEM_SE_DECIDE);
+                } else if (TitleInfo->select == TITLE_MENU_QUIT && TitleHDDCheckFlag == 0) {
+                    TitlePhase = TITLE_PHASE_QUIT;
                     TitleScene->fade.FadeOut(0x1E, 0.0f, 0.0f, 0.0f);
                     MenuSePlay(SYSTEM_SE_DECIDE);
                 } else if (TitleInfo->select == TITLE_MENU_HDD_INSTALL) {
@@ -1569,6 +1573,12 @@ static int TitleModeKey() {
 
             if (fade_done != 0) {
                 return TITLE_KEY_HDD_INSTALL;
+            }
+
+            break;
+        case TITLE_PHASE_QUIT:
+            if (fade_done != 0) {
+                return TITLE_KEY_DEMO_QUIT;
             }
 
             break;
@@ -1685,7 +1695,7 @@ void TitleModeDraw() {
     row_num = 5;
     x = (mgScreenWidth - button_rect.right) >> 1;
 
-    if (TitleHDDCheckFlag == 0) {
+    if (TitleHDDCheckFlag == 0 && !kTitleQuit) {
         y = 0x64;
         row_num = 4;
     }
@@ -1698,7 +1708,7 @@ void TitleModeDraw() {
         prim.Color(0, 0, 0, fptosi(TitleInfo->menu_alpha / 3.0f));
         PrimQuad(&prim, static_cast<float>(x + 4), static_cast<float>(y + 4), button_rect);
 
-        if ((i == TITLE_MENU_HDD_INSTALL && HDDINFO.connect == 0) || (i == TITLE_MENU_OMAKE && OmakePlayEnableAttr == 0)) {
+        if ((i == TITLE_MENU_HDD_INSTALL && TitleHDDCheckFlag != 0 && HDDINFO.connect == 0) || (i == TITLE_MENU_OMAKE && OmakePlayEnableAttr == 0)) {
             prim.Color(0x48, 0x48, 0x48, fptosi(TitleInfo->menu_alpha));
         } else {
             prim.Color(0x80, 0x80, 0x80, fptosi(TitleInfo->menu_alpha));

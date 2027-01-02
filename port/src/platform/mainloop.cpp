@@ -1122,7 +1122,7 @@ void ReLoadFontTexture(int texture_no) {
     }
 }
 
-void demQuit() {}
+void demQuit() { NextLoop(LOOP_MODE_NUM, {}); }
 
 void demoQuitTimeOut() {}
 

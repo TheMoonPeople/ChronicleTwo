@@ -9,6 +9,10 @@
 #include "savedata.hpp"
 #include "scenesnd.hpp"
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 /**
  * @file
  * Declares the title main loop mode: the attract movie, the title screen and
@@ -53,6 +57,7 @@ enum TitlePhaseNo {
     TITLE_PHASE_OPTION        = 4,  /**< Fading out to the option menu. */
     TITLE_PHASE_HDD_INSTALL   = 5,  /**< Fading out to the hard disk installer. */
     TITLE_PHASE_UNUSED_6      = 6,  /**< Tested alongside the fade-out steps but never entered. */
+    TITLE_PHASE_QUIT          = 7,  /**< Fading out to quit the game. */
     TITLE_PHASE_OMAKE_MENU    = 10, /**< Choosing from the extras menu. */
     TITLE_PHASE_OMAKE         = 11, /**< Fading out to the mini-game save menu. */
 };
@@ -71,9 +76,21 @@ enum TitleMenuItem {
     TITLE_MENU_OMAKE       = 2, /**< Extras, enabled by OmakePlayEnableAttr. */
     TITLE_MENU_OPTION      = 3, /**< Option menu. */
     TITLE_MENU_HDD_INSTALL = 4, /**< Hard disk installer, offered only when TitleHDDCheckFlag is set. */
+    TITLE_MENU_QUIT        = 4, /**< Quits the game, in the installer's row when TitleHDDCheckFlag is clear. */
 };
 
 // clang-format on
+
+/**
+ *
+ * Whether the title menu offers Quit, which apps on iOS, Android and Switch leave to the system.
+ *
+ */
+#if defined(__SWITCH__) || defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+inline constexpr bool kTitleQuit = false;
+#else
+inline constexpr bool kTitleQuit = true;
+#endif
 
 /**
  *
@@ -89,7 +106,7 @@ enum TitleKeyResult {
     TITLE_KEY_OPTION        = 4,    /**< Open the option menu. */
     TITLE_KEY_NEW_GAME      = 5,    /**< Open the costume menu on fresh save data for a new game. */
     TITLE_KEY_HDD_INSTALL   = 6,    /**< Open the hard disk installer. */
-    TITLE_KEY_DEMO_QUIT     = 10,   /**< End the title for a demo disc quit request. */
+    TITLE_KEY_DEMO_QUIT     = 10,   /**< Quit the game. */
     TITLE_KEY_DEMO_TIMEOUT  = 11,   /**< End the title for a demo disc time-out. */
     TITLE_KEY_OMAKE         = 1000, /**< Open the mini-game save menu. */
 };

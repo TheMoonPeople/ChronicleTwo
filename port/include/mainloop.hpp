@@ -701,7 +701,7 @@ void ReLoadFontTexture(int texture_no);
 
 /**
  *
- * Hook for ending a kiosk demo when asked to quit.
+ * Ends the game once the current main loop mode finishes.
  *
  * @mangled demQuit__Fv
  * @address 0x1944C0

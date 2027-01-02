@@ -142,10 +142,11 @@ void TitleMouse() {
         return;
     }
     if (MouseTitlePhase == TITLE_PHASE_MENU) {
-        const int     count = MouseTitleHDD ? 5 : 4;
+        const bool    five_rows = MouseTitleHDD || kTitleQuit;
+        const int     count = five_rows ? 5 : 4;
         MenuMouseRect rows[5]{};
         for (int i = 0; i < count; ++i) {
-            rows[i] = {.x = (mgScreenWidth - 210) * 0.5f, .y = static_cast<float>((MouseTitleHDD ? 76 : 100) + 58 * i), .w = 210, .h = 54};
+            rows[i] = {.x = (mgScreenWidth - 210) * 0.5f, .y = static_cast<float>((five_rows ? 76 : 100) + 58 * i), .w = 210, .h = 54};
         }
         const int selected = MenuMouseRows({rows, static_cast<std::size_t>(count)}, MouseTitle->select);
         if (selected != MouseTitle->select) {
