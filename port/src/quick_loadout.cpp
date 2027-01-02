@@ -11,6 +11,7 @@
 #include <numbers>
 #include <ostream>
 #include <span>
+#include <sstream>
 
 #include "actionchara.hpp"
 #include "actscript.hpp"
@@ -30,6 +31,7 @@
 #include "mglib.hpp"
 #include "photo.hpp"
 #include "platform/config.hpp"
+#include "platform/files.hpp"
 #include "platform/game_loop_state.hpp"
 #include "platform/input.hpp"
 #include "platform/paths.hpp"
@@ -170,11 +172,7 @@ void LoadSlots() {
 }
 
 void SaveSlots() {
-    std::ofstream file(SlotsPath());
-    if (!file) {
-        CT_LOG_ERROR(Save, "quick loadout: cannot write {}", PathsDisplay(SlotsPath()));
-        return;
-    }
+    std::ostringstream file;
     for (int chara = 0; chara < kCharas; chara++) {
         for (int slot = 0; slot < kSlots; slot++) {
             const Entry &entry = slots[chara][slot];
@@ -187,6 +185,10 @@ void SaveSlots() {
             }
             std::println(file, "");
         }
+    }
+    const auto text = file.str();
+    if (FilesWrite(SlotsPath(), text.data(), text.size(), true) != FilesResult::kWritten) {
+        CT_LOG_ERROR(Save, "quick loadout: cannot write {}", PathsDisplay(SlotsPath()));
     }
 }
 
