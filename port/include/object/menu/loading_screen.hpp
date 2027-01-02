@@ -6,6 +6,12 @@ extern NowLoadingInfo PortLoadInfo asm("NowLoad_LoadInfo");
 extern int            PortProgBarCnt asm("NowLoad_ProgBarCnt");
 extern float          PortProgBarWidthStep asm("NowLoad_ProgBarWidthStep");
 
-// game.skip_intro: SCElogoFade keeps the language select and drops its fade frames, MainLoop drops the boot logo's
-// fade-out, and TitleCopyRightStep ends at once.
-bool PortSkipIntro();
+/**
+ * Starts a new intro and ignores buttons still held from language selection.
+ */
+void BeginIntro(bool skip);
+
+/**
+ * Checks for Cross, Circle or Start and remembers a skip request for the rest of the intro.
+ */
+bool PollIntroSkip();

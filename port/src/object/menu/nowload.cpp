@@ -2,6 +2,7 @@
 
 #include <eekernel.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -15,11 +16,14 @@
 #include "mg_texture.hpp"
 #include "mglib.hpp"
 #include "nowload.hpp"
+#include "object/menu/loading_screen.hpp"
 #include "padcontrol.hpp"
+#include "platform/config.hpp"
 #include "savedata.hpp"
 #include "scenesnd.hpp"
 #include "snd_mngr.hpp"
 #include "sound.hpp"
+#include "test_hooks.hpp"
 #include "text/bounded.hpp"
 #include "title.hpp"
 
@@ -632,6 +636,35 @@ void PauseCount() {
     }
 }
 
+namespace {
+/** Skip buttons held at the last input check. */
+int intro_buttons = 0;
+/** Whether to skip the rest of this startup sequence. */
+bool skip_intro = false;
+
+/**
+ * Reads held buttons and one-frame mouse clicks mapped to menu buttons.
+ */
+int IntroButtons() {
+    return (GamePad__2.GetPadOn() | GamePad__2.GetPadDown()) & (PAD_CROSS | PAD_CIRCLE | PAD_START);
+}
+} // namespace
+
+void BeginIntro(bool skip) {
+    intro_buttons = IntroButtons();
+    skip_intro = skip;
+}
+
+bool PollIntroSkip() {
+    if (!skip_intro) {
+        // Compare with the last logo check because loading can read the pad several times between frames.
+        const int buttons = IntroButtons();
+        skip_intro = (buttons & ~intro_buttons) != 0;
+        intro_buttons = buttons;
+    }
+    return skip_intro;
+}
+
 void SCElogoFade(int fade_out, mgCMemory *memory) {
     mgCMemory  packet0, packet1, data0, data1;
     u_long128 *vif0 = memory->stAlloc64(0x2710);
@@ -650,28 +683,32 @@ void SCElogoFade(int fade_out, mgCMemory *memory) {
     tex->SetTableBuffer(10, 10, memory);
     tex->Initialize(mgGetTopVRAMAddress(), -1);
     memory->Align64();
-    int   language = {};
-    void *image = memory->stGetTop();
 
     if (!fade_out) {
         GamePad__2.WaitEnable();
         GamePad__2.UpDate();
         TitleLangSelInit(memory);
 
+        int language = 0;
         do {
             mgBeginFrame(nullptr);
             language = TitleLangSelKey();
             TitleLangSelDraw();
             GamePad__2.UpDate();
             mgEndFrame(nullptr);
-        } while (!(0 < language));
+        } while (language <= 0);
 
         LanguageCode = language;
+        BeginIntro(ConfigGet().skip_intro);
+        if (skip_intro) {
+            return;
+        }
+
         char path[0x80];
         std::snprintf(path, sizeof(path), "textures/title/title%d.json", language);
         int image_size = {};
 
-        image = memory->stGetTop();
+        void *image = memory->stGetTop();
         if (LoadFile2(path, dc2::memory::AvailableFrom(*memory, image), &image_size, 0)) {
             if (image_size <= 0 || dc2::memory::NewArray<u_long128>(*memory, static_cast<std::size_t>(image_size) / 16 + 1) == nullptr) {
                 return;
@@ -681,63 +718,44 @@ void SCElogoFade(int fade_out, mgCMemory *memory) {
 
         start_vcount = mgGetVSyncCount();
     } else {
-        int end_count = start_vcount + 300;
-        int remaining = end_count - mgGetVSyncCount();
-
-        if (remaining > 0 && remaining < 300) {
+        const int elapsed = mgGetVSyncCount() - start_vcount;
+        if (elapsed > 0 && elapsed < 300) {
             for (int frame = 0; frame < 65; ++frame) {
                 sceGsSyncV(0);
+                GamePad__2.UpDate();
+                if (PollIntroSkip()) {
+                    return;
+                }
             }
         }
     }
 
-    int         frame = {};
-    mgCTexture *logo = {};
-    int         opacity_value = {};
-    frame = 0;
-    opacity_value = 0;
-
-    for (; frame <= 22 && !PortSkipIntro(); ++frame, opacity_value += 128) {
+    for (int frame = 0; frame <= 22; ++frame) {
         mgBeginFrame(nullptr);
-        tex->ReloadTexture(0, (sceVif1Packet *) nullptr);
-        logo = tex->GetTexture("moji", -1);
+        tex->ReloadTexture(0, static_cast<sceVif1Packet *>(nullptr));
+        auto       *logo = tex->GetTexture("moji", -1);
         mgCDrawPrim prim;
         prim.Initialize(nullptr, nullptr);
         prim.AlphaBlendEnable(1);
         prim.TextureMapEnable(1);
         prim.Begin(MG_PRIM_SPRITE);
-        int opacity = opacity_value / 20;
-
-        if (opacity > 128) {
-            opacity = 128;
-        }
-
-        if (fade_out) {
-            prim.Color(128, 128, 128, 128 - opacity);
-        } else {
-            prim.Color(128, 128, 128, opacity);
-        }
-
+        const int opacity = std::min(frame * 128 / 20, 128);
+        prim.Color(128, 128, 128, fade_out ? 128 - opacity : opacity);
         prim.Texture(logo);
         prim.TextureCrd(0, 324);
         prim.Vertex(0, 176, 0);
         prim.TextureCrd(512, 384);
         prim.Vertex(512, 236, 0);
         prim.End();
+        GamePad__2.UpDate();
         mgEndFrame(nullptr);
+        if (PollIntroSkip()) {
+            return;
+        }
     }
 }
-
-#include "common.h"
-
-#include "nowload.hpp"
-#include "object/menu/loading_screen.hpp"
-#include "platform/config.hpp"
-#include "test_hooks.hpp"
 
 void NowLoadingBarSteEnd() {
     PortProgBarCnt = PortLoadInfo.step_count;
     PortProgBarWidthStep = GameFastLoad() ? 1.0f : 0.05f;
 }
-
-bool PortSkipIntro() { return ConfigGet().skip_intro; }

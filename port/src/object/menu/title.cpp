@@ -19,7 +19,6 @@
 #include "mapjump.hpp"
 #include "mapload.hpp"
 #include "mapselect.hpp"
-#include "memcard.hpp"
 #include "memory/tracked_copy.hpp"
 #include "menu_mouse.hpp"
 #include "menuaqua.hpp"
@@ -35,9 +34,13 @@
 #include "mg_texture.hpp"
 #include "mglib.hpp"
 #include "movie.hpp"
-#include "nd_meswin.hpp"
+#include "object/menu/loading_screen.hpp"
 #include "pal_timing.hpp"
+#include "platform/config.hpp"
+#include "platform/files.hpp"
+#include "platform/paths.hpp"
 #include "prespr.hpp"
+#include "save_slots.hpp"
 #include "savedata.hpp"
 #include "sceneload.hpp"
 #include "snd_mngr.hpp"
@@ -56,13 +59,11 @@ static s16 TitleOmakeFlag;
 
 TITLE_INFO    *TitleInfo;
 static float   TitleProjection = 480.0f;
-void           TitleMCCheckDraw();
 void           TitleCopyRightDraw();
 void           RushMovieDraw();
 void           TitleModeDraw();
 void           TitleMapDraw();
 s32            DCTitleStep(s32 phase);
-int            TitleMCCheckKey();
 static int     TitleModeKey();
 void           TitleCopyRightInit();
 int            TitleCopyRightStep();
@@ -85,13 +86,6 @@ s16 TitlePhase;
 
 /**
  *
- * Identifies the memory card port selected for the title save menu.
- *
- */
-static s16 TitleMCActivePort;
-
-/**
- *
  * Selects the attract movie requested by the demo runner.
  *
  */
@@ -111,8 +105,6 @@ static u8 TitleRushWaitCountBoot;
  */
 static int TitleCameraPhase;
 
-static u8               TitleMCCheckNow;
-static s16              TitleMainMCCheckPhase;
 static mgCCameraFollow *TitleCamera;
 static mgCCamera       *TitleCamera2;
 static CWaveTable      *WaveTable__3;
@@ -123,14 +115,8 @@ static mgCTexture      *Tex_Chronicle;
 static mgCTexture      *Tex_Logo;
 static mgCTexture      *Tex_TrialMsg;
 
-static MC_ICON_DATA MC_ICON_Data[3] = {
-    {.name = "dc2_ic.gltf",   .resource = {}},
-    {.name = "dc2_ic_c.gltf", .resource = {}},
-    {.name = "dc2_ic_d.gltf", .resource = {}},
-};
 void               TitleModeInit();
 void               CalcPushAlpha(int index, float *alpha);
-void               TitleMCCheckInit(int boot_mode);
 int                CheckAppInstallForTitle();
 static s8          TitleBootEventNo;
 u8                 GameBootInit;
@@ -339,40 +325,10 @@ static float TitleCameraAddAngle;
 
 /**
  *
- * Records a request to skip the publisher logo display.
+ * Tracks whether the Level-5 movie is fading out after a skip request.
  *
  */
 static s8 TitleSkipLogoFlag;
-
-/**
- *
- * Points to the title memory card check message window.
- *
- */
-ClsMes *TitleMCCheckMes;
-
-static CMemoryCardManager *TitleMCCheck;
-
-/**
- *
- * Selects the boot-specific memory card check behavior.
- *
- */
-static u8 TitleMCCheckBootMode;
-
-/**
- *
- * Identifies the memory card port currently being checked.
- *
- */
-static s16 TitleMCCheckPort;
-
-/**
- *
- * Selects the current memory card check operation.
- *
- */
-static s16 TitleMCCheckPhase;
 
 /**
  *
@@ -445,7 +401,7 @@ u8 MasterDebugModeOn;
 
 /**
  *
- * Holds the costume bits unlocked by the memory cards.
+ * Holds the costume bits unlocked by local saves.
  *
  */
 u_long CostumeOptionEnv;
@@ -456,20 +412,6 @@ u_long CostumeOptionEnv;
  *
  */
 static int TitleRushWaitCount = 750;
-
-/**
- *
- * Holds the number of save files found on each memory card.
- *
- */
-static s16 TitleMCCheckFileFind[2] = {0, 0};
-
-/**
- *
- * Holds the inserted-card state captured for each memory card port.
- *
- */
-static u8 TitleMCCheckInport[2] = {0, 0};
 
 /**
  *
@@ -622,10 +564,6 @@ void TitleInit(INIT_LOOP_ARG arg) {
 
     if (GameBootInit == 0) {
         TitleBootEventNo = 0;
-        TitleBootInit();
-        TitleInfo->mode = TITLE_MODE_MC_CHECK;
-        TitleInfo->next_mode = TITLE_MODE_NONE;
-        return;
     }
 
     TitleBootInit();
@@ -633,18 +571,11 @@ void TitleInit(INIT_LOOP_ARG arg) {
 
 /**
  *
- * Loads the title scene, menu resources, sound, and boot-time memory card state.
+ * Loads the title scene, menu resources and sound.
  *
  */
 static void TitleBootInit() {
     RushMovie = new (DataBuffer.Alloc(Align16Blocks(sizeof(CMovie)) + 2)) CMovie;
-    TitleMCCheckNow = 0;
-    TitleMainMCCheckPhase = 0;
-    TitleMCCheck = dc2::mc::CreateManager(DataBuffer, TitleMCCheck);
-    if (TitleMCCheck == nullptr) {
-        return;
-    }
-    TitleMCCheck->Initialize(&DataBuffer);
     TitleCamera = new (DataBuffer.Alloc(0xE)) mgCCameraFollow(40.0f, 30.0f, 0.0f, 8.0f);
     TitleCamera2 = new (DataBuffer.Alloc(9)) mgCCamera(8.0f);
     WaveTable__3 = new (DataBuffer.Alloc(0x123)) CWaveTable;
@@ -699,12 +630,6 @@ static void TitleBootInit() {
     Tex_Logo = textures->GetTexture("moji", -1);
     Tex_TrialMsg = textures->GetTexture("tr_mes", -1);
     DataBuffer.Align64();
-    const auto save_directory = dc2::menu::ReadMenuFile("save.pac");
-    for (auto &icon : MC_ICON_Data) {
-        icon.resource = dc2::assets::ReadDirectoryMember(save_directory, icon.name);
-    }
-
-    TitleMCCheck->SetIconData(MC_ICON_Data, 0);
     textures->DeleteBlock(0x43);
     RushWork = textures->EnterTexture(0x43, "moviework", nullptr, mgScreenWidth, mgScreenHeight, mgScreenDepth, nullptr, 0, 0);
     DataBuffer.Align64();
@@ -754,7 +679,8 @@ static void TitleBootInit() {
         TitleInfo->next_mode = TITLE_MODE_NONE;
     } else if (TitleBootEventNo == 0) {
         if (GameBootInit == 0) {
-            TitleInfo->mode = TITLE_MODE_MC_CHECK;
+            TitleInfo->mode = TITLE_MODE_COPYRIGHT;
+            TitleCopyRightInit();
             TitleInfo->next_mode = TITLE_MODE_NONE;
 
             if (TitleHDDCheckFlag != 0) {
@@ -763,8 +689,6 @@ static void TitleBootInit() {
                 HDDINFO.install_space = CheckInstallSpace();
             }
 
-            TitleMCCheck->InitForMC();
-            TitleMCCheckInit(1);
             GameBootInit = 1;
         } else {
             TitleInfo->mode = TITLE_MODE_TITLE;
@@ -807,16 +731,14 @@ int TitleLoop() {
     switch (TitleInfo->mode) {
         case TITLE_MODE_LANG_SELECT:
             if (TitleLangSelKey() != 0) {
-                TitleInfo->next_mode = TITLE_MODE_MC_CHECK;
+                TitleBootEventNo = 0;
+                GetMainScene()->read_buffer_storage = dc2::memory::ArenaBuffer::Bind(DataBuffer, dc2::memory::RemainingBytes(DataBuffer), GetMainStack());
+                auto *language_buffer = DataBuffer.stGetTop();
+                BindReadBuffer(dc2::memory::RemainingBytes(DataBuffer), DataBuffer, GetMainStack());
+                LanguageChange(GetSelectLanguageNo(), language_buffer);
+                BeginIntro(ConfigGet().skip_intro);
+                TitleBootInit();
             }
-
-            break;
-        case TITLE_MODE_MC_CHECK:
-            if (TitleMCCheckKey() != 0) {
-                TitleMCCheck->FinishForMC();
-                TitleInfo->next_mode = TITLE_MODE_COPYRIGHT;
-            }
-
             break;
         case TITLE_MODE_COPYRIGHT:
             if (TitleCopyRightStep() != 0) {
@@ -844,10 +766,6 @@ int TitleLoop() {
         }
         case TITLE_MODE_TITLE:
             result = TitleModeKey();
-
-            if (result != 0) {
-                TitleMCCheck->FinishForMC();
-            }
 
             if (result == TITLE_KEY_START_GAME) {
                 next_loop = 1;
@@ -1115,22 +1033,12 @@ int TitleLoop() {
     }
 
     if (TitleInfo->next_mode > TITLE_MODE_NONE) {
-        u_long128 *language_buffer = {};
         switch (TitleInfo->next_mode) {
             case TITLE_MODE_RUSH_MOVIE:
                 RushInfo.phase = RUSH_PHASE_INIT;
                 break;
             case TITLE_MODE_COPYRIGHT:
                 TitleCopyRightInit();
-                break;
-            case TITLE_MODE_MC_CHECK:
-                TitleBootEventNo = 0;
-                GetMainScene()->read_buffer_storage = dc2::memory::ArenaBuffer::Bind(DataBuffer, dc2::memory::RemainingBytes(DataBuffer), GetMainStack());
-                language_buffer = DataBuffer.stGetTop();
-                BindReadBuffer(dc2::memory::RemainingBytes(DataBuffer), DataBuffer, GetMainStack());
-                LanguageChange(GetSelectLanguageNo(), language_buffer);
-                TitleBootInit();
-                TitleInfo->next_mode = TITLE_MODE_MC_CHECK;
                 break;
             case TITLE_MODE_TITLE:
             case TITLE_MODE_TITLE_RETURN: {
@@ -1204,9 +1112,6 @@ void TitleDraw() {
     switch (TitleInfo->mode) {
         case TITLE_MODE_LANG_SELECT:
             TitleLangSelDraw();
-            break;
-        case TITLE_MODE_MC_CHECK:
-            TitleMCCheckDraw();
             break;
         case TITLE_MODE_COPYRIGHT:
             TitleCopyRightDraw();
@@ -1358,6 +1263,44 @@ void RushMovieDraw() {
     }
 }
 
+namespace {
+/**
+ * Updates the title selection and Extras unlocks from local save files.
+ */
+void RefreshTitleSaveState() {
+    TitleSelectInit = TITLE_MENU_NEW_GAME;
+    OmakePlayEnableAttr = 0;
+    CostumeOptionEnv = 0;
+
+    for (const auto &slot : SaveSlotScan().saves) {
+        if (slot.state != SaveSlotState::Ready) {
+            continue;
+        }
+
+        TitleSelectInit = TITLE_MENU_CONTINUE;
+        if (slot.info.state) {
+            OmakePlayEnableAttr |= slot.info.omake_flag;
+            CostumeOptionEnv |= slot.info.costume_bit;
+            MasterDebugModeOn |= slot.info.debug_code > 0;
+        }
+    }
+
+    if (MasterDebugCode == MASTER_DEBUG_CODE && MasterDebugModeOn != 0) {
+        GamePad__2.DebugKeyLock(0);
+    }
+
+    // Mini-game unlocks can also come from the separate Extras file.
+    constexpr auto bonus_file = "BESCES-51190dc2omake/BESCES-51190dc2omake";
+    const auto     save_root = PathsSaveRoot();
+    for (const auto *slot : {"mc0", "mc1"}) {
+        CSubGameData bonus;
+        if (FilesRead(save_root / slot / bonus_file, &bonus, sizeof(bonus)) == sizeof(bonus)) {
+            OmakePlayEnableAttr |= bonus.play_enable & (OMAKE_ENABLE_DUNGEON | OMAKE_ENABLE_GYORACE);
+        }
+    }
+}
+} // namespace
+
 /**
  *
  * Sets up the title menu, its scene, cursor, and initial fade.
@@ -1383,10 +1326,7 @@ void TitleModeInit() {
     Stack_ReadBuff.stSetLocked(false);
     BindReadBuffer(dc2::memory::RemainingBytes(Stack_ReadBuff), Stack_ReadBuff, GetMainStack());
     TitleScene->read_buffer_storage = ReadBufferLease();
-    TitleMCCheck->InitForMC();
-    TitleMCActivePort = 0;
-    TitleMCCheck->port = 0;
-    TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
+    RefreshTitleSaveState();
     TitleRushWaitCount = PAL_TIMING(1250, 1500);
     DCSelectedMovie = 0;
 
@@ -1419,7 +1359,7 @@ void TitleModeInit() {
 
 /**
  *
- * Updates card detection, title menu input, fades, and attract-movie timing.
+ * Updates title menu input, fades and attract movie timing.
  *
  */
 static int TitleModeKey() {
@@ -1440,77 +1380,6 @@ static int TitleModeKey() {
     if (step == 1) {
         TitleScene->fade.FadeOut(0x28, 0.0f, 0.0f, 0.0f);
         return TITLE_KEY_NONE;
-    }
-
-    if (TitlePhase <= TITLE_PHASE_MENU || TitlePhase == TITLE_PHASE_PUSH_START || TitlePhase == TITLE_PHASE_OMAKE_MENU ||
-        TitlePhase == TITLE_PHASE_MC_MESSAGE) {
-        CMemoryCardManager *card_manager = TitleMCCheck;
-        MC_CARD_INFO       *cards[2];
-        u8                  inport[2];
-        cards[0] = &card_manager->card[0];
-        cards[1] = &card_manager->card[1];
-        inport[0] = TitleMCCheckInport[0];
-        inport[1] = TitleMCCheckInport[1];
-
-        if (TitleMCCheckNow != 0) {
-            switch (TitleMainMCCheckPhase) {
-                case 0:
-                    TitleMCCheckInit(0);
-                    TitleMainMCCheckPhase = 1;
-                    break;
-                case 1:
-                    if (TitleMCCheckKey() != 0) {
-                        TitleMCCheckMes = nullptr;
-                        TitleMCCheckNow = 0;
-                        TitleMCActivePort = 0;
-                        TitleMCCheck->port = 0;
-                        TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-                        TitleInfo->omake_select = 0;
-
-                        if (TitlePhase == TITLE_PHASE_OMAKE_MENU) {
-                            TitlePhase = TITLE_PHASE_MENU;
-                            TitleInfo->select = TITLE_MENU_OMAKE;
-                            TitleInfo->omake_alpha = 0.0f;
-                        }
-                    }
-
-                    break;
-            }
-
-            return TITLE_KEY_NONE;
-        }
-
-        int port_done = card_manager->Step();
-        int card_lost = 0;
-
-        if (inport[0] != McCheckMCPs2(cards[0])) {
-            TitleMCCheckInport[0] = 0;
-            card_lost = 1;
-        }
-
-        if (inport[1] != McCheckMCPs2(cards[1])) {
-            memset(cards[1], 0, sizeof(MC_CARD_INFO));
-            TitleMCCheckInport[1] = 0;
-            card_lost = 1;
-        }
-
-        if (card_lost != 0) {
-            TitleMainMCCheckPhase = 0;
-            TitleMCCheckNow = 1;
-            TitleMCActivePort = 0;
-            return TITLE_KEY_NONE;
-        }
-
-        if (port_done != 0) {
-            if (TitleMCActivePort == 0) {
-                TitleMCActivePort = 1;
-            } else {
-                TitleMCActivePort = 0;
-            }
-
-            TitleMCCheck->port = TitleMCActivePort;
-            TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-        }
     }
 
     push = ConvertCheckPushButton(MenuCheckPushButton());
@@ -1742,14 +1611,6 @@ static int TitleModeKey() {
 
             break;
         }
-        case TITLE_PHASE_MC_MESSAGE:
-            if ((push & MENU_PUSH_BUTTON_CANCEL) || (push & MENU_PUSH_BUTTON_DECIDE)) {
-                TitlePhase = TITLE_PHASE_MENU;
-                TitleMCCheckMes = nullptr;
-                MenuSePlay(SYSTEM_SE_CANCEL);
-            }
-
-            break;
     }
 
     CalcPushAlpha(0, &TitleInfo->push_alpha);
@@ -1886,17 +1747,11 @@ void TitleModeDraw() {
         TitleInfo->cursor_y = cursor_goal_y;
     }
 
-    if (TitleMCCheckNow == 0) {
-        const auto  sway = MenuHandSway(TitleInfo->cursor_count);
-        const float cursor_x = TitleInfo->cursor_x + sway.x;
-        const float cursor_y = 11.0f + TitleInfo->cursor_y + sway.y;
-        PrimQuad(Tex_Logo, cursor_x, cursor_y, mgRect<int>(0, 0x28, 0x28, 0x18), fptosi(TitleInfo->cursor_alpha), 0x80, 0x80, 0x80);
-        MenuMouseNoteSway(sway);
-    }
-
-    if (TitleMCCheckNow != 0 || TitlePhase == 0x14) {
-        TitleMCCheckDraw();
-    }
+    const auto  sway = MenuHandSway(TitleInfo->cursor_count);
+    const float cursor_x = TitleInfo->cursor_x + sway.x;
+    const float cursor_y = 11.0f + TitleInfo->cursor_y + sway.y;
+    PrimQuad(Tex_Logo, cursor_x, cursor_y, mgRect<int>(0, 0x28, 0x28, 0x18), fptosi(TitleInfo->cursor_alpha), 0x80, 0x80, 0x80);
+    MenuMouseNoteSway(sway);
 
     TitleInfo->cursor_count += MenuMouseSwayStep();
 
@@ -2122,217 +1977,6 @@ void CalcPushAlpha(int index, float *alpha) {
         }
     }
 }
-
-/**
- *
- * Starts the title memory card check for the selected boot mode.
- *
- */
-void TitleMCCheckInit(int boot_mode) {
-    if (TitleMCCheck == nullptr) {
-        return;
-    }
-    TitleMCCheckBootMode = boot_mode != 0;
-    OmakePlayEnableAttr = 0;
-    CostumeOptionEnv = 0;
-
-    if (&TitleMCCheck->card[0] != nullptr) {
-        memset(&TitleMCCheck->card[0], 0, sizeof(MC_CARD_INFO));
-    }
-
-    if (&TitleMCCheck->card[1] != nullptr) {
-        memset(&TitleMCCheck->card[1], 0, sizeof(MC_CARD_INFO));
-    }
-
-    TitleMCCheckPort = 0;
-    TitleMCCheck->port = 0;
-    TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-    TitleMCCheckFileFind[0] = 0;
-    TitleMCCheckInport[0] = 0;
-    TitleMCCheckPhase = TITLE_MC_PHASE_CARD_1;
-    TitleMCCheckFileFind[1] = 0;
-    TitleMCCheckInport[1] = 0;
-    TitleMCCheckMes = GetSystemMessage(0);
-    TitleMCCheckMes->texture_block = 0x46;
-    TitleMCCheckMes->Preset(MES_PRESET_WINDOW);
-    TitleMCCheckMes->SetWindowMode(4);
-    TitleMCCheckMes->fukidashi_pos = 8;
-    TitleMCCheckMes->mes_no = -1;
-
-    if (TitleMCCheckMes != nullptr) {
-        TitleMCCheckMes->MakeMesWin(0x66);
-    }
-}
-
-int TitleMCCheckKey() {
-    if (TitleMCCheck == nullptr) {
-        return 1;
-    }
-    MC_CARD_INFO *cards[2];
-    u8            inserted[2];
-    cards[0] = &TitleMCCheck->card[0];
-    cards[1] = &TitleMCCheck->card[1];
-    int busy = TitleMCCheck->Step();
-    inserted[0] = McCheckMCPs2(cards[0]) != 0;
-    inserted[1] = McCheckMCPs2(cards[1]) != 0;
-    int result = -1;
-
-    switch (TitleMCCheckPhase) {
-        case TITLE_MC_PHASE_CARD_1:
-        case TITLE_MC_PHASE_CARD_2:
-            if (busy) {
-                if (inserted[TitleMCCheckPort] == 1) {
-                    TitleMCCheckInport[TitleMCCheckPort] = 1;
-                    TitleMCCheckPhase++;
-                    TitleMCCheck->port = TitleMCCheckPort;
-                    TitleMCCheck->InitPlayDataInfo();
-                    TitleMCCheck->SetFuncNo(MC_FUNC_GET_ALL_FILE_INFO);
-                } else {
-                    TitleMCCheckInport[TitleMCCheckPort] = 0;
-                    TitleMCCheck->InitPlayDataInfo();
-                    TitleMCCheckPort++;
-                    TitleMCCheckPhase += 3;
-
-                    if (TitleMCCheckPort > 1) {
-                        result = TITLE_MC_PHASE_END;
-                    } else {
-                        TitleMCCheck->port = TitleMCCheckPort;
-                        TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-                    }
-                }
-            }
-
-            break;
-        case TITLE_MC_PHASE_FILES_1:
-        case TITLE_MC_PHASE_FILES_2:
-            if (busy) {
-                TitleMCCheckFileFind[TitleMCCheckPort] = TitleMCCheck->CheckDataFileNum();
-                u_long costume_bit = 0;
-                OmakePlayEnableAttr |= TitleMCCheck->CheckOmake(&costume_bit);
-                CostumeOptionEnv |= costume_bit;
-
-                if (TitleMCCheckBootMode != 0 && MasterDebugModeOn == 0) {
-                    MasterDebugModeOn = TitleMCCheck->CheckDebugCode() != 0;
-                }
-
-                TitleMCCheck->SetFuncNo(MC_FUNC_CHECK_OMAKE);
-                TitleMCCheckPhase++;
-            }
-
-            break;
-        case TITLE_MC_PHASE_OMAKE_1:
-        case TITLE_MC_PHASE_OMAKE_2:
-            if (busy) {
-                CMemoryCardManager *manager = TitleMCCheck;
-                int                *found = &manager->file_exists;
-
-                if (*found != 0) {
-                    if (found[1] & 1) {
-                        OmakePlayEnableAttr |= 2;
-                    }
-
-                    if (found[1] & 2) {
-                        OmakePlayEnableAttr |= 1;
-                    }
-                }
-
-                TitleMCCheckPort++;
-
-                if (TitleMCCheckPort > 1) {
-                    result = TITLE_MC_PHASE_END;
-                } else {
-                    TitleMCCheck->port = TitleMCCheckPort;
-                    TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-                }
-
-                TitleMCCheckPhase++;
-            }
-
-            break;
-        case TITLE_MC_PHASE_END:
-            if (TitleMCCheckBootMode == 1) {
-                int push = MenuCheckPushButton();
-
-                if (push & MENU_PUSH_BUTTON_DECIDE) {
-                    if (LanguageCode == 0) {
-                        MenuSePlay(SYSTEM_SE_DECIDE);
-                    }
-
-                    return 1;
-                }
-
-                if (push & MENU_PUSH_BUTTON_CANCEL) {
-                    result = 0;
-                    MenuSePlay(SYSTEM_SE_CANCEL);
-                }
-            } else {
-                return 1;
-            }
-
-            break;
-    }
-
-    switch (result) {
-        case 0:
-            TitleMCCheckPort = 0;
-            TitleMCCheck->port = 0;
-            TitleMCCheck->SetFuncNo(MC_FUNC_SEARCH_TYPE);
-            TitleMCCheckPort = 0;
-            TitleMCCheckPhase = 0;
-            TitleMCCheckMes->MakeMesWin(0x66);
-            break;
-        case TITLE_MC_PHASE_END:
-            if (!inserted[0] && !inserted[1]) {
-                if (TitleMCCheckBootMode != 0) {
-                    TitleMCCheckMes->MakeMesWin(0x64);
-                }
-            } else {
-                int need_size = TitleMCCheck->GetSaveDataSize(MC_SIZE_SAVE_TOTAL) / 1024 + 3;
-                int has_space = 0;
-
-                for (int i = 0; i < 2; i++) {
-                    if ((inserted[i] && McCheckMCPs2Boot(cards[i], need_size) != 0) || 0 < TitleMCCheckFileFind[i]) {
-                        has_space = 1;
-                    }
-                }
-
-                int unformatted = 0;
-
-                if ((cards[0]->present != 0 && cards[0]->type == 2 && cards[0]->formatted == 0) ||
-                    (cards[1]->present != 0 && cards[1]->type == 2 && cards[1]->formatted == 0)) {
-                    unformatted = 1;
-                }
-
-                if (TitleMCCheckFileFind[0] != 0 || TitleMCCheckFileFind[1] != 0) {
-                    TitleSelectInit = 1;
-                }
-
-                if (TitleMCCheckBootMode != 0 && MasterDebugCode == MASTER_DEBUG_CODE && MasterDebugModeOn != 0) {
-                    GamePad__2.DebugKeyLock(0);
-                }
-
-                if (has_space || unformatted) {
-                    return 1;
-                }
-
-                if (TitleMCCheckBootMode != 0) {
-                    TitleMCCheckMes->MakeMesWin(0x65);
-                }
-            }
-
-            TitleMCCheckPhase = TITLE_MC_PHASE_END;
-            break;
-    }
-
-    return 0;
-}
-
-/**
- *
- * Draws the title memory card check message.
- *
- */
-void TitleMCCheckDraw();
 
 /**
  *
@@ -3175,8 +2819,13 @@ void TitleLangSelDraw() {
 
 int TitleSelectInit;
 
-namespace {
-int CopyrightStepCore() {
+int TitleCopyRightStep() {
+    const bool skip = PollIntroSkip();
+    // Once playback starts, let the movie fade out so TitleCopyRightDraw can release it.
+    if (skip && TitleCopyRightDispPhase < COPYRIGHT_PHASE_MOVIE_LOAD) {
+        return 1;
+    }
+
     switch (TitleCopyRightDispPhase) {
         case COPYRIGHT_PHASE_DELAY:
             TitleCopyRightDispCounter++;
@@ -3249,7 +2898,7 @@ int CopyrightStepCore() {
             TitleCopyRightDispPhase = COPYRIGHT_PHASE_MOVIE;
             break;
         case COPYRIGHT_PHASE_MOVIE:
-            if (TitleSkipLogoFlag == 0 && (GamePad__2.Down(PAD_CIRCLE) != 0 || GamePad__2.Down(PAD_START) != 0)) {
+            if (TitleSkipLogoFlag == 0 && skip) {
                 TitleSkipLogoFlag = 1;
                 TitleScene->fade.FadeOut(20, 0.0f, 0.0f, 0.0f);
             }
@@ -3269,34 +2918,4 @@ int CopyrightStepCore() {
     }
 
     return 0;
-}
-} // namespace
-
-#include "common.h"
-
-#include "mg_texture.hpp"
-#include "mglib.hpp"
-#include "nd_meswin.hpp"
-#include "object/menu/loading_screen.hpp"
-#include "title.hpp"
-
-extern ClsMes *TitleMCCheckMes asm("Title_MCCheckMes");
-
-namespace {
-// System message 102, "Reading memory card (PS2).", which retail shows while it scans both cards at boot.
-constexpr int kReadingCardMessage = 0x66;
-} // namespace
-
-// The PC save folder needs no boot scan notice. The no-space and no-card notices still draw.
-void TitleMCCheckDraw() {
-    if (TitleMCCheckMes != nullptr && TitleMCCheckMes->mes_no != kReadingCardMessage) {
-        mgTexManager.ReloadTexture(0x46, static_cast<sceVif1Packet *>(nullptr));
-        TitleMCCheckMes->Step();
-        TitleMCCheckMes->DrawMesWin();
-    }
-}
-
-// The copyright notice and the Level-5 logo movie, which game.skip_intro passes straight by.
-int TitleCopyRightStep() {
-    return PortSkipIntro() ? 1 : CopyrightStepCore();
 }

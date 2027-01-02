@@ -28,7 +28,6 @@ enum TitleMode {
     TITLE_MODE_RUSH_MOVIE   = 0,  /**< Attract movie. */
     TITLE_MODE_TITLE        = 1,  /**< Title screen and its menu. */
     TITLE_MODE_MENU         = 2,  /**< Main menu opened from the title menu. */
-    TITLE_MODE_MC_CHECK     = 3,  /**< Memory card check at boot. */
     TITLE_MODE_COPYRIGHT    = 4,  /**< Copyright and logo movie display. */
     TITLE_MODE_HDD_INSTALL  = 5,  /**< Hard disk installer. */
     TITLE_MODE_TITLE_RETURN = 6,  /**< Return to the title screen keeping the menu cursor; only held by next_mode. */
@@ -56,7 +55,6 @@ enum TitlePhaseNo {
     TITLE_PHASE_UNUSED_6      = 6,  /**< Tested alongside the fade-out steps but never entered. */
     TITLE_PHASE_OMAKE_MENU    = 10, /**< Choosing from the extras menu. */
     TITLE_PHASE_OMAKE         = 11, /**< Fading out to the mini-game save menu. */
-    TITLE_PHASE_MC_MESSAGE    = 20, /**< Showing a memory card message; tested but never entered. */
 };
 
 // clang-format on
@@ -168,25 +166,6 @@ enum HddInstallPhase {
 enum HddConfirmType {
     HDD_CONFIRM_INSTALL = 0, /**< Whether to install. */
     HDD_CONFIRM_EXIT    = 1, /**< Whether to leave the installer. */
-};
-
-// clang-format on
-
-/**
- *
- * Steps of the memory card check, as TitleMCCheckPhase holds them; steps
- * 0 to 2 check the card in port 1 and steps 3 to 5 the card in port 2.
- *
- */
-// clang-format off
-enum TitleMcCheckPhase {
-    TITLE_MC_PHASE_CARD_1  = 0, /**< Checking that a card is in port 1. */
-    TITLE_MC_PHASE_FILES_1 = 1, /**< Counting the save files and extras on the card in port 1. */
-    TITLE_MC_PHASE_OMAKE_1 = 2, /**< Reading the mini-game data on the card in port 1. */
-    TITLE_MC_PHASE_CARD_2  = 3, /**< Checking that a card is in port 2. */
-    TITLE_MC_PHASE_FILES_2 = 4, /**< Counting the save files and extras on the card in port 2. */
-    TITLE_MC_PHASE_OMAKE_2 = 5, /**< Reading the mini-game data on the card in port 2. */
-    TITLE_MC_PHASE_END     = 6, /**< Both cards checked; showing a message if one is needed. */
 };
 
 // clang-format on
@@ -417,7 +396,7 @@ void TitleLangSelDraw();
 /**
  *
  * Title menu row chosen on entering the title screen; set to
- * TITLE_MENU_CONTINUE when a memory card holds a save file.
+ * TITLE_MENU_CONTINUE when the save folder contains a usable save.
  *
  */
 extern int TitleSelectInit;

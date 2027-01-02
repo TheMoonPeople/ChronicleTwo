@@ -10,6 +10,7 @@
 #include "input/gamepad_state.hpp"
 #include "mainloop.hpp"
 #include "mglib.hpp"
+#include "object/menu/loading_screen.hpp"
 #include "platform/clock.hpp"
 #include "platform/input_script.hpp"
 #include "sce/threads.hpp"
@@ -107,6 +108,59 @@ TEST(PlatformPad, ScriptedPressReadsOnSecondPortAndReleases) {
     EXPECT_NE(GamePad__2.previous_pad[1].button & PAD_CIRCLE, 0);
     EXPECT_EQ(GamePad__2.pad[1].button & PAD_CIRCLE, 0);
     EXPECT_EQ(GamePad__2.GetRX2(), 0);
+    InputScriptInstall({});
+}
+
+TEST(PlatformPad, IntroIgnoresHeldConfirmUntilItIsPressedAgain) {
+    InstallScript("0 pad1 cross\n0 pad2\n5 pad1\n6 pad1 cross\n8 pad1\n");
+    InitGamePad();
+    WarmUp();
+    Tick(4);
+    EXPECT_TRUE(GamePad__2.On(PAD_CROSS));
+    BeginIntro(false);
+    EXPECT_FALSE(PollIntroSkip());
+    Tick(5);
+    EXPECT_FALSE(PollIntroSkip());
+
+    // Loading can update the pad twice before the next logo frame.
+    Tick(6);
+    Tick(7);
+    EXPECT_FALSE(GamePad__2.Down(PAD_CROSS));
+    EXPECT_TRUE(PollIntroSkip());
+    Tick(8);
+    EXPECT_TRUE(PollIntroSkip());
+    BeginIntro(false);
+    EXPECT_FALSE(PollIntroSkip());
+    InputScriptInstall({});
+}
+
+TEST(PlatformPad, StartSkipsWhileConfirmIsStillHeld) {
+    InstallScript("0 pad1 cross\n0 pad2\n5 pad1 cross start\n6 pad1 cross\n");
+    InitGamePad();
+    WarmUp();
+    Tick(4);
+    BeginIntro(false);
+    Tick(5);
+    EXPECT_TRUE(PollIntroSkip());
+    Tick(6);
+    EXPECT_TRUE(PollIntroSkip());
+    BeginIntro(false);
+    InputScriptInstall({});
+}
+
+TEST(PlatformPad, IntroHonoursTheSettingAndIgnoresUnrelatedButtons) {
+    InstallScript("0 pad1\n0 pad2\n4 pad1 triangle\n5 pad1 circle\n6 pad1\n");
+    InitGamePad();
+    WarmUp();
+    BeginIntro(true);
+    EXPECT_TRUE(PollIntroSkip());
+    BeginIntro(false);
+    Tick(4);
+    EXPECT_FALSE(PollIntroSkip());
+    Tick(5);
+    EXPECT_TRUE(PollIntroSkip());
+    Tick(6);
+    BeginIntro(false);
     InputScriptInstall({});
 }
 

@@ -1629,9 +1629,14 @@ void MainLoop() {
     static int pmeter_flag = false;
 
     pmeter_flag = false;
+    // Check each input sample so a short press during startup is remembered.
+    const auto update_boot_pad = [] {
+        sceGsSyncV(0);
+        GamePad__2.UpDate();
+        PollIntroSkip();
+    };
     GamePad__2.WaitEnable();
-    sceGsSyncV(0);
-    GamePad__2.UpDate();
+    update_boot_pad();
     MasterDebugCode = 0;
     DebugFlag = false;
 
@@ -1641,12 +1646,9 @@ void MainLoop() {
     DebugModeBoot(GameDebugEnabled());
 
     GamePad__2.DebugKeyLock(1);
-    sceGsSyncV(0);
-    GamePad__2.UpDate();
-    sceGsSyncV(0);
-    GamePad__2.UpDate();
-    sceGsSyncV(0);
-    GamePad__2.UpDate();
+    for (int frame = 0; frame < 3; ++frame) {
+        update_boot_pad();
+    }
     mgSetUserVuProg(vu_prog, 16);
     mgSetUserVuProgAdr(0, Vu_prog_wtr);
     PortInitPadTable(LanguageCode);
@@ -1719,7 +1721,7 @@ void MainLoop() {
     CreateGamePadThread(&GamePad__2);
     LoadGameConfig(nullptr);
     SetIoErrCallBack(EmergencyMessage);
-    if (!GameHasJump() && !PortSkipIntro()) {
+    if (!GameHasJump() && !PollIntroSkip()) {
         SCElogoFade(1, memory);
     }
     GamePrepareJump(PortLoopNo, InitArg);
