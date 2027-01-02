@@ -8093,6 +8093,7 @@ bool menu_character::PrepareArena(mgCMemory &memory, const std::filesystem::path
     const int capacity = static_cast<int>((quadwords + 63) / 64 * 64);
     if (memory.stack_size < capacity || !memory.stack) {
         auto *storage = reinterpret_cast<u_long128 *>(ArenaBlock(&memory, static_cast<std::size_t>(capacity) * sizeof(u_long128)));
+        memory.stSetBuffer(nullptr, 0); // A live binding cannot grow.
         memory.stSetBuffer(storage, capacity);
     }
     error.clear();
