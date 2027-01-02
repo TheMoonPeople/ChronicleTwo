@@ -7,10 +7,12 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "assets/data_registry.hpp"
 #include "mainloop.hpp"
+#include "menuaqua.hpp"
 #include "menucommon.hpp"
 #include "menudraw.hpp"
 #include "menumain.hpp"
@@ -18,7 +20,13 @@
 #include "mg_memory.hpp"
 #include "platform/arena.hpp"
 #include "platform/datapacks.hpp"
+#include "platform/game_loop_state.hpp"
+#include "savedata.hpp"
+#include "scoped_global_object.hpp"
+#include "stubs/menumain.hpp"
 #include "texture_source.hpp"
+
+int MenuInternInit(mgCMemory *stack, int open_type, int capture);
 
 namespace {
 using Json = nlohmann::json;
@@ -319,4 +327,38 @@ TEST_F(NativeMenu, CommandsRetainCompleteNamesBeyondTheFormerFixedField) {
     board->draw_flag = 1;
     dc2::menu::AnalyzeCommands(script.data(), static_cast<int>(script.size()), std::string_view(name).substr(0, 71));
     EXPECT_EQ(board->draw_flag, 1);
+}
+
+TEST_F(NativeMenu, QuitGameAsksBeforeItLeavesTheGame) {
+    auto form = [](const char *name) { return Json{
+                                           {"op",       "form"       },
+                                           {"name",     name         },
+                                           {"settings", Json::array()},
+                                           {"parts",    Json::array()}
+ }; };
+    Layout("base.cfg.json", Json::array({
+                                {{"op", "allocate_etc_info"}, {"count", 8}},
+                                {{"op", "allocate_etc_info2"}},
+                                {{"op", "allocate_textures"}, {"count", 100}},
+                                {{"op", "allocate_forms"}, {"count", 96}},
+                                {{"op", "form_offset"}, {"index", 0}},
+                                form("top"), form("msg0"), form("msg1"), {{"op", "init_drawlist"}}
+    }));
+    auto    save = dc2::test::BindGlobalOwner<PortActiveSaveData>(std::make_unique<CSaveData>());
+    auto   *previous_user = std::exchange(MenuUserDataManPtr, &PortActiveSaveData->user_data);
+    CDC2Mes help;
+    CDC2Mes topic;
+    auto   *previous_help = std::exchange(MenuDCMsg[0], &help);
+    auto   *previous_topic = std::exchange(MenuDCMsg[1], &topic);
+    MenuCommonInfo->open_type = MENU_OPEN_MAIN_TOWN;
+    SetCommonMenuModeID();
+    MenuInternInit(&memory, MENU_OPEN_MAIN_TOWN, 0);
+    CMenuInterPt->step = MENU_INTER_STEP_SELECT;
+    CMenuInterPt->select_no = CMenuInterPt->select_num - 1;
+    CMenuInterPt->PushOk();
+    EXPECT_EQ(CMenuInterPt->step, MENU_INTER_STEP_MESSAGE);
+    EXPECT_EQ(CMenuInterPt->next_mode, -1);
+    MenuUserDataManPtr = previous_user;
+    MenuDCMsg[0] = previous_help;
+    MenuDCMsg[1] = previous_topic;
 }

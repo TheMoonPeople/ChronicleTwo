@@ -74,6 +74,13 @@ void ClearSubMapNo();
 
 /**
  *
+ * Forgets the main map, as no game is being played.
+ *
+ */
+void ClearMainMapNo();
+
+/**
+ *
  * Sets the slot, stack, texture blocks and buffer the main map is loaded with.
  *
  * @mangled SetMainMapInfo__FP14MapJumpMapInfo

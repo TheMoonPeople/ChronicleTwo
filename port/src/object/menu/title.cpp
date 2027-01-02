@@ -611,6 +611,7 @@ static void TitleBootInit() {
     TitleScene->DeleteMap(0, 1);
     TitleScene->LoadMap(0, &load_info, 0);
     TitleScene->SetNowMapNo(map_no);
+    ClearMainMapNo();
     TitleScene->SetActive(SCENE_DATA_MAP, 0);
     TitleMap = TitleScene->GetMap(TitleScene->active_map);
     int file_size = {};
