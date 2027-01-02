@@ -72,6 +72,8 @@ constexpr Translation kTranslations[] = {
     {"Other unlocked badges gain 25% of Monica's EXP.", {"Les autres badges gagnent un quart de l'absorption.", "Andere Abzeichen erhalten ein Viertel der Absorption.", "Gli altri distintivi assorbono un quarto.", "Las otras insignias absorben una cuarta parte."}},
     {"Skip startup logos", {"Passer les logos", "Startlogos überspringen", "Salta loghi iniziali", "Saltar logos de inicio"}},
     {"Goes straight to the title screen.", {"Va directement à l'écran titre.", "Startet direkt mit dem Titelbildschirm.", "Passa subito alla schermata del titolo.", "Va directo a la pantalla de título."}},
+    {"Debug mode", {"Mode débogage", "Debug-Modus", "Modalità debug", "Modo depuración"}},
+    {"Unlocks the debug menus. Restart to unlock them all.", {"Active les menus de débogage. Relance pour tout activer.", "Schaltet Debug-Menüs frei. Alle erst nach Neustart.", "Sblocca i menu di debug. Riavvia per averli tutti.", "Activa los menús de depuración. Reinicia para verlos todos."}},
     // Video.
     {"Window mode", {"Mode d'affichage", "Fenstermodus", "Modalità finestra", "Modo de ventana"}},
     {"Fullscreen uses the desktop's resolution.", {"Le plein écran utilise la résolution du bureau.", "Vollbild nutzt die Auflösung des Desktops.", "Lo schermo intero usa la risoluzione del desktop.", "La pantalla completa usa la resolución del escritorio."}},

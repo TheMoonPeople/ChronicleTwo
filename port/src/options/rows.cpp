@@ -535,6 +535,7 @@ std::vector<Page> MakePages() {
             Toggle<&Config::transformation_exp>("game.transformation_exp", "Double badge EXP", "Doubles the EXP earned by the active badge."),
             Toggle<&Config::shared_badge_exp>("game.shared_badge_exp", "Shared badge EXP", "Other unlocked badges gain 25% of Monica's EXP."),
             Toggle<&Config::skip_intro>("game.skip_intro", "Skip startup logos", "Goes straight to the title screen."),
+            Toggle<&Config::debug_mode>("game.debug_mode", "Debug mode", "Unlocks the debug menus. Restart to unlock them all."),
         }},
     };
     // clang-format on
