@@ -164,6 +164,10 @@ void ClearSubMapNo() {
     NowSubMapNo = -1;
 }
 
+void ClearMainMapNo() {
+    NowMainMapNo = 0;
+}
+
 MapJumpMapInfo::MapJumpMapInfo() {
     memset(this, 0, sizeof(*this));
 }

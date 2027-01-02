@@ -44,6 +44,11 @@ constexpr MenuLabelWord kBoard[] = {
     {.cell = kFigures,           .text = "9",      .dx = 0.5f,    .dy = 0.938f },
 };
 
+/**
+ * The Quit Game row, by LanguageCode.
+ */
+constexpr std::string_view kQuit[] = {"Quit Game", "Quit Game", "Quitter", "Beenden", "Esci", "Salir"};
+
 // How each lettering is painted. The words are lit grey on a dark violet rim a texel and a third wide, with the
 // rimmed letters again a texel and a half right and down as their shadow, fading to 75% of its strength as it
 // leaves them; set by eye in the game over the painting's measured rim of a texel and a half and shadow of 1.25
@@ -98,6 +103,9 @@ std::span<const MenuLabelWord> MenuLabelWords(MenuLettering lettering) {
 }
 
 bool DrawMenuLabel(mgCDrawPrim &prim, mgRect<float> put, mgRect<int> uv) {
+    if (AtlasCell(prim, "mi_quit_ic", uv)) {
+        return Draw(prim, put, uv.right, uv.bottom, {.cell = nullptr, .text = kQuit[LanguageCode], .dx = 0.0f, .dy = 0.0f}, MenuLettering::Words);
+    }
     if (!Lettered() || uv.right <= 0 || uv.bottom <= 0) {
         return false;
     }

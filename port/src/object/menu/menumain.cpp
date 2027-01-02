@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "asset_directory.hpp"
@@ -307,6 +308,31 @@ static char *menu_main_cfgname_1620[2] = {
     "men0.pac",
     "men0.pac"};
 
+namespace {
+/**
+ *
+ * Messages of the Quit Game row.
+ *
+ */
+enum class QuitMessage {
+    Question = 0xC46, /**< "Are you sure you want to quit without saving?" */
+    Help = 0xC58,     /**< "Return to title screen?" */
+};
+
+/**
+ *
+ * Layout of the Quit Game row, whose cell DrawMenuLabel letters.
+ *
+ */
+char quit_row_layout[] = R"({"schema_version": 2, "kind": "menu_layout", "operations": [
+    {"op": "texture_offset", "index": 99},
+    {"op": "texture_sheet", "block_slot": 1, "sheet": "mnmain", "textures": [{"name": "mi_quit_ic", "rect": [0, 0, 112, 24]}]},
+    {"op": "form_offset", "index": 95},
+    {"op": "form", "name": "mi7", "parts": [{"part": "normal", "name": "mi0", "texture": "mi_quit_ic", "xy": [0, 0]}],
+     "settings": [{"set": "parts_capacity", "count": 1}, {"set": "draw_flag", "draw": 0}, {"set": "move_rate", "rate": [4.0, 4.0]}]},
+    {"op": "init_drawlist"}, {"op": "reset_texinfo"}]})";
+} // namespace
+
 /**
  *
  * Sub-menu destinations for town and dungeon top menus.
@@ -314,9 +340,9 @@ static char *menu_main_cfgname_1620[2] = {
  */
 static int CommonMenuModeID[2][8] = {
     {MENU_MODE_ITEM, MENU_MODE_CHARA_CHANGE, MENU_MODE_INVENT, MENU_MODE_WORLD_MOVE,
-     MENU_MODE_OPTION, MENU_MODE_MANUAL, -1},
+     MENU_MODE_OPTION, MENU_MODE_MANUAL, MENU_MODE_QUIT, -1},
     {MENU_MODE_ITEM, MENU_MODE_CHARA_CHANGE, MENU_MODE_INVENT, MENU_MODE_DNG_TREE_MAP,
-     MENU_MODE_OPTION, MENU_MODE_MANUAL, -1}
+     MENU_MODE_OPTION, MENU_MODE_MANUAL, MENU_MODE_QUIT, -1}
 };
 
 /**
@@ -1488,6 +1514,7 @@ int MenuInternInit(mgCMemory *stack, int open_type, int capture) {
     char *script = reinterpret_cast<char *>(stack->stack + stack->stack_used) + (stack->stack_size - stack->stack_used) * 16 - 0x32000;
     dc2::memory::CopyTrackedBytes(script, config, script_size);
     MenuDataAnalyze(script, script_size, stack);
+    MenuDataAnalyze(quit_row_layout, sizeof(quit_row_layout) - 1, stack);
     AttachMessageForm();
     MenuAreaBrdForm = MenuPosData->GetFormInfo("areaboard");
     MenuTimeBrdForm = MenuPosData->GetFormInfo("timeboard");
@@ -1642,7 +1669,7 @@ int MenuInternInit(mgCMemory *stack, int open_type, int capture) {
 void CMenuInter::Initialize(int unused) {
     step = MENU_INTER_STEP_OPEN;
     select_no = 0;
-    select_num = 6;
+    select_num = 7;
     mode_list = nullptr;
     bg_read_step = MENU_INTER_BG_READ_WAIT;
     bg_read_wait = 30;
@@ -1725,6 +1752,11 @@ void CMenuInter::PushOk() {
         case MENU_MODE_AQUA:
         case MENU_MODE_OPTION:
             break;
+        case MENU_MODE_QUIT:
+            show_message = true;
+            message_no = std::to_underlying(QuitMessage::Question);
+            enable = false;
+            break;
         case MENU_MODE_WORLD_MOVE:
             if (MenuNowMapType == MAP_TYPE_FUTURE || MenuNowMapType == MAP_TYPE_FUTURE_INTERIOR) {
                 show_message = true;
@@ -1769,7 +1801,12 @@ void CMenuInter::PushOk() {
         step = MENU_INTER_STEP_MESSAGE;
         MenuInterMes->Init();
         MenuInterMes->SetMessData(GetSystemMesBuffer(), GetMenuMainMessageBuffer());
-        MenuInterMes->MsgPreset(10);
+        MenuInterMes->MsgPreset(mode == MENU_MODE_QUIT ? MENU_SCRIPT_MES_YESNO : MENU_SCRIPT_MES_GENERAL);
+
+        if (mode == MENU_MODE_QUIT) {
+            MenuInterMes->SetMsgCursor(1); // Starts on No.
+        }
+
         MenuInterMes->MakeMsg(message_no);
         MenuInterMes->SetAbsPos(5);
         MenuInterMesDrawFlag = true;
@@ -1934,6 +1971,10 @@ int MenuInternSelectKey() {
                 message = 30;
             }
 
+            if (mode == MENU_MODE_QUIT) {
+                message = std::to_underlying(QuitMessage::Help);
+            }
+
             MenuDCMsg[0]->MakeMsg(message);
         }
 
@@ -1951,13 +1992,21 @@ int MenuInternSelectKey() {
 
             break;
         case MENU_INTER_STEP_CLOSE:
-            if (frame_end != 0) {
+            if (next_mode == MENU_MODE_QUIT) {
+                // The town and dungeon loops end on this flag and lead to the title.
+                result = MenuMainScene->fade.FadeCheck();
+                MenuMainScene->exit_flag = result;
+            } else if (frame_end != 0) {
                 result = 1;
             }
 
             break;
         case MENU_INTER_STEP_MESSAGE:
             MenuInterMes->StepMsg();
+
+            if (mode == MENU_MODE_QUIT) {
+                push = MenuInterMes->YesNoCursor2(0);
+            }
 
             if (push != 0) {
                 MenuSePlay(SYSTEM_SE_DECIDE);
@@ -1966,6 +2015,13 @@ int MenuInternSelectKey() {
 
                 if (MenuCommonInfo->cursor_form != nullptr) {
                     MenuCommonInfo->cursor_form->draw_flag = true;
+                }
+
+                if (mode == MENU_MODE_QUIT && push == MES_YESNO_YES) {
+                    CMenuInterPt->step = MENU_INTER_STEP_CLOSE;
+                    CMenuInterPt->next_mode = mode;
+                    MenuCommonInfo->key_enable = false;
+                    MenuMainScene->fade.FadeOut(0x28, 0.0f, 0.0f, 0.0f);
                 }
             }
 

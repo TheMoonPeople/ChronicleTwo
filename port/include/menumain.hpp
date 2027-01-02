@@ -52,6 +52,7 @@ enum MenuModeID {
     MENU_MODE_WORLD_MOVE        = 6,  /**< World map move menu. */
     MENU_MODE_OPTION            = 7,  /**< Option menu. */
     MENU_MODE_MANUAL            = 8,  /**< Manual menu. */
+    MENU_MODE_QUIT              = 9,  /**< Return to the title. */
     MENU_MODE_MONSTER_BOX       = 10, /**< Monster box menu. */
     MENU_MODE_DNG_TREE_MAP      = 11, /**< Dungeon floor map menu. */
     MENU_MODE_SHOP              = 12, /**< Shop menu. */
