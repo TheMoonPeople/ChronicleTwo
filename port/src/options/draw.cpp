@@ -157,10 +157,17 @@ void Draw() {
         } else {
             Help(page.rows[g_screen.row[g_screen.page]].help);
         }
-        const auto *const confirm = LanguageCode > 0 ? "cross" : "circle";
-        const auto *const cancel = LanguageCode > 0 ? "circle" : "cross";
-        const std::string shortcuts = g_screen.binding >= 0 ? "Escape: Cancel capture" : ButtonName("l1", config) + "/" + ButtonName("r1", config) + ": Page   " + ButtonName(confirm, config) + ": Change   " + ButtonName(cancel, config) + ": Back";
-        Text(shortcuts, 53, 432, 404, true, 12);
+        std::string shortcuts;
+        if (g_screen.binding >= 0) {
+            shortcuts = "Escape: Cancel capture";
+        } else if (g_view.scale == 1) {
+            shortcuts = "[l1][r1]: Page   (O): Change   (X): Back"; // The font swaps (O) and (X) outside Japanese.
+        } else {
+            const auto *const confirm = LanguageCode > 0 ? "cross" : "circle";
+            const auto *const cancel = LanguageCode > 0 ? "circle" : "cross";
+            shortcuts = ButtonName("l1", config) + "/" + ButtonName("r1", config) + ": Page   " + ButtonName(confirm, config) + ": Change   " + ButtonName(cancel, config) + ": Back";
+        }
+        Text(shortcuts, 53, 430, 404, true, 12);
     }
 }
 
