@@ -1626,6 +1626,16 @@ TEST_F(NativeModel, GltfOnlyOverlayChangesTopologyAndMalformedGameplayOverlayFal
     EXPECT_FLOAT_EQ(static_cast<mgCVisualMDT *>(frame->visual)->material[0].unk_10[1], 2);
 }
 
+TEST_F(NativeModel, UnchangedDocumentIsFoundWithoutParsingItsGameplayAgain) {
+    ASSERT_NE(Instantiate(), nullptr);
+    const auto sidecar = directory / "data/models/model.game.json";
+    const auto stamp = std::filesystem::last_write_time(sidecar);
+    const auto size = std::filesystem::file_size(sidecar);
+    std::ofstream(sidecar, std::ios::binary) << std::string(size, ' ');
+    std::filesystem::last_write_time(sidecar, stamp);
+    EXPECT_NE(Instantiate(), nullptr);
+}
+
 TEST_F(NativeModel, CollapsesStandardScaleRotationHelpersWithoutChangingGameplayFrameIdentities) {
     const float        half = std::sqrt(.5f);
     std::vector<float> values{0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 1, 0, 0, half, half};
