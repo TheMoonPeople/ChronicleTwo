@@ -665,11 +665,13 @@ void InitInitBuildUpInfoEffectPos();
 #include "menu_world.hpp"
 #include "mg_memory.hpp"
 #include "object/menu/menu_presentation.hpp"
+#include "options/screen.hpp"
 #include "platform/model_assets.hpp"
 #include "platform/texture_bundle.hpp"
 #include "render/renderer.hpp"
 #include "render/texture_runtime.hpp"
 #include "stubs/menudraw.hpp"
+#include "stubs/menuop.hpp"
 #include "text/bounded.hpp"
 #include "text/title_lettering.hpp"
 
@@ -8145,6 +8147,11 @@ void MenuAlignCharacterSlot(CMenuPosDataForm &form) {
 }
 
 void CMenuPosDataForm::MenuFormDraw(int &state) {
+    // Draw Options in the original button layer so the cursor stays on top.
+    if (options::g_screen.open && name != nullptr && std::strcmp(name, "Op_Switch") == 0) {
+        options::Draw(*CMenuOptionPtr);
+        return;
+    }
     if (MenuCommonInfo != nullptr && MenuCommonInfo->now_mode == MENU_MODE_CHARA_CHANGE) {
         MenuAlignCharacterSlot(*this);
     }

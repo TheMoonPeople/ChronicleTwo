@@ -666,12 +666,18 @@ TEST(MgDrawPrim, FlippedSpriteUvMapsToTexelEdges) {
                  10.0f + kMgPortNearestTexelBias);
 }
 
+TEST(MgDrawPrim, StretchedMenuBorderSamplesOnlyItsOwnRow) {
+    PrimRig    rig;
+    const auto q = DrawTexturedSprite(rig, 0, {60, 117, 84, 328}, {0, 52, 24, 53});
+
+    ExpectQuadUv(q, kMgPortNearestTexelBias, 24.0f + kMgPortNearestTexelBias, 52.5f, 52.5f);
+}
+
 TEST(MgDrawPrim, EqualUvSpriteCoversOneTexel) {
     PrimRig                          rig;
     const std::vector<gfx::Vertex2D> q = DrawTexturedSprite(rig, 0, {0.0f, 0.0f, 10.0f, 10.0f}, {5, 5, 5, 5});
 
-    ExpectQuadUv(q, 5.0f + kMgPortNearestTexelBias, 6.0f + kMgPortNearestTexelBias, 5.0f + kMgPortNearestTexelBias,
-                 6.0f + kMgPortNearestTexelBias);
+    ExpectQuadUv(q, 5.5f, 5.5f, 5.5f, 5.5f);
     EXPECT_FLOAT_EQ(mgPortSpriteTexelSpan(0.0f, 10.0f, 5.5f, 5.5f).first, 5.0f);
     EXPECT_FLOAT_EQ(mgPortSpriteTexelSpan(0.0f, 10.0f, 5.5f, 5.5f).second, 6.0f);
 }

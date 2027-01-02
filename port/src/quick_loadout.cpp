@@ -64,8 +64,7 @@ constexpr int kPanelX = 52;   // under the active items' circles
 constexpr int kRidepodX = 42; // the Ridepod's board has none
 constexpr int kPanelOffsetY = 66;
 constexpr int kRidepodOffsetY = 54;
-// The two title styles of PC settings: a bar shrunk from the item circles, over the box's top edge, or a plate like
-// the EXP gauge's, standing on it, with the box a little lower to make room.
+// The bar overlaps the top of the loadout box. The EXP-style title needs extra space above it.
 constexpr Rect kBox = {.x = 0, .y = 8, .w = 176, .h = 134};
 constexpr Rect kTitleBar = {.x = 20, .y = -1, .w = 136, .h = 25};
 constexpr Rect kPlateBox = {.x = 0, .y = 16, .w = 176, .h = 126};

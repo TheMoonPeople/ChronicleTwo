@@ -1,106 +1,146 @@
 #pragma once
 
 #include <array>
-#include <cstdint>
+#include <span>
 
-#include "gfx/gfx.hpp"
 #include "kazarov/vec2.hpp"
+#include "options/rows.hpp"
+
+class CMenuOption;
 
 namespace options {
 
-constexpr int kVisibleRows = 8;
-constexpr int kRowY = 120;
-constexpr int kRowStep = 24;
-constexpr int kLeft = 82;
-constexpr int kRight = 434;
-constexpr int kValueX = 288;
-constexpr int kPages = 6;
-// The keyboard's and the controller's bindings, two sets apart.
-constexpr int kBindingsPage = kPages - 2;
-constexpr int kPadBindingsPage = kPages - 1;
-constexpr int kTabStep = (kRight - kLeft) / kPages;
-
-/**
- * Reports whether a page edits keyboard or controller bindings.
- */
-constexpr bool BindingPage(int page) { return page == kBindingsPage || page == kPadBindingsPage; }
-
-struct State {
-    bool                    open = false;
-    int                     page = 0;
-    std::array<int, kPages> row{};
-    std::array<int, kPages> first{};
-    int                     binding = -1;
-    bool                    save_failed = false;
-};
-
-enum class HitKind {
-    None,
-    Entry,
-    Tab,
-    Row,
-    Previous,
-    Next,
-    Back,
-    ResetBinding
-};
-
-struct Hit {
-    HitKind kind = HitKind::None;
-    int     index = -1;
-    int     direction = 0;
-};
-
 using Point = kz::Vec2f;
 
-// The PC SETTINGS entry and page, in UI units with a 4-unit margin.
-constexpr gfx::LogicalRect kEntryBounds{.x = 280, .y = 47, .w = 168, .h = 33};
-constexpr gfx::LogicalRect kPageBounds{.x = 44, .y = 51, .w = 428, .h = 401};
+constexpr int kPages = 6;
+constexpr int kBindingsPage = 3;
+constexpr int kRowStep = 24;
+// Button sizes in the Options texture.
+constexpr int kPlateHeight = 24;
+constexpr int kPlateWidth = 56;
+constexpr int kNumberPlateWidth = 36;
+// Extents of the list inside the retail frame, relative to the background form.
+constexpr int kListLeft = 82;
+constexpr int kListRight = 442;
+constexpr int kListTop = 113;
+constexpr int kListBottom = 331;
+// The sections' plates above the frame.
+constexpr int kTabsLeft = 62;
+constexpr int kTabsTop = 64;
+constexpr int kTabStep = 66;
+// The prompts on the second line of the help frame.
+constexpr int kPromptLeft = 54;
+constexpr int kPromptTop = 424;
+constexpr int kPromptStep = 138;
 
-// Places the page's coordinates in UI space: scaled by scale about the logical frame's centre, which
-// is also where the UI scale scales from.
-struct View {
-    float centre_x = 0;
-    float centre_y = 0;
-    float scale = 1;
+/**
+ * Returns the number of visible rows, allowing space for the binding headers.
+ */
+constexpr int RowsShown(int page) { return page == kBindingsPage ? 8 : 9; }
 
-    [[nodiscard]] Point ToUi(Point page) const;
-    [[nodiscard]] Point ToPage(Point ui) const;
+/**
+ * Returns the top of the first visible row relative to the menu.
+ */
+constexpr int RowsTop(int page) { return page == kBindingsPage ? kListTop + kRowStep : kListTop; }
+
+/**
+ * Stores the menu coordinates used for drawing and hit testing.
+ */
+struct Layout {
+    float x = 0;      /**< Left edge of the background form. */
+    float y = 0;      /**< Top edge of the background form. */
+    float list_y = 0; /**< Top edge of the list's first row, which eases as the list scrolls. */
+    float bar_x = 0;  /**< Left edge of the scroll bar for the current language. */
 };
 
-Point PointerToUi(float x, float y, int window_width, int window_height, const gfx::LogicalMapping &mapping);
-// The largest view, up to the UI's own size, that keeps bounds inside visible (logical units) at
-// ui_scale, so every UI scale leaves this page whole and reachable.
-View FitView(const gfx::LogicalRect &bounds, const gfx::LogicalRect &visible, const gfx::LogicalRect &frame,
-             float ui_scale);
-// The view for the entry or the open page on the main target's current layout.
-View CurrentView(const State &state);
-// The pointer in page coordinates.
-Point PointerPosition();
-bool  Pointing();
-// Handles PC options input and forwards retail Options cancel to the pad edge.
-bool Run();
+/**
+ * Tracks the current section, selection and input state.
+ */
+struct State {
+    bool                    open = false;        /**< Whether the menu is on the screen. */
+    int                     page = 0;            /**< Section shown. */
+    std::array<int, kPages> row{};               /**< Row the cursor is on in each section. */
+    std::array<int, kPages> first{};             /**< First row shown in each section. */
+    int                     tab_direction = 0;   /**< Held tab shortcut, -1 for A and 1 for D. */
+    int                     column = 0;          /**< Binding column: 0 for the keyboard and 1 for the controller. */
+    int                     hovered = -1;        /**< Control of the selected row under the pointer, or -1. */
+    int                     binding = -1;        /**< Row being rebound, or -1 when idle. */
+    bool                    save_failed = false; /**< Whether the last change could not be written to config.json. */
+    Layout                  layout;              /**< Menu coordinates from the last frame. */
+};
+
+/**
+ * Names the parts of the menu the pointer acts on.
+ */
+enum class Target {
+    None,
+    Tab,
+    Row,
+    ScrollBar,
+    Defaults,
+    Back
+};
+
+/**
+ * Describes what lies under the pointer.
+ */
+struct Hit {
+    Target target = Target::None; /**< Part under the pointer. */
+    int    index = -1;            /**< Section or row under the pointer. */
+    int    cell = -1;             /**< Control of the row under the pointer, or -1 on its label. */
+};
+
+/**
+ * Holds one control's extent, relative to the background form.
+ */
+struct Cell {
+    int x; /**< Left edge. */
+    int w; /**< Width, or 0 for a control the row lacks. */
+};
+
+/**
+ * Gives the controls of a row from left to right.
+ */
+std::span<const Cell> Cells(const Row &row);
+/**
+ * Finds what lies under a point in UI units.
+ */
+Hit HitTest(const State &state, Point point);
+/**
+ * Returns the nearest slider position for a horizontal coordinate.
+ */
+int SliderStop(const Row &row, float x);
+/**
+ * Returns the selected row.
+ */
+const Row &SelectedRow(const State &state);
+/**
+ * Returns the control to highlight in the selected row.
+ */
+int SelectedCell(const State &state, const SV_CONFIG_OPTION &save);
+/**
+ * Shows a section, wrapping at either end, and reports whether it changed.
+ */
+bool SelectPage(State &state, int page);
+
+/**
+ * Starts the menu at its first section.
+ */
+void Open();
+/**
+ * Steps the open menu's input by one tick and reports whether the player closed it.
+ */
+bool Step(CMenuOption &menu);
 /**
  * Reports whether binding capture or release of a newly bound input is pending.
  */
 bool Capturing();
-Hit  HitTest(const State &state, float x, float y);
-// Shows a tab, wrapping at either end; a change of tab plays the retail cursor sound and returns true.
-bool SelectPage(State &state, int page);
-void MoveRow(State &state, int direction);
-void NavigatePointer(State &state, Point point, bool moved, float wheel);
+/**
+ * Draws the sections, rows, values and help over the background form.
+ */
+void Draw(const CMenuOption &menu);
 
-// Raw held-button repeat is independent of the retail menu's repeat bookkeeping.
-class Repeat {
-public:
-    std::uint16_t Step(std::uint16_t held);
-    void          Reset(std::uint16_t held = 0);
-
-private:
-    std::array<int, 16> frames_{};
-};
-
+/** What the Options menu shows. */
 extern State g_screen;
-void         Draw();
 
 } // namespace options

@@ -575,15 +575,19 @@ void AssembleSprite(const mgCDrawPrim &self, PrimRun &run, const gfx::Vertex2D &
                                                  a.u * source_scale, b.u * source_scale);
         std::tie(av, bv) = mgPortSpriteTexelSpan(a.y * target_scale, b.y * target_scale,
                                                  a.v * source_scale, b.v * source_scale);
-        // The GPU can interpolate a hair under an exact texel boundary, where the GS takes the texel after it.
-        au += kMgPortNearestTexelBias;
-        bu += kMgPortNearestTexelBias;
-        av += kMgPortNearestTexelBias;
-        bv += kMgPortNearestTexelBias;
-        au /= source_scale;
-        bu /= source_scale;
-        av /= source_scale;
-        bv /= source_scale;
+        // A fixed bias can push the end of a stretched strip into the next row or column.
+        // When the whole span uses one texel, sample its centre at both ends.
+        const auto adjust = [source_scale](float &start, float &end) {
+            if (std::abs(end - start) == 1.0f) {
+                start = end = (start + end) * 0.5f / source_scale;
+                return;
+            }
+            // Round exact texel boundaries up as the GS does.
+            start = (start + kMgPortNearestTexelBias) / source_scale;
+            end = (end + kMgPortNearestTexelBias) / source_scale;
+        };
+        adjust(au, bu);
+        adjust(av, bv);
     }
 
     const gfx::Vertex2D quad[4] = {

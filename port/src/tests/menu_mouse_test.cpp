@@ -166,6 +166,52 @@ protected:
     static void Tick() { mgEndFrame(nullptr); }
 };
 
+/**
+ * Steps the Options menu on its own, placed at the screen's corner, with no window or game data.
+ */
+class OptionsMouse : public MenuMouseInput {
+protected:
+    CMenuOption   menu;                                                               /**< Menu stepped by the tests. */
+    CMenuKeyFunc  keys;                                                               /**< Key state the menu reads. */
+    CMenuKeyFunc *previous_keys = std::exchange(MenuCommonInfo, &keys);               /**< Key state restored afterwards. */
+    u32           previous_sound = std::exchange(SystemSND_ID, static_cast<u32>(-1)); /**< Sound bank restored afterwards. */
+    int           previous_language = std::exchange(LanguageCode, LANG_ENGLISH);      /**< Language restored afterwards. */
+
+    void SetUp() override {
+        MenuMouseInput::SetUp();
+        MenuMouseEnable(true);
+        options::Open();
+        Settle();
+    }
+
+    void TearDown() override {
+        options::g_screen = {};
+        LanguageCode = previous_language;
+        SystemSND_ID = previous_sound;
+        MenuCommonInfo = previous_keys;
+        MenuMouseInput::TearDown();
+    }
+
+    static void Settle() {
+        options::State &state = options::g_screen;
+        state.layout = {.list_y = static_cast<float>(options::RowsTop(state.page) - state.first[state.page] * options::kRowStep), .bar_x = 446};
+    }
+
+    bool StepWith(const InputKeyboardMouse &devices) {
+        Settle();
+        InputSetScriptedDevices(devices);
+        Tick();
+        return options::Step(menu);
+    }
+
+    void PointAt(float x, float y) {
+        const MenuMouseSample from = MenuMouseTake();
+        EXPECT_FALSE(StepWith({.mouse_dx = x - from.x, .mouse_dy = y - from.y}));
+        EXPECT_NEAR(MenuMouseTake().x, x, 0.01f);
+        EXPECT_NEAR(MenuMouseTake().y, y, 0.01f);
+    }
+};
+
 TEST_F(MenuMouseInput, ClicksUseRetailDownWithoutChangingStoredPadButtons) {
     MenuMouseEnable(true);
     InputSetScriptedDevices({.mouse_buttons = 1});
@@ -484,57 +530,80 @@ TEST_F(MenuMouseInput, MenuWheelCannotZoomOrLeakBackIntoGameplay) {
     InputApplyConfig(HostSettings{});
 }
 
-TEST_F(MenuMouseInput, OptionsRightClickCancelsRetailPcAndBindingPages) {
-    const int language = LanguageCode;
-    LanguageCode = LANG_ENGLISH;
-    MenuMouseEnable(true);
-    options::g_screen = {};
-    InputSetScriptedDevices({.mouse_buttons = 2});
-    EXPECT_FALSE(options::Run());
-    EXPECT_EQ(GamePad__2.GetPadDown(), PAD_CIRCLE);
-    EXPECT_FALSE(options::g_screen.open);
-    for (int page = 0; page < 4; ++page) {
-        InputSetScriptedDevices({});
-        Tick();
-        options::Run();
-        options::g_screen.open = true;
-        options::g_screen.page = page;
-        InputSetScriptedDevices({.mouse_buttons = 2});
-        Tick();
-        EXPECT_TRUE(options::Run());
-        EXPECT_FALSE(options::g_screen.open);
-        EXPECT_EQ(options::g_screen.page, page);
-        EXPECT_EQ(MenuMouseButtons(), 0);
-    }
-    InputSetScriptedDevices({});
-    Tick();
-    options::Run();
-    options::g_screen.open = true;
-    options::g_screen.binding = 0;
-    InputBeginBindCapture();
-    InputSetScriptedDevices({.mouse_buttons = 2});
-    Tick();
-    EXPECT_TRUE(options::Run());
-    EXPECT_EQ(options::g_screen.binding, -1);
-    EXPECT_TRUE(options::g_screen.open);
-    EXPECT_EQ(MenuMouseButtons(), 0);
-    options::g_screen = {};
-    InputSetScriptedDevices({});
-    Tick();
-    options::Run();
-    LanguageCode = language;
+TEST_F(OptionsMouse, KeyboardTabShortcutsWrapOncePerPress) {
+    keys.key_enable = true;
+    const InputKeyboardMouse a{.keys = {InputScancodeFromName("A")}};
+    const InputKeyboardMouse d{.keys = {InputScancodeFromName("D")}};
+    EXPECT_FALSE(StepWith(a));
+    EXPECT_EQ(options::g_screen.page, options::kPages - 1);
+    EXPECT_FALSE(StepWith(a));
+    EXPECT_EQ(options::g_screen.page, options::kPages - 1);
+    EXPECT_FALSE(StepWith({}));
+    EXPECT_FALSE(StepWith(d));
+    EXPECT_EQ(options::g_screen.page, 0);
+    EXPECT_FALSE(StepWith(d));
+    EXPECT_EQ(options::g_screen.page, 0);
 }
 
-TEST_F(MenuMouseInput, RetailOptionsBackgroundClickCannotConfirmWhilePcSettingsIsClosed) {
-    const int language = LanguageCode;
-    LanguageCode = LANG_ENGLISH;
-    MenuMouseEnable(true);
-    options::g_screen = {};
-    InputSetScriptedDevices({.mouse_buttons = 1});
-    EXPECT_FALSE(options::Run());
-    EXPECT_EQ(GamePad__2.GetPadDown(), 0);
-    EXPECT_FALSE(options::g_screen.open);
-    LanguageCode = language;
+TEST_F(OptionsMouse, RightClickOrBackClosesEverySectionButOnlyCancelsACapture) {
+    for (int page = 0; page < options::kPages; ++page) {
+        options::g_screen.page = page;
+        EXPECT_FALSE(StepWith({}));
+        EXPECT_TRUE(StepWith({.mouse_buttons = 2})) << page;
+        EXPECT_FALSE(StepWith({}));
+    }
+    options::g_screen.binding = 0;
+    InputBeginBindCapture();
+    EXPECT_TRUE(options::Capturing());
+    EXPECT_FALSE(StepWith({.mouse_buttons = 2}));
+    EXPECT_EQ(options::g_screen.binding, -1);
+    EXPECT_TRUE(options::Capturing());
+    EXPECT_EQ(MenuMouseButtons(), 0);
+    EXPECT_FALSE(StepWith({.mouse_buttons = 2})); // Still held: it must not close the menu too.
+    EXPECT_FALSE(StepWith({}));
+    PointAt(options::kPromptLeft + 2 * options::kPromptStep + 20, options::kPromptTop + 10);
+    EXPECT_TRUE(StepWith({.mouse_buttons = 1}));
+}
+
+TEST_F(OptionsMouse, ClicksActOnWhatTheyAreOverAndNotOnTheCursorsRow) {
+    options::g_screen.page = options::kPages - 1;
+    Settle();
+    // The frame between the list and the help: nothing changes.
+    PointAt(200, 360);
+    EXPECT_FALSE(StepWith({.mouse_buttons = 1}));
+    EXPECT_EQ(menu.config.fast_time, 0);
+    EXPECT_FALSE(StepWith({}));
+    // Choose Fast, then check that clicking the label leaves it selected.
+    PointAt(390, options::kListTop + 12);
+    EXPECT_FALSE(StepWith({.mouse_buttons = 1}));
+    EXPECT_EQ(menu.config.fast_time, 1);
+    EXPECT_FALSE(StepWith({}));
+    PointAt(120, options::kListTop + 12);
+    EXPECT_FALSE(StepWith({.mouse_buttons = 1}));
+    EXPECT_EQ(menu.config.fast_time, 1);
+    EXPECT_FALSE(StepWith({}));
+    // The Bindings section's plate.
+    PointAt(options::kTabsLeft + 3.5f * options::kTabStep, options::kTabsTop + 12);
+    EXPECT_FALSE(StepWith({.mouse_buttons = 1}));
+    EXPECT_EQ(options::g_screen.page, options::kBindingsPage);
+}
+
+TEST_F(OptionsMouse, HoverMovesTheCursorAndTheWheelAndScrollBarScroll) {
+    PointAt(120, options::kListTop + 3 * options::kRowStep + 12);
+    EXPECT_EQ(options::g_screen.row[0], 3);
+    // Two notches down: the list moves under the pointer, which stays on its fourth shown row.
+    EXPECT_FALSE(StepWith({.mouse_wheel = -2}));
+    EXPECT_EQ(options::g_screen.first[0], 2);
+    EXPECT_EQ(options::g_screen.row[0], 5);
+    const int last = static_cast<int>(options::Pages()[0].rows.size()) - options::RowsShown(0);
+    EXPECT_FALSE(StepWith({.mouse_wheel = -20}));
+    EXPECT_EQ(options::g_screen.first[0], last);
+    PointAt(options::g_screen.layout.bar_x + 3, options::kListTop + 3);
+    EXPECT_FALSE(StepWith({.mouse_buttons = 1}));
+    EXPECT_EQ(options::g_screen.first[0], 0);
+    // The held bar follows the pointer down.
+    EXPECT_FALSE(StepWith({.mouse_buttons = 1, .mouse_dy = options::kListBottom - options::kListTop - 8}));
+    EXPECT_EQ(options::g_screen.first[0], last);
 }
 
 TEST_F(MenuMouseInput, DisplayMotionDoesNotAdvanceHoverOrConsumeTheNextTick) {
@@ -612,33 +681,6 @@ TEST_F(MenuMouseInput, FractionalWheelAccumulatesOncePerLogicalSample) {
     EXPECT_EQ(MenuMouseTake().wheel, 1);
 }
 
-TEST_F(MenuMouseInput, RetailOptionsHitUsesVisibleButtonAndSelectsItsChoice) {
-    MenuMouseEnable(true);
-    CMenuOption        menu;
-    CMenuPosDataForm   form{};
-    MENUFORMPARTS_TYPE button{};
-    form.draw_flag = button.draw_flag = true;
-    form.x = 100;
-    form.y = 40;
-    button.x = 140;
-    button.y = 190;
-    button.w = 40;
-    button.h = 25;
-    menu.top = 0;
-    menu.select = 0;
-    menu.choice = 0;
-    menu.choice_num[2] = 2;
-    menu.button[2][1] = &button;
-    InputSetScriptedDevices({.mouse_buttons = 1});
-    EXPECT_TRUE(MenuMouseOption(menu, &form)); // Initial pointer 256,240.
-    EXPECT_EQ(menu.select, 2);
-    EXPECT_EQ(menu.choice, 1);
-    InputSetScriptedDevices({.mouse_dx = 200});
-    Tick();
-    EXPECT_FALSE(MenuMouseOption(menu, &form));
-    EXPECT_EQ(menu.choice, 1);
-}
-
 TEST_F(MenuMouseInput, MouseMotionSlowsOnlyTheHandAnimation) {
     MENUFORMPARTS_TYPE parts[2]{};
     parts[0].dtype = MENUFORMPARTS_DTYPE_CURSOR;
@@ -693,22 +735,6 @@ TEST(MenuMouse, WheelScrollsWholeRowsAndKeepsTheCursorUnderThePointerOrInView) {
 }
 
 namespace {
-/**
- * Keeps a synthetic options list's row extent independent of previously opened game menus.
- */
-class OptionRows {
-public:
-    explicit OptionRows(float count) : previous(config_option_num_i) { config_option_num_i = count; }
-
-    ~OptionRows() { config_option_num_i = previous; }
-
-    OptionRows(const OptionRows &) = delete;
-    OptionRows &operator=(const OptionRows &) = delete;
-
-private:
-    float previous; /**< Active game-menu row extent restored after the fixture. */
-};
-
 void Place(MENUFORMPARTS_TYPE &part, const char *name, float x, float y, float w, float h) {
     part.name = const_cast<char *>(name);
     part.x = x;
@@ -718,109 +744,6 @@ void Place(MENUFORMPARTS_TYPE &part, const char *name, float x, float y, float w
     part.draw_flag = true;
 }
 } // namespace
-
-TEST_F(MenuMouseInput, RetailOptionsHoverMovesRowAndButtonAndTheWheelScrolls) {
-    OptionRows rows(16.0f);
-    MenuMouseEnable(true);
-    CMenuOption        menu;
-    CMenuPosDataForm   form{};
-    MENUFORMPARTS_TYPE buttons[OPTION_ITEM_MAX][2]{};
-    form.draw_flag = true;
-    form.x = 40;
-    form.y = 158; // Row 3's buttons are centred on the initial pointer, 256,240.
-    for (int row = 0; row < OPTION_ITEM_MAX; ++row) {
-        menu.choice_num[row] = 2;
-        for (int choice = 0; choice < 2; ++choice) {
-            Place(buttons[row][choice], "button", 200.0f + 80 * choice, 24.0f * row, 60, 20);
-            menu.button[row][choice] = &buttons[row][choice];
-        }
-    }
-    menu.mode = MENU_ASK_MODE_NONE;
-    menu.top = menu.select = menu.choice = 0;
-    // A stationary pointer leaves the keyboard's row alone.
-    InputSetScriptedDevices({.mouse_buttons = 2});
-    MenuMouseOptionHover(menu, &form, nullptr);
-    EXPECT_EQ(MenuKeySelectCheck(0, &menu.select, &menu.top, 0, 16, 9, MENU_CURSOR_LIMIT_CLAMP), MENU_CURSOR_UNCHANGED);
-    InputSetScriptedDevices({});
-    Tick();
-    InputSetScriptedDevices({.mouse_dx = 1});
-    MenuMouseOptionHover(menu, &form, nullptr);
-    EXPECT_EQ(MenuKeySelectCheck(0, &menu.select, &menu.top, 0, 16, 9, MENU_CURSOR_LIMIT_CLAMP), MENU_CURSOR_MOVED);
-    EXPECT_EQ(menu.select, 3);
-    EXPECT_EQ(menu.choice, 0);
-    Tick();
-    // Along one row the adapter changes the choice itself (and sounds it); no row move is queued.
-    InputSetScriptedDevices({.mouse_dx = 80});
-    MenuMouseOptionHover(menu, &form, nullptr);
-    EXPECT_EQ(menu.choice, 1);
-    EXPECT_EQ(MenuKeySelectCheck(0, &menu.select, &menu.top, 0, 16, 9, MENU_CURSOR_LIMIT_CLAMP), MENU_CURSOR_UNCHANGED);
-    Tick();
-    // The row's label keeps the row and its choice.
-    InputSetScriptedDevices({.mouse_dx = -280});
-    MenuMouseOptionHover(menu, &form, nullptr);
-    EXPECT_EQ(MenuKeySelectCheck(0, &menu.select, &menu.top, 0, 16, 9, MENU_CURSOR_LIMIT_CLAMP), MENU_CURSOR_UNCHANGED);
-    EXPECT_EQ(menu.choice, 1);
-    Tick();
-    // Two notches down: the list moves under the pointer, which stays on its fourth shown row.
-    InputSetScriptedDevices({.mouse_wheel = -2});
-    MenuMouseOptionHover(menu, &form, nullptr);
-    EXPECT_EQ(menu.top, 2);
-    EXPECT_EQ(MenuKeySelectCheck(0, &menu.select, &menu.top, 0, 16, 9, MENU_CURSOR_LIMIT_CLAMP), MENU_CURSOR_MOVED);
-    EXPECT_EQ(menu.select, 5);
-    EXPECT_EQ(menu.top, 2);
-    Tick();
-    // Sixteen retail options stop at the last page.
-    InputSetScriptedDevices({.mouse_wheel = -20});
-    MenuMouseOptionHover(menu, &form, nullptr);
-    EXPECT_EQ(menu.top, 7);
-}
-
-TEST_F(MenuMouseInput, RetailOptionsHitOnlyDrawnRowsInsideTheListWhileItEases) {
-    MenuMouseEnable(true);
-    CMenuOption        menu;
-    CMenuPosDataForm   form{};
-    CMenuPosDataForm   clip{};
-    MENUFORMPARTS_TYPE buttons[OPTION_ITEM_MAX][2]{};
-    form.draw_flag = true;
-    form.x = 40;
-    for (int row = 0; row < OPTION_ITEM_MAX; ++row) {
-        menu.choice_num[row] = 2;
-        for (int choice = 0; choice < 2; ++choice) {
-            Place(buttons[row][choice], "button", 200.0f + 80 * choice, 24.0f * row, 60, 20);
-            menu.button[row][choice] = &buttons[row][choice];
-        }
-    }
-    // Nine rows show between y 100 and 316. The wheel has just moved top to 7, but the drawn list
-    // still starts near row 0: row 6's drawn buttons cover the initial pointer (256,240) though it
-    // is above the new top, and row 10 has slid below the scissor, to y 330-350.
-    clip.x = 30;
-    clip.y = 100;
-    clip.clip_w = 400;
-    clip.clip_h = 216;
-    form.y = 90;
-    menu.mode = MENU_ASK_MODE_NONE;
-    menu.top = 7;
-    menu.select = 7;
-    menu.choice = 0;
-    // A visible outgoing row is still the row under the pointer, and clicking it confirms that row.
-    InputSetScriptedDevices({.mouse_buttons = 1});
-    EXPECT_TRUE(MenuMouseOption(menu, &form, &clip));
-    EXPECT_EQ(menu.select, 6);
-    InputSetScriptedDevices({});
-    Tick();
-    // The footer below the scissor is not row 10.
-    InputSetScriptedDevices({.mouse_buttons = 1, .mouse_dy = 90});
-    EXPECT_FALSE(MenuMouseOption(menu, &form, &clip));
-    EXPECT_EQ(menu.select, 6);
-    InputSetScriptedDevices({});
-    Tick();
-    InputSetScriptedDevices({.mouse_dx = 1});
-    MenuMouseOptionHover(menu, &form, &clip);
-    EXPECT_EQ(MenuKeySelectCheck(0, &menu.select, &menu.top, 0, 16, 9, MENU_CURSOR_LIMIT_CLAMP), MENU_CURSOR_UNCHANGED);
-    // Without the scissor the same point would be row 10's button.
-    EXPECT_TRUE(MenuMouseOption(menu, &form, nullptr));
-    EXPECT_EQ(menu.select, 10);
-}
 
 TEST_F(MenuMouseInput, CharacterPortraitsSelectOnHoverAndOnlyAPortraitClickConfirms) {
     MenuMouseEnable(true);

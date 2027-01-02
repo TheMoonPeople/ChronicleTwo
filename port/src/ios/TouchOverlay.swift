@@ -83,7 +83,7 @@ private let gridSteps: [CGFloat] = [0, 12, 24]
 private let gridNames = ["Off", "Fine", "Coarse"]
 
 // The quick panel's ranges. The field of view is the game's 52 degrees unless set; 3D resolution steps through
-// the same presets as APP SETTINGS, Auto first.
+// the same presets as the Options menu, Auto first.
 private let retailFieldOfView: Float = 52
 private let renderScalePresets: [Float] = [0, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 // The frame rate slider's steps; 60 is stored as 0 (uncapped: the game's own 60 ticks).
@@ -959,7 +959,7 @@ final class TouchOverlayView: UIView {
         applyOpacity()
     }
 
-    // The panel shows the live settings each time it opens: APP SETTINGS may have changed them meanwhile.
+    // Refresh values that may have changed in Options since the panel last opened.
     private func loadPanel() {
         let fov = IosGetViewSetting(IosViewFieldOfView)
         fovSlider.value = fov > 0 ? fov : retailFieldOfView

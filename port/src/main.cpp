@@ -32,6 +32,7 @@
 #include "log/log.hpp"
 #include "mainloop.hpp"
 #include "mods/host.hpp"
+#include "options/screen.hpp"
 #include "platform/clock.hpp"
 #include "platform/config.hpp"
 #include "platform/display.hpp"
@@ -241,10 +242,12 @@ gfx::RenderThreadMode RenderThread(ConfigRenderThread mode) {
 }
 
 gfx::FrameLayout Layout(const Config &config) {
+    // Keep Options visible even when the player increases the UI scale.
+    const float ui_scale = options::g_screen.open ? 1.0f : config.ui_scale;
 #ifdef __SWITCH__
-    return {.aspect = gfx::AspectMode::Fill, .ui_scale = config.ui_scale};
+    return {.aspect = gfx::AspectMode::Fill, .ui_scale = ui_scale};
 #else
-    return {.aspect = config.aspect == ConfigAspect::Auto ? gfx::AspectMode::Fill : gfx::AspectMode::Letterbox, .ui_scale = config.ui_scale};
+    return {.aspect = config.aspect == ConfigAspect::Auto ? gfx::AspectMode::Fill : gfx::AspectMode::Letterbox, .ui_scale = ui_scale};
 #endif
 }
 

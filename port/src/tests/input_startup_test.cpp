@@ -49,6 +49,16 @@ protected:
 };
 } // namespace
 
+TEST_F(InputStickSettings, CheckingForEscapePreservesNewControllerBindings) {
+    InputPoll();
+    InputBeginBindCapture();
+    ASSERT_TRUE(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, true));
+    InputPoll();
+    EXPECT_TRUE(InputTakeBindKey(false).empty());
+    EXPECT_EQ(InputTakeBindPadButton(), SDL_GetGamepadStringForButton(SDL_GAMEPAD_BUTTON_SOUTH));
+    EXPECT_TRUE(InputTakeBindPadButton().empty());
+}
+
 TEST_F(InputStickSettings, DefaultsReverseRightStickWhileLeftStickStaysUninverted) {
     for (const auto axis : {SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY,
                             SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY}) {

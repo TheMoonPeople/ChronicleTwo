@@ -64,7 +64,7 @@ int HapticsRate() { return audio::kSpuRate; }
 
 void HapticsRender(float *left_right, int frames) { ::HapticsRender(left_right, frames); }
 
-std::string PageTitle() { return options::kPageTitle; }
+std::string PageTitle() { return "Settings"; }
 
 int SettingsPageCount() { return static_cast<int>(options::Pages().size()); }
 

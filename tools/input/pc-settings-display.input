@@ -1,7 +1,6 @@
 # Windowed display smoke check; --jump town:10 --fast-load --frames 940.
 # Seed a fresh config with a nonzero window size, without a --window override.
-# Opens PC SETTINGS, enters fullscreen, returns to windowed, then reduces the
-# saved window resolution by one supported preset. All changes apply live.
+# Under Options, Video, enters fullscreen, returns to windowed, then lowers the resolution by one preset.
 300 triangle
 301
 400 down
@@ -14,8 +13,6 @@
 461
 500 cross
 501
-700 select
-701
 740 right
 741
 800 left

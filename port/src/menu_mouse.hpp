@@ -149,12 +149,6 @@ void MenuMouseSave(CSaveMenuClass &save);
 
 gfx::InterpKey MenuMouseNextHandKey();
 gfx::InterpKey MenuMouseReplacedHandKey();
-class CMenuOption;
-class CMenuPosDataForm;
-// Retail Options targets are drawn buttons inside the list's clip form (clip0), when given.
-bool MenuMouseOption(CMenuOption &menu, CMenuPosDataForm *form, const CMenuPosDataForm *clip = nullptr);
-// Hover moves the retail Options cursor to a row or button; the wheel scrolls its rows.
-void MenuMouseOptionHover(CMenuOption &menu, CMenuPosDataForm *form, const CMenuPosDataForm *clip);
 // Character page portraits: hover selects, a click on a portrait confirms.
 int MenuMouseCharaSelect(CMenuPosDataForm &form, unsigned party, int npc_no, int select);
 // What the mouse drives on the Character page in a retail state.

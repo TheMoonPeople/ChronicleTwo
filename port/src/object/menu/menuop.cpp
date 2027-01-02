@@ -32,6 +32,7 @@
 #include "mg_texture.hpp"
 #include "mglib.hpp"
 #include "movie.hpp"
+#include "options/screen.hpp"
 #include "prespr.hpp"
 #include "savedata.hpp"
 #include "scenesnd.hpp"
@@ -113,20 +114,6 @@ static char *b_2715[3] = {
  *
  */
 static signed char manual_list_mesclstbl[5] = {2, 4, 5, 6, 8};
-
-/**
- *
- * Number of selectable option rows, converted to an integer for navigation.
- *
- */
-float config_option_num_i = 16.0f;
-
-/**
- *
- * Number of option rows used to size the scrollbar.
- *
- */
-static float config_option_num_f = 16.0f;
 
 /**
  *
@@ -218,13 +205,6 @@ static short MovieBgmBattleCheckStopFlag;
  *
  */
 static signed char MovieBattleBGMPhase;
-
-/**
- *
- * Form containing the option choice buttons.
- *
- */
-static CMenuPosDataForm *OptionButtonForm;
 
 /**
  *
@@ -461,6 +441,49 @@ void InitMnOnePictTex() {
     MnOnePictTex[7] = nullptr;
 }
 
+namespace {
+
+/**
+ * Aligns the Options and Help list borders with their corner artwork.
+ */
+void AlignListFrame(CMenuPosDataForm &form) {
+    auto *left = form.GetPartInfo("mnwin3");
+    auto *corner = form.GetPartInfo("mnwin6");
+    auto *bottom = form.GetPartInfo("mnwin7");
+    auto *right_corner = form.GetPartInfo("mnwin8");
+    if (!left || !corner || !bottom || !right_corner) {
+        return;
+    }
+
+    // Row 52 starts the horizontal divider. Row 51 matches the straight sides of the corners.
+    auto &edge_uv = MenuPosData->GetTexGetInfo(left->tex_info_no)->rect;
+    edge_uv.top = 51;
+
+    // Cover the transparent last row of the top corners.
+    for (const char *name : {"mnwin3", "mnwin4", "mnwin5"}) {
+        if (auto *side = form.GetPartInfo(name)) {
+            side->y -= 1.0f;
+            side->h += 1.0f;
+        }
+    }
+
+    // Let the unshadowed side reach the bend. A shadow on the vertical part falls inside the panel.
+    constexpr int straight_height = 10;
+    auto         &corner_uv = MenuPosData->GetTexGetInfo(corner->tex_info_no)->rect;
+    left->h += straight_height;
+    corner->y += straight_height;
+    corner->h -= straight_height;
+    corner_uv.top += straight_height;
+    corner_uv.bottom -= straight_height;
+
+    // The three bottom pieces must meet without drawing their shadows twice.
+    corner->w = bottom->x - corner->x;
+    corner_uv.right = static_cast<int>(corner->w);
+    bottom->w = right_corner->x - bottom->x;
+}
+
+} // namespace
+
 void MenuManualInit(mgCMemory *memory, int *tex_block, int open_type) {
     CManualMenu            *menu = {};
     u_int                  *pack = {};
@@ -514,6 +537,7 @@ void MenuManualInit(mgCMemory *memory, int *tex_block, int open_type) {
     StaticMenuLocalStack2.stShareBuffer(StaticMenuLocalStack, std::span(StaticMenuLocalStack.stGetTop(), static_cast<std::size_t>(free_size)));
     AttachMessageForm();
     LocalMenuBGForm = MenuPosData->GetFormInfo("op_bg");
+    AlignListFrame(*LocalMenuBGForm);
     LocalMenuClipForm = MenuPosData->GetFormInfo("clip0");
     CManualPtr->script = reinterpret_cast<char *>(AssetDirectoryRead(pack, "manual_com.cfg.json", &CManualPtr->script_size));
     main_messages = GetMenuMainMessageBuffer();
@@ -1223,11 +1247,6 @@ int CMenuOption::KeyStep() {
     int finished = {};
     int move_type = {};
     int frame_end = {};
-    int changed = {};
-    int movement = {};
-    int keys = {};
-    int pushed = {};
-    int prev_choice = {};
 
     finished = false;
     move_type = 2;
@@ -1279,102 +1298,29 @@ int CMenuOption::KeyStep() {
             if (frame_end != 0) {
                 CBaseMenuClass::ExeScript("\x8FI\x97\xB9\x8F\x88\x97\x9D");
 
-                if (MenuConfigPtr != nullptr) {
-                    dc2::log::PrintGame("cam_ctrl[0]  : %d\n", MenuConfigPtr->eye_reverse);
-                    dc2::log::PrintGame("cam_ctrl[1]  : %d\n", MenuConfigPtr->rot_normal);
-
-                    if (MenuConfigPtr->sound_mode != 0) {
-                        CSnd.SetStereoMode(0);
-                    } else {
-                        CSnd.SetStereoMode(1);
-                    }
-                }
-
                 MenuCommonInfo->SetMoveMethod(2);
                 finished = true;
             }
 
             break;
         case MENU_ASK_MODE_NONE:
-            changed = false;
-            MenuCommonInfo->CheckSelectKey();
-            pushed = MenuCommonInfo->CheckPushButton();
-            keys = MenuCommonInfo->CheckLRKey();
-            movement = MenuListSelectKeyCheck(keys, 9);
-
-            if (MenuKeySelectCheck(movement, &select, &top, 0, fptosi(config_option_num_i), 9,
-                                   MENU_CURSOR_LIMIT_CLAMP) != 0) {
-                changed = true;
+            if (!options::Step(*this)) {
+                break;
             }
 
-            prev_choice = choice;
+            mode = MENU_ASK_MODE_CLOSE;
+            dc2::memory::CopyTrackedBytes(MenuConfigPtr, &config, sizeof(config));
+            CSnd.SetStereoMode(config.sound_mode == 0);
+            MenuCommonInfo->SetMoveMethod(-1);
+            MenuCommonInfo->SetWakuType(-1);
 
-            if (keys & MENU_SELECT_KEY_LEFT) {
-                choice = prev_choice - 1;
-            }
-
-            if (keys & MENU_SELECT_KEY_RIGHT) {
-                choice += 1;
-            }
-
-            if (choice < 0) {
-                choice = 0;
-            }
-
-            if (choice_num[select] <= choice) {
-                choice = choice_num[select] - 1;
-            }
-
-            if (prev_choice != choice) {
-                changed = true;
-            }
-
-            if (changed) {
-                MenuSePlay(SYSTEM_SE_CURSOR);
-            }
-
-            switch (ConvertCheckPushButton(pushed)) {
-                case MENU_PUSH_BUTTON_DECIDE:
-                    if (select == OPTION_ITEM_CAPTIONS) {
-                        config.caption_off = choice;
-                    } else if (select == OPTION_ITEM_PAUSE_OVERLAY) {
-                        config.pause_overlay_off = choice;
-                    } else if (select == OPTION_ITEM_CAMERA_VERTICAL) {
-                        config.eye_reverse = choice;
-                    } else if (select == OPTION_ITEM_CAMERA_ROTATION) {
-                        config.rot_normal = choice;
-                    } else if (select != OPTION_ITEM_ANGER_COUNTER || config.enemy_hp != 1) {
-                        *value[select] = choice;
-
-                        if (select == OPTION_ITEM_ENEMY_HP && choice == 1) {
-                            *value[OPTION_ITEM_ANGER_COUNTER] = 1;
-                        }
-                    }
-
-                    UpdateOptionForm();
-                    MenuSePlay(SYSTEM_SE_DECIDE);
-                    break;
-                case MENU_PUSH_BUTTON_SQUARE:
-                    MenuSePlay(SYSTEM_SE_DECIDE);
-                    InitSV_CONFIG_OPTION(&config);
-                    UpdateOptionForm();
-                    break;
-                case MENU_PUSH_BUTTON_CANCEL:
-                    mode = MENU_ASK_MODE_CLOSE;
-                    dc2::memory::CopyTrackedBytes(MenuConfigPtr, &config, sizeof(config));
-                    MenuCommonInfo->SetMoveMethod(-1);
-                    MenuCommonInfo->SetWakuType(-1);
-
-                    if (MenuArg.open_type == MENU_OPEN_OPTION) {
-                        CBaseMenuClass::ExeScript("PREEND_T");
-                    } else {
-                        MenuMainFrameModeSet(MENU_MAIN_FRAME_RETURN_UP, false);
-                        ReturnMenuIntern(0);
-                        MenuCommonInfo->SetWakuType(-1);
-                        CBaseMenuClass::ExeScript("PREEND");
-                    }
-
-                    break;
+            if (MenuArg.open_type == MENU_OPEN_OPTION) {
+                CBaseMenuClass::ExeScript("PREEND_T");
+            } else {
+                MenuMainFrameModeSet(MENU_MAIN_FRAME_RETURN_UP, false);
+                ReturnMenuIntern(0);
+                MenuCommonInfo->SetWakuType(-1);
+                CBaseMenuClass::ExeScript("PREEND");
             }
 
             break;
@@ -1382,55 +1328,17 @@ int CMenuOption::KeyStep() {
 
     CalcTex();
     MenuPosData->FormStep();
-    {
-        IntPair pos = {0, 0};
-        IntPair size = {0, 0};
-        IntPair velocity = {-48, 0};
-        int     limit[2];
-        char    name[0x20];
-        int     row_no = {};
-        int     choice_no = {};
 
-        switch (mode) {
-            case MENU_ASK_MODE_OPEN:
-                if (MenuArg.open_type != MENU_OPEN_OPTION) {
-                    break;
-                }
-                [[fallthrough]];
-            case MENU_ASK_MODE_NONE:
-                row_no = select;
-                choice_no = choice;
-
-                if (row_no < 10) {
-                    std::snprintf(name, sizeof(name), "INDEX0%d%d", row_no, choice_no);
-                } else {
-                    std::snprintf(name, sizeof(name), "INDEX%d%d", row_no, choice_no);
-                }
-
-                OptionButtonForm->GetPutPosXY(name, pos.x, pos.y);
-                pos.x -= 2;
-                pos.y -= 3;
-                std::snprintf(name, sizeof(name), "op_waku%d", select);
-                MenuPosData->GetEtcTblValue(name, size.x, size.y);
-                MenuCommonInfo->SetWakuWH(0, size.x, size.y);
-                MenuPosData->GetEtcTblValue("op_cursorlimmit", limit[0], limit[1]);
-                if (LocalMenuBGForm != nullptr) {
-                    int base[2];
-                    LocalMenuBGForm->GetPutPosXY("base_msg", base[0], base[1]);
-                    limit[1] = PortOptionCursorBottom(limit[1], pos.y, fptosi(list_y - 3.0f), base[1] - top * 24 - 3);
-                }
-
-                if (pos.y < limit[0]) {
-                    pos.y = limit[0];
-                }
-
-                if (limit[1] < pos.y) {
-                    pos.y = limit[1];
-                }
-
-                MenuCommonInfo->MenuPosStep(&pos.x, &velocity.x);
-                break;
-        }
+    if (mode == MENU_ASK_MODE_NONE || (mode == MENU_ASK_MODE_OPEN && MenuArg.open_type == MENU_OPEN_OPTION)) {
+        const options::State &state = options::g_screen;
+        const options::Cell   cell = options::Cells(options::SelectedRow(state))[options::SelectedCell(state, config)];
+        IntPair               velocity = {-48, 0};
+        // Keep the cursor at its destination while the list scrolls underneath it.
+        IntPair pos = {fptosi(state.layout.x) + cell.x - 2,
+                       fptosi(state.layout.y) + options::RowsTop(state.page) - 3 +
+                           (state.row[state.page] - state.first[state.page]) * options::kRowStep};
+        MenuCommonInfo->SetWakuWH(0, cell.w - 6, options::kPlateHeight - 8);
+        MenuCommonInfo->MenuPosStep(&pos.x, &velocity.x);
 
         if (cursor_jump) {
             MenuCommonInfo->MenuSetPos(pos.x, pos.y);
@@ -1441,257 +1349,36 @@ int CMenuOption::KeyStep() {
 }
 
 void CMenuOption::CalcTex() {
-    CMenuPosDataForm   *bg_form = {};
-    int                 slide_in = {};
-    int                 slide_in_flag = {};
-    float              *left_top = {};
-    int                 xy[2];
-    float               speed = {};
-    float               target = {};
-    signed char        *list_tbl = {};
-    int                 list = {};
-    CMenuPosDataForm   *mes_form = {};
-    CMenuPosDataForm   *clip_form = {};
-    int                 item_pos[10][2];
-    int                 item = {};
-    CMenuPosDataForm   *form = {};
-    MENUFORMPARTS_TYPE *bar[3];
-    int                 scroll_range[2];
-
-    bg_form = LocalMenuBGForm;
+    CMenuPosDataForm *bg_form = LocalMenuBGForm;
 
     if (bg_form == nullptr) {
         return;
     }
 
-    slide_in = false;
-    slide_in_flag = false;
-    left_top = GetMenuMainFrameLeftTopPos(0);
-    xy[0] = fptosi(left_top[0]);
-    xy[1] = fptosi(480.0f + left_top[1]);
+    const bool slide_in = GetMenuMainFrameEndFlag() == 0;
+    float     *left_top = GetMenuMainFrameLeftTopPos(0);
+    bg_form->x = static_cast<float>(fptosi(left_top[0]));
 
-    if (GetMenuMainFrameEndFlag() == 0) {
-        slide_in = true;
-        slide_in_flag = true;
-        bg_form->x = static_cast<float>(xy[0]);
-        bg_form->y = static_cast<float>(xy[1]);
-    } else {
-        bg_form->x = static_cast<float>(xy[0]);
+    if (slide_in) {
+        bg_form->y = static_cast<float>(fptosi(480.0f + left_top[1]));
     }
 
-    bg_form->GetPutPosXY("base_msg", xy[0], xy[1]);
-    speed = 3.5f;
-
-    if (mode == MENU_ASK_MODE_CLOSE) {
-        speed = 2.0f;
-    }
-
-    target = static_cast<float>(xy[1] - top * 24);
-    CalcMenu1(target, &list_y, speed, speed, 0);
-
-    if (static_cast<float>(xy[1]) < list_y) {
-        list_y = target;
-    }
-
-    xy[1] = fptosi(list_y);
-    list_tbl = manual_list_mesclstbl;
-
-    for (list = 0; list < 3; list++) {
-        for (item = 0; item < 10; item++) {
-            item_pos[item][0] = xy[0];
-            item_pos[item][1] = xy[1];
-            xy[1] += 24;
-        }
-
-        MenuDCMsg[list_tbl[list]]->SetMsgItemPos(&item_pos[0][0], 10);
-    }
-
-    form = OptionButtonForm;
-
-    if (form != nullptr) {
-        xy[1] = fptosi(list_y - 3.0f);
-        form->x = static_cast<float>(xy[0]);
-        form->y = static_cast<float>(xy[1]);
-    }
-
-    bg_form->GetPutPosXY("info_msg", xy[0], xy[1]);
-    mes_form = MenuMesForm[3];
-
-    if (mes_form != nullptr) {
-        mes_form->x = static_cast<float>(xy[0]);
-        mes_form->y = static_cast<float>(xy[1]);
-    }
-
-    bar[0] = bg_form->GetPartInfo("bar0");
-    bar[1] = bg_form->GetPartInfo("bar1");
-    bar[2] = bg_form->GetPartInfo("bar2");
-    bg_form->GetPutPosXY("scrlbase", item_pos[0][0], item_pos[0][1]);
+    options::State &state = options::g_screen;
+    const int       top = state.first[state.page];
+    const int       shown = options::RowsShown(state.page);
+    const float     rest = bg_form->y + static_cast<float>(options::RowsTop(state.page));
+    const float     speed = mode == MENU_ASK_MODE_CLOSE ? 2.0f : 3.5f;
+    CalcMenu1(rest - static_cast<float>(top * options::kRowStep), &list_y, speed, speed, slide_in || cursor_jump);
+    MENUFORMPARTS_TYPE *bar[3] = {bg_form->GetPartInfo("bar0"), bg_form->GetPartInfo("bar1"), bg_form->GetPartInfo("bar2")};
+    int                 bar_pos[2];
+    int                 scroll_range[2];
+    bg_form->GetPutPosXY("scrlbase", bar_pos[0], bar_pos[1]);
     MenuPosData->GetEtcTblValue("manualbarwh", scroll_range[0], scroll_range[1]);
+    state.layout = {.x = bg_form->x, .y = bg_form->y, .list_y = list_y, .bar_x = static_cast<float>(bar_pos[0])};
 
-    if (!slide_in_flag) {
-        LocalFunc_AdjustScrlBar(
-            bar, &item_pos[0][0], scroll_range, top, config_option_num_f, 9.0f, slide_in);
-    }
-
-    if (LocalMenuClipForm != nullptr) {
-        bg_form->GetPutPosXY("msg_clip", xy[0], xy[1]);
-        clip_form = LocalMenuClipForm;
-        clip_form->x = static_cast<float>(xy[0]);
-        clip_form->y = static_cast<float>(xy[1]);
-    }
-}
-
-void CMenuOption::DefaultButton(MENUFORMPARTS_TYPE **row) {
-    int i = {};
-
-    for (i = 0; i < OPTION_BUTTON_NUM; i++) {
-        if (row[i] != nullptr) {
-            row[i]->rgba[0] = 0x40;
-            row[i]->rgba[1] = 0x40;
-            row[i]->rgba[2] = 0x40;
-        }
-    }
-}
-
-void CMenuOption::EnableButton(MENUFORMPARTS_TYPE *button) {
-    button->rgba[0] = 0x80;
-    button->rgba[1] = 0x80;
-    button->rgba[2] = 0x80;
-}
-
-void CMenuOption::UpdateOptionForm() {
-    SV_CONFIG_OPTION    *config = {};
-    MENUFORMPARTS_TYPE **row = {};
-    int                  i = {};
-    int                  offset = {};
-    MENUFORMPARTS_TYPE **loop_row = {};
-
-    if (OptionButtonForm != nullptr) {
-        config = &this->config;
-
-        if (config != nullptr) {
-            row = button[OPTION_ITEM_CURSOR_MEMORY];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->cursor_save]);
-            }
-
-            row = button[OPTION_ITEM_VIBRATION];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->vibration]);
-            }
-
-            row = button[OPTION_ITEM_MESSAGE_SPEED];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->message_speed]);
-            }
-
-            row = button[OPTION_ITEM_SOUND_MODE];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->sound_mode]);
-            }
-
-            row = button[OPTION_ITEM_TIME_SPEED];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->fast_time]);
-            }
-
-            loop_row = button[OPTION_ITEM_MINIMAP];
-
-            if (loop_row != nullptr) {
-                DefaultButton(loop_row);
-
-                for (i = 0, offset = 0; i < OPTION_BUTTON_NUM; i++, offset += sizeof(MENUFORMPARTS_TYPE *)) {
-                    if (config->map == i) {
-                        EnableButton(*reinterpret_cast<MENUFORMPARTS_TYPE **>(reinterpret_cast<u8 *>(loop_row) + offset));
-                    }
-                }
-            }
-
-            row = button[OPTION_ITEM_DAMAGE_NUMBERS];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->damage_off]);
-            }
-
-            row = button[OPTION_ITEM_ENEMY_HP];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->enemy_hp]);
-            }
-
-            row = button[OPTION_ITEM_ANGER_COUNTER];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-
-                if (config->enemy_hp == 0) {
-                    EnableButton(row[config->anger_counter]);
-                }
-            }
-
-            row = button[OPTION_ITEM_UNK_9];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->unk_24]);
-            }
-
-            row = button[OPTION_ITEM_MONSTER_NAME];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->monster_name]);
-            }
-
-            row = button[OPTION_ITEM_DEPTH_OF_FIELD];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->dof_off]);
-            }
-
-            row = button[OPTION_ITEM_CAPTIONS];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->caption_off]);
-            }
-
-            row = button[OPTION_ITEM_PAUSE_OVERLAY];
-
-            if (row != nullptr) {
-                DefaultButton(row);
-                EnableButton(row[config->pause_overlay_off]);
-            }
-
-            row = button[OPTION_ITEM_CAMERA_VERTICAL];
-
-            if (LanguageCode > LANG_JAPANESE) {
-                if (row != nullptr) {
-                    DefaultButton(row);
-                    EnableButton(row[config->eye_reverse]);
-                }
-
-                row = button[OPTION_ITEM_CAMERA_ROTATION];
-
-                if (row != nullptr) {
-                    DefaultButton(row);
-                    EnableButton(row[config->rot_normal]);
-                }
-            }
-        }
+    if (!slide_in) {
+        const int count = std::max(shown, static_cast<int>(options::Pages()[state.page].rows.size()));
+        LocalFunc_AdjustScrlBar(bar, bar_pos, scroll_range, top, static_cast<float>(count), static_cast<float>(shown), false);
     }
 }
 
@@ -1703,11 +1390,7 @@ void MenuOptionInit(mgCMemory *memory, int *tex_block, int open_type) {
     dc2::text::MessageTable main_messages{};
     int                     block = {};
     mgCTextureManager      *textures = {};
-    int                     option = {};
-    int                     choice = {};
     int                     free_size = {};
-    char                    prefix[0x20];
-    char                    name[0x20];
 
     free_size = memory->stGetRest();
     StaticMenuLocalStack.stShareBuffer(*memory, std::span(memory->stGetTop(), static_cast<std::size_t>(free_size)));
@@ -1716,16 +1399,7 @@ void MenuOptionInit(mgCMemory *memory, int *tex_block, int open_type) {
 
     CMenuOptionPtr = menu;
     menu->SetTexBlock(tex_block);
-    CMenuOptionPtr->select = 0;
-    CMenuOptionPtr->top = 0;
-    config_option_num_i = 14.0f;
-    config_option_num_f = 14.0f;
-
-    if (LanguageCode > LANG_JAPANESE) {
-        config_option_num_i = 16.0f;
-        config_option_num_f = 16.0f;
-    }
-
+    options::Open();
     pack = reinterpret_cast<u_int *>(memory->stack);
     textures = &mgTexManager;
     block = CMenuOptionPtr->tex_block[0];
@@ -1745,54 +1419,24 @@ void MenuOptionInit(mgCMemory *memory, int *tex_block, int open_type) {
 
     AttachMessageForm();
     LocalMenuBGForm = MenuPosData->GetFormInfo("op_bg");
-    LocalMenuClipForm = MenuPosData->GetFormInfo("clip0");
-    OptionButtonForm = MenuPosData->GetFormInfo("Op_Switch");
-
-    for (option = 0; option < OPTION_ITEM_MAX; option++) {
-        if (option < 10) {
-            std::snprintf(prefix, sizeof(prefix), "INDEX0%d", option);
-        } else {
-            std::snprintf(prefix, sizeof(prefix), "INDEX%d", option);
-        }
-
-        for (choice = 0; choice < OPTION_BUTTON_NUM; choice++) {
-            CMenuOptionPtr->button[option][choice] = nullptr;
-
-            if (OptionButtonForm != nullptr) {
-                std::snprintf(name, sizeof(name), "%s%d", prefix, choice);
-                CMenuOptionPtr->button[option][choice] = OptionButtonForm->GetPartInfo(name);
-            }
-        }
-    }
+    AlignListFrame(*LocalMenuBGForm);
 
     dc2::memory::CopyTrackedBytes(&CMenuOptionPtr->config, MenuConfigPtr, sizeof(CMenuOptionPtr->config));
-    dc2::memory::CopyTrackedBytes(&CMenuOptionPtr->config_backup, MenuConfigPtr, sizeof(CMenuOptionPtr->config_backup));
     CMenuOptionPtr->script = reinterpret_cast<char *>(AssetDirectoryRead(pack, "opt_com.cfg.json", &CMenuOptionPtr->script_size));
-    CMenuOptionPtr->value[OPTION_ITEM_CURSOR_MEMORY] = &CMenuOptionPtr->config.cursor_save;
-    CMenuOptionPtr->value[OPTION_ITEM_VIBRATION] = &CMenuOptionPtr->config.vibration;
-    CMenuOptionPtr->value[OPTION_ITEM_MESSAGE_SPEED] = &CMenuOptionPtr->config.message_speed;
-    CMenuOptionPtr->value[OPTION_ITEM_SOUND_MODE] = &CMenuOptionPtr->config.sound_mode;
-    CMenuOptionPtr->value[OPTION_ITEM_TIME_SPEED] = &CMenuOptionPtr->config.fast_time;
-    CMenuOptionPtr->value[OPTION_ITEM_MINIMAP] = &CMenuOptionPtr->config.map;
-    CMenuOptionPtr->value[OPTION_ITEM_DAMAGE_NUMBERS] = &CMenuOptionPtr->config.damage_off;
-    CMenuOptionPtr->value[OPTION_ITEM_ENEMY_HP] = &CMenuOptionPtr->config.enemy_hp;
-    CMenuOptionPtr->value[OPTION_ITEM_ANGER_COUNTER] = &CMenuOptionPtr->config.anger_counter;
-    CMenuOptionPtr->value[OPTION_ITEM_UNK_9] = &CMenuOptionPtr->config.unk_24;
-    CMenuOptionPtr->value[OPTION_ITEM_MONSTER_NAME] = &CMenuOptionPtr->config.monster_name;
-    CMenuOptionPtr->value[OPTION_ITEM_DEPTH_OF_FIELD] = &CMenuOptionPtr->config.dof_off;
-
-    for (int item = 0; static_cast<float>(item) < config_option_num_i; item++) {
-        CMenuOptionPtr->choice_num[item] = 2;
-    }
-
-    CMenuOptionPtr->choice_num[OPTION_ITEM_MINIMAP] = 3;
-    CMenuOptionPtr->UpdateOptionForm();
     main_messages = GetMenuMainMessageBuffer();
     MenuCommandAnalyzeInfo.mes_buff[0] = MenuDCMsg[2]->buff;
     MenuCommandAnalyzeInfo.mes_buff[1] = main_messages;
     MenuCommandAnalyzeInfo.system_mes_buff[0] = GetSystemMesBuffer();
     MenuCommandAnalyzeInfo.system_mes_buff[1] = main_messages;
     CMenuOptionPtr->ExeScript("MSG\x8F\x89\x8A\xFA\x89\xBB");
+
+    // Hide the original messages because the menu draws its own labels and help.
+    for (const char *name : {"msg2", "msg3", "msg4", "msg5"}) {
+        if (CMenuPosDataForm *form = MenuPosData->GetFormInfo(name); form != nullptr) {
+            form->draw_flag = 0;
+        }
+    }
+
     MenuMainFrameModeSet(MENU_MAIN_FRAME_LEAVE_UP, true);
     MenuCommonInfo->SetMoveMethod(-1);
 }
@@ -2736,16 +2380,3 @@ void SubGameSaveDraw() {
  *
  */
 u8 MenuMapInfoSave[0xC];
-
-#include "common.h"
-
-#include <algorithm>
-
-#include "stubs/menuop.hpp"
-
-// Retail clamps the Options cursor to op_cursorlimmit while the list scrolls. PAL's bottom limit lies
-// above the ninth shown row, so this moves it down to the selected row's place in the settled list:
-// the cursor's y less how far the button form still has to move. It never moves the limit up.
-int PortOptionCursorBottom(int limit, int cursor_y, int form_y, int rest_form_y) {
-    return std::max(limit, cursor_y - form_y + rest_form_y);
-}

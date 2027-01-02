@@ -10,12 +10,13 @@
 #include <type_traits>
 #include <utility>
 
+#include "menuop.hpp"
 #include "platform/input.hpp"
 
 namespace options {
 namespace {
 
-// {0, 0} is the desktop size.
+// A zero width and height let the window manager choose the size.
 constexpr std::array<DisplayModeSize, 6> kPresetSizes{
     {{.width = 0, .height = 0},
      {.width = 800, .height = 600},
@@ -25,7 +26,37 @@ constexpr std::array<DisplayModeSize, 6> kPresetSizes{
      {.width = 1920, .height = 1080}}
 };
 
-std::vector<DisplayModeSize> g_sizes(kPresetSizes.begin(), kPresetSizes.end());
+/** Display modes available when the menu opened. */
+std::vector<DisplayModeSize> g_display_modes;
+
+// Most of the save's options store zero for on.
+constexpr PlateChoice kOnIsZero[]{
+    {.plate = Plate::On,  .value = 0},
+    {.plate = Plate::Off, .value = 1}
+};
+constexpr PlateChoice kOnIsOne[]{
+    {.plate = Plate::On,  .value = 1},
+    {.plate = Plate::Off, .value = 0}
+};
+constexpr PlateChoice kNormalIsZero[]{
+    {.plate = Plate::Normal, .value = 0},
+    {.plate = Plate::Fast,   .value = 1}
+};
+
+constexpr PlateChoice kAudioOutput[]{
+    {.plate = Plate::Stereo, .value = 0},
+    {.plate = Plate::Mono,   .value = 1}
+};
+constexpr PlateChoice kMapSizes[]{
+    {.plate = Plate::One,   .value = SV_CONFIG_MAP_OFF  },
+    {.plate = Plate::Two,   .value = SV_CONFIG_MAP_SMALL},
+    {.plate = Plate::Three, .value = SV_CONFIG_MAP_LARGE}
+};
+
+template <auto Member>
+void Default(Config &c) {
+    c.*Member = Config{}.*Member;
+}
 
 template <auto Member>
 Row Choice(const char *key, const char *label, const char *help, const std::vector<std::string> &names) {
@@ -36,7 +67,31 @@ Row Choice(const char *key, const char *label, const char *help, const std::vect
         const int n = static_cast<int>(names.size());
         c.*Member = static_cast<Value>((static_cast<int>(c.*Member) + direction + n) % n);
     };
+    row.reset = Default<Member>;
     return row;
+}
+
+/**
+ * Adds On and Off buttons to a two-state setting.
+ */
+Row WithToggleButtons(Row row, bool (*on)(const Config &)) {
+    row.choices = kOnIsOne;
+    row.get = [on](const Config &c, const SV_CONFIG_OPTION &) { return on(c) ? 1 : 0; };
+    row.set = [on, step = row.step](Config &c, SV_CONFIG_OPTION &, int value) {
+        if (on(c) != (value != 0)) {
+            step(c, 1);
+        }
+    };
+    return row;
+}
+
+template <auto Member>
+Row Toggle(const char *key, const char *label, const char *help) {
+    Row row{.key = key, .label = label, .help = help};
+    row.value = [](const Config &c) { return c.*Member ? "On" : "Off"; };
+    row.step = [](Config &c, int) { c.*Member = !(c.*Member); };
+    row.reset = Default<Member>;
+    return WithToggleButtons(std::move(row), [](const Config &c) { return c.*Member; });
 }
 
 template <auto Member>
@@ -51,8 +106,7 @@ Row Number(const char *key, const char *label, const char *help, const std::vect
         return std::format("{:.3g}{}", n * display_scale, suffix);
     };
     row.step = [values](Config &c, int direction) {
-        // Preserve a hand-edited value until this row is changed. Move to the next preset,
-        // rather than rounding first and skipping a value on either side of it.
+        // Start from the exact value so a custom setting never skips the nearest preset.
         const double current = c.*Member;
         if (direction > 0) {
             for (double n : values) {
@@ -70,17 +124,108 @@ Row Number(const char *key, const char *label, const char *help, const std::vect
             }
         }
     };
+    row.reset = Default<Member>;
     return row;
 }
 
-// V-Sync on presents in FIFO order; off presents at once and may tear.
+/**
+ * Makes a number row a slider over its presets.
+ */
+template <auto Member>
+Row Slider(const char *key, const char *label, const char *help, const std::vector<double> &values,
+           double display_scale = 1.0, const char *suffix = "") {
+    Row row = Number<Member>(key, label, help, values, display_scale, suffix);
+    row.stops = static_cast<int>(values.size());
+    row.stop = [values](const Config &c) {
+        const auto above = std::ranges::find_if(values, [&](double n) { return n > c.*Member + 0.00001; });
+        return std::max(0, static_cast<int>(above - values.begin()) - 1);
+    };
+    row.set_stop = [values](Config &c, int stop) { c.*Member = values.at(static_cast<std::size_t>(stop)); };
+    return row;
+}
+
+/**
+ * Builds a row for an option kept in the save, drawn with the retail buttons.
+ */
+template <auto Member>
+Row Saved(const char *key, const char *label, const char *help, std::span<const PlateChoice> choices) {
+    using Value = std::remove_cvref_t<decltype(SV_CONFIG_OPTION{}.*Member)>;
+    Row row{.key = key, .label = label, .help = help, .choices = choices};
+    row.get = [](const Config &, const SV_CONFIG_OPTION &save) { return static_cast<int>(save.*Member); };
+    row.set = [](Config &, SV_CONFIG_OPTION &save, int value) { save.*Member = static_cast<Value>(value); };
+    return row;
+}
+
+/**
+ * Keeps enemy health and anger indicators visible or hidden together.
+ */
+Row EnemyHp() {
+    Row row = Saved<&SV_CONFIG_OPTION::enemy_hp>("save.enemy_hp", "Enemy HP", "Shows enemies' life and anger in dungeons.", kOnIsZero);
+    row.set = [](Config &, SV_CONFIG_OPTION &save, int value) {
+        save.enemy_hp = value;
+        save.anger_counter = value;
+    };
+    return row;
+}
+
+/**
+ * Routes controller audio to the main speakers at zero volume.
+ */
+Row ControllerVolume() {
+    Row row = Slider<&Config::controller_volume>("audio.controller_volume", "Controller volume", "At 0%, DualSense sounds use the main speakers.", {0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1, 1.25, 1.5, 1.75, 2}, 100, "%");
+    row.value = [value = row.value](const Config &c) { return c.dualsense_speaker ? value(c) : "0%"; };
+    row.stop = [stop = row.stop](const Config &c) { return c.dualsense_speaker ? stop(c) : 0; };
+    row.step = [step = row.step](Config &c, int direction) {
+        if (!c.dualsense_speaker) {
+            if (direction < 0) {
+                return;
+            }
+            c.controller_volume = 0;
+        }
+        step(c, direction);
+        c.dualsense_speaker = c.controller_volume > 0.0f;
+    };
+    row.set_stop = [set_stop = row.set_stop](Config &c, int stop) {
+        set_stop(c, stop);
+        c.dualsense_speaker = c.controller_volume > 0.0f;
+    };
+    row.reset = [](Config &c) {
+        Default<&Config::controller_volume>(c);
+        Default<&Config::dualsense_speaker>(c);
+    };
+    return row;
+}
+
+/**
+ * Lets players choose the original button symbols or a device layout.
+ */
+Row ButtonSymbols() {
+    Row row = Choice<&Config::glyph_device>("input.glyph_device", "Button symbols", "Auto follows the device in use.", {"Auto", "PS3", "PS4", "PS5", "PS5 color", "Xbox", "Switch", "Steam Deck", "Steam Controller", "Keyboard"});
+    row.value = [value = row.value](const Config &c) { return c.glyphs_new ? value(c) : std::string("Original"); };
+    row.step = [](Config &c, int direction) {
+        // The original symbols come before the first style.
+        constexpr int count = static_cast<int>(ConfigGlyphDevice::Keyboard) + 2;
+        const int     current = c.glyphs_new ? static_cast<int>(c.glyph_device) + 1 : 0;
+        const int     next = (current + direction + count) % count;
+        c.glyphs_new = next != 0;
+        c.glyph_device = static_cast<ConfigGlyphDevice>(std::max(0, next - 1));
+    };
+    row.reset = [](Config &c) {
+        Default<&Config::glyphs_new>(c);
+        Default<&Config::glyph_device>(c);
+    };
+    return row;
+}
+
+// V-sync on presents in FIFO order; off presents at once and may tear.
 Row VSync() {
-    Row row{.key = "video.vsync", .label = "V-Sync", .help = "On prevents tearing.\nOff shows each frame at once and may tear."};
+    Row row{.key = "video.vsync", .label = "V-sync", .help = "Syncs frames with the display to prevent tearing."};
     row.value = [](const Config &c) { return std::string(c.present_mode == ConfigPresentMode::Fifo ? "On" : "Off"); };
     row.step = [](Config &c, int) {
         c.present_mode = c.present_mode == ConfigPresentMode::Fifo ? ConfigPresentMode::Immediate : ConfigPresentMode::Fifo;
     };
-    return row;
+    row.reset = Default<&Config::present_mode>;
+    return WithToggleButtons(std::move(row), [](const Config &c) { return c.present_mode == ConfigPresentMode::Fifo; });
 }
 
 // Steps a value through a list of presets, keeping a hand-edited value until the row is changed.
@@ -100,23 +245,25 @@ void StepPreset(Config &c, int direction, std::span<const float> values) {
 constexpr std::array<float, 21> kFovPresets{0, 40, 44, 48, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120};
 
 Row FieldOfView() {
-    Row row{.key = "video.fov", .label = "Field of view", .help = "Horizontal view of the walking and dungeon cameras at 4:3.\nOriginal is 52 degrees. Menus and cutscenes keep theirs."};
+    Row row{.key = "video.fov", .label = "Field of view", .help = "Sets how much you can see. The default is 52°."};
     row.value = [](const Config &c) { return c.fov == 0.0f ? std::string("Original") : std::format("{:.0f}°", c.fov); };
     row.step = [](Config &c, int direction) { StepPreset<&Config::fov>(c, direction, kFovPresets); };
+    row.reset = Default<&Config::fov>;
     return row;
 }
 
 constexpr std::array<float, 10> kRenderScalePresets{0, 0.75f, 1, 1.25f, 1.5f, 1.75f, 2, 2.5f, 3, 4};
 
 Row RenderScale() {
-    Row row{.key = "video.render_scale", .label = "3D resolution", .help = "Lines the 3D scene is drawn at. Lower is cooler and\nlasts longer on battery. Auto follows the display."};
+    Row row{.key = "video.render_scale", .label = "Render resolution", .help = "Auto matches the display. Lower values reduce GPU load."};
     row.value = [](const Config &c) { return c.render_scale == 0.0f ? std::string("Auto") : std::format("{:.0f}p", 480.0f * c.render_scale); };
     row.step = [](Config &c, int direction) { StepPreset<&Config::render_scale>(c, direction, kRenderScalePresets); };
+    row.reset = Default<&Config::render_scale>;
     return row;
 }
 
-Row Resolution() {
-    Row row{.key = "video.width", .label = "Resolution", .help = "Window size. Fullscreen uses the desktop.\nCommand-line --window overrides this setting."};
+Row WindowSize() {
+    Row row{.key = "video.width", .label = "Window size", .help = "Sets the size of the game window in windowed mode."};
     row.value = [](const Config &c) {
         if (c.window_width == 0 && c.window_height == 0) {
             return std::string("Auto");
@@ -124,7 +271,7 @@ Row Resolution() {
         return std::format("{} x {}", c.window_width, c.window_height);
     };
     row.step = [](Config &c, int direction) {
-        auto       sizes = ResolutionList(g_sizes, c.window_width, c.window_height);
+        auto       sizes = ResolutionList(g_display_modes, c.window_width, c.window_height);
         const auto it = std::ranges::find_if(sizes, [&](auto s) {
             return s.width == c.window_width && s.height == c.window_height;
         });
@@ -133,45 +280,46 @@ Row Resolution() {
         c.window_width = next.width;
         c.window_height = next.height;
     };
+    row.reset = [](Config &c) {
+        Default<&Config::window_width>(c);
+        Default<&Config::window_height>(c);
+    };
     return row;
 }
 
 /**
- * Names a binding action for the settings pages.
+ * Names a binding action for the Bindings section.
  */
 std::string ActionLabel(std::string_view action) {
     static constexpr std::pair<std::string_view, const char *> names[] = {
-        {"cross",           "Cross"          },
-        {"circle",          "Circle"         },
-        {"square",          "Square"         },
-        {"triangle",        "Triangle"       },
-        {"up",              "D-pad Up"       },
-        {"down",            "D-pad Down"     },
-        {"left",            "D-pad Left"     },
-        {"right",           "D-pad Right"    },
-        {"start",           "Start"          },
-        {"select",          "Select"         },
-        {"l1",              "L1"             },
-        {"r1",              "R1"             },
-        {"l2",              "L2"             },
-        {"r2",              "R2"             },
-        {"l3",              "L3"             },
-        {"r3",              "R3"             },
-        {"lx-",             "Move left"      },
-        {"lx+",             "Move right"     },
-        {"ly-",             "Move forward"   },
-        {"ly+",             "Move back"      },
-        {"rx-",             "Look left"      },
-        {"rx+",             "Look right"     },
-        {"ry-",             "Look up"        },
-        {"ry+",             "Look down"      },
-        {"walk",            "Walk"           },
-        {"zoom_reset",      "Zoom reset"     },
-        {"fps_toggle",      "Toggle FPS"     },
-        {"debug_menu",      "Developer menu" },
-        {"mode_debug_menu", "Debug menu (R3)"},
-        {"gyro_hold",       "Gyro hold"      },
-        {"quick_loadout",   "Quick loadout"  },
+        {"cross",         "Cross"        },
+        {"circle",        "Circle"       },
+        {"square",        "Square"       },
+        {"triangle",      "Triangle"     },
+        {"up",            "D-pad up"     },
+        {"down",          "D-pad down"   },
+        {"left",          "D-pad left"   },
+        {"right",         "D-pad right"  },
+        {"start",         "Start"        },
+        {"select",        "Select"       },
+        {"l1",            "L1"           },
+        {"r1",            "R1"           },
+        {"l2",            "L2"           },
+        {"r2",            "R2"           },
+        {"l3",            "L3"           },
+        {"r3",            "R3"           },
+        {"lx-",           "Move left"    },
+        {"lx+",           "Move right"   },
+        {"ly-",           "Move forward" },
+        {"ly+",           "Move back"    },
+        {"rx-",           "Look left"    },
+        {"rx+",           "Look right"   },
+        {"ry-",           "Look up"      },
+        {"ry+",           "Look down"    },
+        {"walk",          "Walk"         },
+        {"zoom_reset",    "Reset zoom"   },
+        {"gyro_hold",     "Gyro hold"    },
+        {"quick_loadout", "Quick loadout"},
     };
     for (auto [name, text] : names) {
         if (action == name) {
@@ -181,18 +329,19 @@ std::string ActionLabel(std::string_view action) {
     return std::string(action);
 }
 
+/**
+ * Builds a row for each action that a key, a mouse button or a controller button can be bound to.
+ */
 std::vector<Row> Bindings() {
     std::vector<Row> rows;
     for (const auto &info : InputActions()) {
-        if (info.whole_axis) {
+        // Development shortcuts are bound in config.json only.
+        static constexpr std::string_view development[] = {"developer_menu", "debug_menu", "mode_debug_menu", "fps_toggle"};
+        if (info.whole_axis || std::ranges::contains(development, info.action)) {
             continue;
         }
-        // These host actions have no game-side consumer in this port, or none from a keyboard.
-        if (info.action == "developer_menu" || info.action == "gyro_hold") {
-            continue;
-        }
-        std::string action(info.action);
-        rows.push_back({.key = "input.bindings." + action, .label = ActionLabel(action), .help = "Confirm, then press a key or mouse button.\nEscape cancels. Square restores this binding.", .value = [action](const Config &) { return InputBindingLabel(action); }, .step = {}, .action = action});
+        // Gyro requires a controller. Reset zoom only applies to mouse wheel zoom.
+        rows.push_back({.key = "input.bindings." + std::string(info.action), .label = ActionLabel(info.action), .help = "Select a binding and confirm to change it.", .action = std::string(info.action), .keyboard = info.action != "gyro_hold", .pad = info.pad && info.action != "zoom_reset"});
     }
     return rows;
 }
@@ -223,10 +372,10 @@ constexpr PadButtonNames kPadButtonNames[] = {
     {.button = "rightshoulder", .playstation = "R1", .xbox = "RB", .nintendo = "R"},
     {.button = "lefttrigger", .playstation = "L2", .xbox = "LT", .nintendo = "ZL"},
     {.button = "righttrigger", .playstation = "R2", .xbox = "RT", .nintendo = "ZR"},
-    {.button = "dpup", .playstation = "D-pad Up", .xbox = "D-pad Up", .nintendo = "D-pad Up"},
-    {.button = "dpdown", .playstation = "D-pad Down", .xbox = "D-pad Down", .nintendo = "D-pad Down"},
-    {.button = "dpleft", .playstation = "D-pad Left", .xbox = "D-pad Left", .nintendo = "D-pad Left"},
-    {.button = "dpright", .playstation = "D-pad Right", .xbox = "D-pad Right", .nintendo = "D-pad Right"},
+    {.button = "dpup", .playstation = "D-pad up", .xbox = "D-pad up", .nintendo = "D-pad up"},
+    {.button = "dpdown", .playstation = "D-pad down", .xbox = "D-pad down", .nintendo = "D-pad down"},
+    {.button = "dpleft", .playstation = "D-pad left", .xbox = "D-pad left", .nintendo = "D-pad left"},
+    {.button = "dpright", .playstation = "D-pad right", .xbox = "D-pad right", .nintendo = "D-pad right"},
     {.button = "touchpad", .playstation = "Touchpad", .xbox = "Touchpad", .nintendo = "Touchpad"},
     {.button = "misc1", .playstation = "Mute", .xbox = "Share", .nintendo = "Capture"},
     {.button = "paddle1", .playstation = "Paddle 1", .xbox = "Paddle 1", .nintendo = "Paddle 1"},
@@ -251,29 +400,6 @@ const PadButtonNames *FindPadButton(std::string_view button) {
         }
     }
     return nullptr;
-}
-
-/**
- * Builds settings rows for controller buttons and host actions.
- */
-std::vector<Row> PadBindings() {
-    std::vector<Row> rows;
-    for (const auto &info : InputActions()) {
-        // The developer menu has no consumer in this port, and zoom reset belongs to the mouse wheel's zoom.
-        if (!info.pad || info.action == "developer_menu" || info.action == "zoom_reset") {
-            continue;
-        }
-        std::string action(info.action);
-        const auto  value = [action](const Config &config) {
-            std::string text;
-            for (const std::string &button : InputPadBindingNames(action)) {
-                text += (text.empty() ? "" : ", ") + PadButtonName(button, config);
-            }
-            return text.empty() ? std::string("None") : text;
-        };
-        rows.push_back({.key = "input.gamepad_bindings." + action, .label = ActionLabel(action), .help = "Confirm, then press a controller button. Escape or\nfive seconds cancels. Square restores this binding.", .value = value, .step = {}, .action = action, .pad = true});
-    }
-    return rows;
 }
 
 /**
@@ -329,8 +455,10 @@ void TakeFromOthers(Config &config, std::string_view action, const std::vector<s
     }
 }
 
-// The rows kAppPage leaves out.
-bool PcOnly(std::string_view key) {
+/**
+ * Identifies settings unavailable on iOS and Switch.
+ */
+bool DesktopOnly(std::string_view key) {
     static constexpr std::string_view keys[] = {
 #ifdef __SWITCH__
         "video.interpolation",
@@ -340,79 +468,78 @@ bool PcOnly(std::string_view key) {
         "video.fullscreen",
         "video.width",
         "video.vsync",
-        "audio.dualsense_speaker",
         "audio.controller_volume",
         "input.mouse_sensitivity",
         "input.mouse_invert_y",
         "input.mouse_capture",
-        "input.menu_pointer_speed",
-        "input.menu_pointer_acceleration",
         "input.mouse_zoom",
-        "input.mouse_fixed_look",
     };
     return std::ranges::find(keys, key) != std::end(keys);
 }
 
 std::vector<Page> MakePages() {
+    // clang-format off
     std::vector<Page> pages{
-        {.name = "Display",  .rows = {
-                                Choice<&Config::fullscreen>("video.fullscreen", "Window mode", "Applies immediately. Fullscreen uses the desktop.", {"Windowed", "Fullscreen"}),
-                                Resolution(),
-                                VSync(),
-                                Number<&Config::max_fps>("video.max_fps", "Frame cap", "Limits display frames, not game speed.", {0, 30, 50, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360}, 1, " FPS"),
-                                Choice<&Config::interpolation>("video.interpolation", "Interpolation", "Smooths display frames between game ticks.", {"Off", "On"}),
-                                Choice<&Config::aspect>("video.aspect", "Aspect ratio", "Auto fills the window. 4:3 adds black side bars.", {"Auto", "4:3"}),
-                                Number<&Config::ui_scale>("video.ui_scale", "UI scale", "Scales menus and HUD. Large values can crop the UI.\nUse Left to reduce the scale if it no longer fits.", {0.5, 0.65, 0.75, 0.85, 1, 1.1, 1.25, 1.5}, 100, "%"),
-                                Choice<&Config::font_sharp>("video.text_font", "Text font", "Sharp draws the letters as outlines, clear at any\n"
-                                                                                            "resolution, each spaced by its own width.",
-                                                            {"Original", "Sharp"}),
-                                Choice<&Config::show_fps>("video.show_fps", "Show FPS", "Shows the display and tick rates in a window.", {"Off", "On"}),
-                                FieldOfView(),
-                                RenderScale(),
-                            }  },
-        {.name = "Audio",    .rows = {
-                              Number<&Config::master_volume>("audio.master_volume", "Master volume", "Adjusts all sound, including music and movies.", {0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1}, 100, "%"),
-                              Choice<&Config::soundtrack>("audio.soundtrack", "Soundtrack", "Applies when the next song starts; no restart needed.\nCustom needs soundtrack/soundtrack.json recordings.", {"PS2", "Custom"}),
-                              Choice<&Config::dualsense_speaker>("audio.dualsense_speaker", "DualSense Speaker", "Plays sound effects on a DualSense controller speaker.\nTurn off if you want to keep vanilla experience", {"Off", "On"}),
-                              Number<&Config::controller_volume>("audio.controller_volume", "Controller volume", "DualSense speaker volume, after master volume.", {0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1, 1.25, 1.5, 1.75, 2}, 100, "%"),
-                          }      },
+        {.name = "Video", .rows = {
+            Choice<&Config::fullscreen>("video.fullscreen", "Window mode", "Fullscreen uses the desktop's resolution.", {"Windowed", "Fullscreen"}),
+            WindowSize(),
+            VSync(),
+            Number<&Config::max_fps>("video.max_fps", "Frame rate limit", "Sets the maximum frames per second.", {0, 30, 50, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360}, 1, " FPS"),
+            Toggle<&Config::interpolation>("video.interpolation", "Motion smoothing", "Adds frames between game updates for smoother motion."),
+            Choice<&Config::aspect>("video.aspect", "Aspect ratio", "Auto fills the window. 4:3 adds bars at the sides.", {"Auto", "4:3"}),
+            RenderScale(),
+            FieldOfView(),
+            Slider<&Config::camera_distance>("input.camera_distance", "Camera distance", "Sets how far behind you the camera follows.", {.5, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2}, 100, "%"),
+            Saved<&SV_CONFIG_OPTION::dof_off>("save.dof", "Background blur", "Blurs distant objects in dungeons.", kOnIsOne),
+            Toggle<&Config::show_fps>("video.show_fps", "Show FPS", "Shows frames and game updates per second."),
+        }},
+        {.name = "Audio", .rows = {
+            Slider<&Config::master_volume>("audio.master_volume", "Master volume", "All sound, including music and movies.", {0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1}, 100, "%"),
+            Saved<&SV_CONFIG_OPTION::sound_mode>("save.sound_mode", "Audio output", "Mono plays the same sound on both sides.", kAudioOutput),
+            Choice<&Config::soundtrack>("audio.soundtrack", "Soundtrack", "Custom music starts with the next track.", {"PS2", "Custom"}),
+            ControllerVolume(),
+        }},
         {.name = "Controls", .rows = {
-                                 Number<&Config::mouse_sensitivity>("input.mouse_sensitivity", "Mouse sensitivity", "Camera turn per count of mouse movement.", {.01, .025, .05, .075, .1, .15, .2, .3, .5, .75, 1}),
-                                 Choice<&Config::mouse_invert_y>("input.mouse_invert_y", "Invert mouse Y", "Reverses vertical mouse look.", {"Off", "On"}),
-                                 Choice<&Config::mouse_capture>("input.mouse_capture", "Capture mouse", "Keeps the pointer inside the game.\nRelease with a configured mouse-release key.", {"Off", "On"}),
-                                 Number<&Config::menu_pointer_speed>("input.menu_pointer_speed", "Menu pointer speed", "Menu hand speed while the mouse is captured.\n100% moves it one window pixel per count.", {.5, .75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4}, 100, "%"),
-                                 Choice<&Config::menu_pointer_acceleration>("input.menu_pointer_acceleration", "Menu pointer acceleration", "Fast mouse motion moves the menu hand further.\nSlow motion keeps its precision.", {"Off", "On"}),
-                                 Number<&Config::stick_sensitivity>("input.stick_sensitivity", "Stick sensitivity", "Scales controller stick response.", {.5, .75, 1, 1.1, 1.2, 1.33, 1.5, 1.75, 2, 2.5, 3}),
-                                 Choice<&Config::stick_invert_x>("input.stick_invert_x", "Invert stick X", "Reverses the right stick's horizontal axis.", {"Off", "On"}),
-                                 Choice<&Config::stick_invert_y>("input.stick_invert_y", "Invert stick Y", "Reverses the right stick's vertical axis.", {"Off", "On"}),
-                                 Choice<&Config::dualsense_haptics>("input.dualsense_haptics", "DualSense haptics", "Plays vibration on a DualSense's HD actuators.\nFull adds quakes and hit, weapon and monster effects.", {"Off", "Vibration", "Full"}),
-                                 Number<&Config::haptics_strength>("input.haptics_strength", "Haptics strength", "DualSense actuator strength.", {0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2}, 100, "%"),
-                                 Choice<&Config::glyphs_new>("input.glyphs", "Button symbols", "New redraws the game's button symbols from glyphs/.\nOriginal keeps the PlayStation art.", {"Original", "New"}),
-                                 Choice<&Config::glyph_device>("input.glyph_device", "Glyph style", "Auto follows the last device used.\nKeyboard prompts follow your current bindings.", {"Auto", "PS3", "PS4", "PS5", "PS5 Color", "Xbox", "Switch", "Steam Deck", "Steam Controller", "Keyboard"}),
-                                 Choice<&Config::keyboard_walk>("input.keyboard_walk", "Keyboard movement", "Run: keys run and the Walk key walks.\nWalk: keys walk and the Walk key runs.", {"Run", "Walk"}),
-                                 Choice<&Config::mouse_zoom>("input.mouse_zoom", "Mouse wheel zoom", "Wheel changes camera distance while walking.\nMenus use the wheel for selection instead.", {"Off", "On"}),
-                                 Choice<&Config::mouse_fixed_look>("input.mouse_fixed_look", "Fixed camera mouse look", "Gently look around fixed-camera rooms.\nThe view returns when the mouse rests.", {"Off", "On"}),
-                                 Number<&Config::camera_distance>("input.camera_distance", "Camera distance", "How far the walking camera follows. 100% is the\narea's own distance; walls still pull it in.", {.5, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2}, 100, "%"),
-                             }},
-        {.name = "Game",     .rows = {
-                             Choice<&Config::autosave>("game.autosave", "Autosave", "Saves on arriving in a town or on a dungeon floor.\nThe load screen lists it first.", {"Off", "On"}),
-                             Choice<&Config::quick_loadout_plate>("game.quick_loadout_title", "Quick loadout title", "How the D-pad down panel shows its title:\non a bar, or on a plate like the EXP gauge's.", {"Bar", "Plate"}),
-                             Choice<&Config::skip_intro>("game.skip_intro", "Skip intro", "Boots past the Sony text, the copyright notice\nand the Level-5 logo to the title screen.", {"Off", "On"}),
-                             Choice<&Config::auto_use_event_item>("game.auto_use_event_item", "Auto-use event items", "An event that asks for one item you carry\nis handed it without the item picker.", {"Off", "On"}),
-                             Choice<&Config::spheda_handicap>("game.spheda_handicap", "Spheda handicap", "Extra shots added to each Spheda hole's par.\nOff is the original game.", {"Off", "+1", "+2", "+3", "+4", "+5"}),
-                             Choice<&Config::floor_info_monsters>("game.floor_info_monsters", "Floor monster list", "Triangle on a floor's info lists its monsters, drops and\ngate key carrier (spoilers). Off is the original game.", {"Off", "On"}),
-                             Choice<&Config::more_monsters>("game.more_monsters", "More monsters", "Floors hold up to 60 monsters instead of 24, and all of\nthem in range show and act. Applies from the next floor.", {"Off", "On"}),
-                             Choice<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster attack starts at 33 or more and grows twice\nas fast per level. Monica's defence is used if higher.", {"Off", "On"}),
-                             Choice<&Config::transformation_exp>("game.transformation_exp", "Transformation EXP", "Monster badges gain twice the absorption\nwhile Monica is transformed.", {"Off", "On"}),
-                             Choice<&Config::shared_badge_exp>("game.shared_badge_exp", "Shared badge EXP", "A quarter of Monica's absorption also goes\nto every other monster badge.", {"Off", "On"}),
-                             Choice<&Config::debug_mode>("game.debug_mode", "Debug mode", "Unlocks the developer menu and debug controls.\nThe boot unlock applies from the next start.", {"Off", "On"}),
-                         }        },
-        {.name = "Keyboard", .rows = Bindings()           },
-        {.name = "Gamepad",  .rows = PadBindings()        },
+            Slider<&Config::mouse_sensitivity>("input.mouse_sensitivity", "Mouse sensitivity", "How far the camera turns with the mouse.", {.01, .025, .05, .075, .1, .15, .2, .3, .5, .75, 1}),
+            Toggle<&Config::mouse_invert_y>("input.mouse_invert_y", "Invert mouse Y", "Reverses up and down when moving the mouse."),
+            Toggle<&Config::mouse_zoom>("input.mouse_zoom", "Mouse wheel zoom", "Scroll to zoom in or out while walking."),
+            Toggle<&Config::mouse_capture>("input.mouse_capture", "Capture mouse", "Keeps the pointer inside the game."),
+            Slider<&Config::stick_sensitivity>("input.stick_sensitivity", "Stick sensitivity", "Adjusts how much the sticks respond to movement.", {.5, .75, 1, 1.1, 1.2, 1.33, 1.5, 1.75, 2, 2.5, 3}),
+            Saved<&SV_CONFIG_OPTION::rot_normal>("save.camera_rotation", "Invert camera X", "Reverses left and right on the camera stick.", kOnIsZero),
+            Toggle<&Config::stick_invert_y>("input.stick_invert_y", "Invert camera Y", "Swaps up and down on the right stick."),
+            Saved<&SV_CONFIG_OPTION::eye_reverse>("save.camera_pitch", "Invert first-person Y", "Reverses up and down in first-person view.", kOnIsZero),
+            Saved<&SV_CONFIG_OPTION::vibration>("save.vibration", "Vibration", "Lets the controller vibrate.", kOnIsZero),
+            Slider<&Config::haptics_strength>("input.haptics_strength", "Haptics strength", "Strength of the DualSense haptics.", {0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2}, 100, "%"),
+        }},
+        {.name = "Bindings", .rows = Bindings()},
+        {.name = "Interface", .rows = {
+            Number<&Config::ui_scale>("video.ui_scale", "UI scale", "Size of menus and HUD. This menu stays at 100%.", {0.5, 0.65, 0.75, 0.85, 1, 1.1, 1.25, 1.5}, 100, "%"),
+            ButtonSymbols(),
+            Saved<&SV_CONFIG_OPTION::message_speed>("save.message_speed", "Message speed", "Fast shows each message at once.", kNormalIsZero),
+            Saved<&SV_CONFIG_OPTION::caption_off>("save.captions", "Captions", "Shows subtitles during cutscenes.", kOnIsZero),
+            Saved<&SV_CONFIG_OPTION::map>("save.map", "Dungeon map", "1 hides the map, 2 shows a small map and 3 a large one.", kMapSizes),
+            Saved<&SV_CONFIG_OPTION::damage_off>("save.damage", "Damage numbers", "Shows how much damage each hit deals.", kOnIsZero),
+            EnemyHp(),
+            Saved<&SV_CONFIG_OPTION::monster_name>("save.monster_name", "Monster names", "Shows enemies' names in dungeons.", kOnIsZero),
+            Saved<&SV_CONFIG_OPTION::cursor_save>("save.cursor_memory", "Remember selection", "Menus reopen where you left them.", kOnIsZero),
+        }},
+        {.name = "Gameplay", .rows = {
+            Saved<&SV_CONFIG_OPTION::fast_time>("save.fast_time", "Clock speed", "Fast makes time pass 50% faster.", kNormalIsZero),
+            Toggle<&Config::autosave>("game.autosave", "Autosave", "Saves when you enter a town or dungeon floor."),
+            Toggle<&Config::auto_use_event_item>("game.auto_use_event_item", "Auto-use event items", "Uses the requested item when only one is needed."),
+            Choice<&Config::spheda_handicap>("game.spheda_handicap", "Spheda handicap", "Adds extra shots to each Spheda hole.", {"Off", "+1", "+2", "+3", "+4", "+5"}),
+            Toggle<&Config::floor_info_monsters>("game.floor_info_monsters", "Monster list", "Press Triangle on floor info to see its monsters."),
+            Toggle<&Config::more_monsters>("game.more_monsters", "More monsters", "Allows up to 60 monsters on each new floor."),
+            Toggle<&Config::transformation_stats>("game.transformation_stats", "Transformation stats", "Monster forms hit harder and share Monica's defence."),
+            Toggle<&Config::transformation_exp>("game.transformation_exp", "Double badge EXP", "Doubles the EXP earned by the active badge."),
+            Toggle<&Config::shared_badge_exp>("game.shared_badge_exp", "Shared badge EXP", "Other unlocked badges gain 25% of Monica's EXP."),
+            Toggle<&Config::skip_intro>("game.skip_intro", "Skip startup logos", "Skips the logos after you choose a language."),
+        }},
     };
-    if (kAppPage) {
+    // clang-format on
+    if (kHideDesktopOptions) {
         for (Page &page : pages) {
-            std::erase_if(page.rows, [](const Row &row) { return PcOnly(row.key); });
+            std::erase_if(page.rows, [](const Row &row) { return DesktopOnly(row.key); });
         }
     }
     return pages;
@@ -546,74 +673,33 @@ std::vector<DisplayModeSize> ResolutionList(std::span<const DisplayModeSize> mod
 }
 
 void ListResolutions() {
-    const auto &c = ConfigGet();
-    g_sizes = ResolutionList(WindowDisplayModes(), c.window_width, c.window_height);
+    g_display_modes = WindowDisplayModes();
 }
 
-std::string ButtonName(std::string_view action, const Config &config) {
-    auto device = config.glyph_device;
-    if (!config.glyphs_new) {
-        device = ConfigGlyphDevice::Ps3; // the PS2 pad's names, as the game's art shows them
+std::string PadBindingLabel(std::string_view action, const Config &config) {
+    std::string text;
+    for (const std::string &button : InputPadBindingNames(action)) {
+        text += text.empty() ? "" : ", ";
+        text += Translate(PadButtonName(button, config));
     }
-    if (device == ConfigGlyphDevice::Auto) {
-        switch (InputActiveGlyphFamily()) {
-            case InputGlyphFamily::Keyboard:
-                device = ConfigGlyphDevice::Keyboard;
-                break;
-            case InputGlyphFamily::Xbox:
-                device = ConfigGlyphDevice::Xbox;
-                break;
-            case InputGlyphFamily::Switch:
-                device = ConfigGlyphDevice::Switch;
-                break;
-            case InputGlyphFamily::SteamDeck:
-                device = ConfigGlyphDevice::SteamDeck;
-                break;
-            case InputGlyphFamily::SteamController:
-                device = ConfigGlyphDevice::SteamController;
-                break;
-            default:
-                device = ConfigGlyphDevice::Ps4;
-                break;
+    return text.empty() ? std::string(Translate("None")) : text;
+}
+
+void ResetPage(const Page &page, Config &config, SV_CONFIG_OPTION &save) {
+    SV_CONFIG_OPTION defaults{};
+    InitSV_CONFIG_OPTION(&defaults);
+    for (const Row &row : page.rows) {
+        if (row.reset) {
+            row.reset(config);
+        } else if (row.set) {
+            row.set(config, save, row.get(config, defaults));
         }
     }
-    if (device == ConfigGlyphDevice::Keyboard) {
-        const std::string bindings = InputBindingLabel(action);
-        return bindings.substr(0, bindings.find(", "));
-    }
-    // A pad button moved on the controller is named after the button it now sits on.
-    const std::string shown = InputPadGlyphAction(action);
-    if (!shown.empty()) {
-        action = shown;
-    }
-    const bool xbox = device == ConfigGlyphDevice::Xbox || device == ConfigGlyphDevice::SteamDeck || device == ConfigGlyphDevice::SteamController;
-    const bool sw = device == ConfigGlyphDevice::Switch;
-    if (action == "cross") {
-        return xbox ? "A" : sw ? "B"
-                               : "Cross";
-    }
-    if (action == "circle") {
-        return xbox ? "B" : sw ? "A"
-                               : "Circle";
-    }
-    if (action == "square") {
-        return xbox ? "X" : sw ? "Y"
-                               : "Square";
-    }
-    if (action == "select") {
-        return sw ? "Minus" : xbox                           ? "View"
-                          : device == ConfigGlyphDevice::Ps3 ? "Select"
-                                                             : "Touchpad";
-    }
-    if (action == "l1") {
-        return xbox ? "LB" : sw ? "L"
-                                : "L1";
-    }
-    if (action == "r1") {
-        return xbox ? "RB" : sw ? "R"
-                                : "R1";
-    }
-    return std::string(action);
+}
+
+int SelectedChoice(const Row &row, const Config &config, const SV_CONFIG_OPTION &save) {
+    const auto lit = std::ranges::find(row.choices, row.get(config, save), &PlateChoice::value);
+    return lit == row.choices.end() ? -1 : static_cast<int>(lit - row.choices.begin());
 }
 
 } // namespace options

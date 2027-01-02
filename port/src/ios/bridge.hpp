@@ -31,7 +31,7 @@ std::uint16_t ButtonBit(int index);
 int  HapticsRate();
 void HapticsRender(float *left_right, int frames);
 
-// The APP SETTINGS rows of the game's Options page (options::Pages).
+// The rows of the game's Options menu (options::Pages).
 std::string PageTitle();
 int         SettingsPageCount();
 std::string SettingsPageName(int page);

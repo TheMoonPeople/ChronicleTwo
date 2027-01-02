@@ -1,5 +1,5 @@
 // iOS's launcher: a UIKit screen shown before the game's window, from which the player extracts the game data from
-// their disc image, changes the APP SETTINGS and starts the game. The main thread turns the run loop here until Play
+// their disc image, changes the settings and starts the game. The main thread turns the run loop here until Play
 // is tapped, as the game does from its own loop later.
 
 import ChronicleBridge
@@ -52,8 +52,7 @@ private let accent = UIColor(red: 0.93, green: 0.74, blue: 0.36, alpha: 1)
     return alert
 }
 
-// The APP SETTINGS rows of the game's Options page, each with the arrows that step it as Left and Right do in the
-// game. Binding rows wait for a key in the game, so they stay there.
+// Show settings that can be changed with arrows. Input bindings and save settings require the game.
 private final class SettingsController: UITableViewController {
     private var sections: [(page: Int32, rows: [Int32])] = []
 
@@ -91,7 +90,7 @@ private final class SettingsController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        section + 1 == sections.count ? "In the game these are under Options: press SELECT. Changes are saved at once."
+        section + 1 == sections.count ? "In the game these are under Options. Changes are saved at once."
                                       : nil
     }
 
@@ -458,7 +457,7 @@ private final class LauncherController: UIViewController, UIDocumentPickerDelega
                           + "3. Tap Extract Game Data. It takes several minutes; keep the app open and the screen on.\n\n"
                           + "Under LiveContainer, copy the image into LiveContainer's folder: Data › Application › the "
                           + "game's folder › Documents, or use Choose Disc Image.\n\n"
-                          + "The settings are also in the game: Options, then SELECT. Logs are in Files › Dark "
+                          + "The settings are also in the game, under Options. Logs are in Files › Dark "
                           + "Chronicle › chronicletwo › logs."),
                 animated: true)
     }

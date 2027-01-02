@@ -168,10 +168,6 @@ int CMenuKeyFunc::CheckSelectKey() {
         if (now_mode == MENU_MODE_CHARA_CHANGE && ChrChangMenuPt) {
             MenuMouseChara(*ChrChangMenuPt);
         }
-        if (now_mode == MENU_MODE_OPTION && CMenuOptionPtr && MenuPosData) {
-            MenuMouseOptionHover(*CMenuOptionPtr, MenuPosData->GetFormInfo(const_cast<char *>("Op_Switch")),
-                                 MenuPosData->GetFormInfo(const_cast<char *>("clip0")));
-        }
         if (now_mode == MENU_MODE_MANUAL && CManualPtr && MenuPosData) {
             MenuMouseManual(*CManualPtr, MenuPosData->GetFormInfo(const_cast<char *>("op_bg")),
                             MenuPosData->GetFormInfo(const_cast<char *>("clip0")));
@@ -268,20 +264,11 @@ void MenuMouseSave(CSaveMenuClass &save) {
 }
 
 namespace {
-// Rows the retail Options list shows at once.
-constexpr int kOptionRows = 9;
 // The retail Help list's entries and the rows it shows at once.
 constexpr int kHelpEntries = 46;
 constexpr int kHelpRows = 10;
 // The Character page's portrait rings, by select.
 constexpr std::array<const char *, CHR_CNG_SELECT_NPC + 1> kPortraitRings{"fc0", "fc1", "fc2", "fc3", "fc4"};
-
-struct OptionHit {
-    int row = -1, choice = -1;
-};
-
-// Retail stores the option count as a float; the list never has more rows than buttons.
-int OptionCount() { return std::clamp(static_cast<int>(config_option_num_i), 0, OPTION_ITEM_MAX); }
 
 // Half the extent of a clip that bounds nothing.
 constexpr float kUnboundedClip = 1e9f;
@@ -291,92 +278,10 @@ MenuMouseRect FormClip(const CMenuPosDataForm *clip) {
                 : MenuMouseRect{.x = -kUnboundedClip, .y = -kUnboundedClip, .w = 2 * kUnboundedClip, .h = 2 * kUnboundedClip};
 }
 
-// Hits follow the drawn rows, which ease towards a new scroll, and stop at the list's scissor.
-// A row spans its label and its buttons, one 24-unit line centred on the buttons.
-OptionHit OptionAt(const CMenuOption &menu, const CMenuPosDataForm &form, MenuMouseRect clip, float x, float y) {
-    for (int row = 0; row < OptionCount(); ++row) {
-        float      top = 0;
-        float      right = 0;
-        bool       shown = false;
-        const auto choices = std::clamp(menu.choice_num[row], 0, OPTION_BUTTON_NUM);
-        for (int choice = 0; choice < choices; ++choice) {
-            const auto *part = menu.button[row][choice];
-            if (!part || !part->draw_flag) {
-                continue;
-            }
-            const MenuMouseRect rect{.x = form.x + part->x, .y = form.y + part->y, .w = part->w, .h = part->h};
-            if (MenuMouseClip(rect, clip).Contains(x, y)) {
-                return {.row = row, .choice = choice};
-            }
-            top = shown ? top : rect.y + rect.h * 0.5f - 12;
-            right = std::max(right, rect.x + rect.w);
-            shown = true;
-        }
-        if (shown && MenuMouseClip({.x = form.x - 8, .y = top, .w = right - form.x + 8, .h = 24}, clip).Contains(x, y)) {
-            return {.row = row};
-        }
-    }
-    return {};
-}
-
-// The button of a row under x, or -1. Buttons keep their columns as the list scrolls.
-int OptionChoiceAtX(const CMenuOption &menu, const CMenuPosDataForm &form, int row, float x) {
-    for (int choice = 0; choice < std::clamp(menu.choice_num[row], 0, OPTION_BUTTON_NUM); ++choice) {
-        const auto *part = menu.button[row][choice];
-        if (part && x >= form.x + part->x && x < form.x + part->x + part->w) {
-            return choice;
-        }
-    }
-    return -1;
-}
-
 // The shown row under the pointer, counted from the first shown row, for the wheel; -1 off the list.
 int ShownRow(int hit, int top, int visible) { return hit >= top && hit < top + visible ? hit - top : -1; }
 
 } // namespace
-
-bool MenuMouseOption(CMenuOption &menu, CMenuPosDataForm *form, const CMenuPosDataForm *clip) {
-    const auto &mouse = MenuMouseTake();
-    if (!mouse.pointing || !form || !form->draw_flag) {
-        return false;
-    }
-    const auto hit = OptionAt(menu, *form, FormClip(clip), mouse.x, mouse.y);
-    if (hit.choice < 0) {
-        return false;
-    }
-    if (mouse.moved || (mouse.clicked & 1)) {
-        menu.select = hit.row;
-        menu.choice = hit.choice;
-        menu.cursor_jump = true;
-    }
-    return true;
-}
-
-void MenuMouseOptionHover(CMenuOption &menu, CMenuPosDataForm *form, const CMenuPosDataForm *clip) {
-    const auto &mouse = MenuMouseTake();
-    if (!mouse.pointing || !form || !form->draw_flag || menu.mode != MENU_ASK_MODE_NONE) {
-        return;
-    }
-    const auto    hit = OptionAt(menu, *form, FormClip(clip), mouse.x, mouse.y);
-    MenuMouseView view{.top = menu.top, .selected = menu.select};
-    if (hit.row >= 0 && mouse.moved) {
-        view.selected = hit.row;
-    }
-    view = MenuMouseScroll(mouse.wheel, view, OptionCount(), kOptionRows, ShownRow(hit.row, menu.top, kOptionRows));
-    const bool same_row = view.selected == menu.select;
-    menu.top = view.top;
-    if (!same_row) {
-        MenuMouseMove(&menu.select, view.selected);
-    }
-    const int choice = mouse.wheel != 0 && hit.row >= 0 ? OptionChoiceAtX(menu, *form, view.selected, mouse.x) : hit.choice;
-    // KeyStep compares the choice after this hook, so a move along one row sounds here.
-    if (choice >= 0 && choice != menu.choice && (mouse.moved || mouse.wheel != 0)) {
-        if (same_row) {
-            MenuMouseCursorSound();
-        }
-        menu.choice = choice;
-    }
-}
 
 int MenuMouseCharaSelect(CMenuPosDataForm &form, unsigned party, int npc_no, int select) {
     // Each portrait's ring is a target while its character, or the townsperson, is shown.

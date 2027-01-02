@@ -3,8 +3,8 @@
 In a dungeon, Down on the directional pad opens the QUICK LOADOUT panel under the status board's active items, and
 Down again closes it.
 
-The key is the `quick_loadout` binding, which PC SETTINGS rebinds on both binding pages: Down on the keyboard
-(Keyboard page, `input.bindings`) and the D-pad's Down on a controller (Gamepad page, `input.gamepad_bindings`) by
+The key is the `quick_loadout` binding, which Options > Bindings rebinds in both of its columns: Down on the keyboard
+(`input.bindings`) and the D-pad's Down on a controller (`input.gamepad_bindings`) by
 default. The button also keeps pressing what it presses in the game, so pick one the dungeon leaves free. An input
 script drives the panel through the keyboard binding; its pad state alone does not open it.
 
@@ -43,7 +43,7 @@ Each slot shows the item's own 3D model, drawn once into a 128x128 texture by Je
 The panel itself is put together at run time from the dungeon's own system frame texture, the one the active item
 board is drawn from: the EXP gauge's box round the panel with a see-through black inside, and the halves of the item
 circles stretched into the four slots, the title bar and the buttons' discs. The buttons are the font's own button
-pictures, and the title, QUICK LOADOUT, is written in the game's font. PC settings, Game, Quick loadout title
-(`game.quick_loadout_title`) chooses its style: white on the bar, or engraved on a plate taken from the EXP gauge's,
+pictures, and the title, QUICK LOADOUT, is written in the game's font. `game.quick_loadout_title` in
+`config.json` chooses its style: white on the bar, or engraved on a plate taken from the EXP gauge's,
 standing on the box's top edge. Everything shown comes from each player's own
 extracted data; the repository holds none of the game's pictures.

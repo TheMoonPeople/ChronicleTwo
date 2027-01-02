@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the PC Options flow and assert the settings it actually saved."""
+"""Replay the Options menu and assert the settings it actually saved."""
 
 import argparse
 import json
@@ -32,7 +32,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--case", choices=("pad", "mouse", "zoom"), required=True)
+    parser.add_argument("--case", choices=("pad", "mouse", "wheel"), required=True)
     args = parser.parse_args()
     data = Path(os.environ.get("DC2_DATA", "data")).resolve()
     source = Path(__file__).resolve().parents[2]
@@ -42,12 +42,12 @@ def main() -> int:
         return 77
     args.work.mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(prefix=args.case + "-", dir=args.work.resolve()))
-    script = {"pad": "pc-settings.input", "mouse": "pc-settings-mouse.input", "zoom": "pc-settings-zoom.input"}[args.case]
+    script = {"pad": "pc-settings.input", "mouse": "pc-settings-mouse.input", "wheel": "pc-settings-wheel.input"}[args.case]
     command = [
         str(args.exe.resolve()), "--headless", "--window", "1280x960",
         "--run-dir", str(run), "--data", str(data), "--save", str(run / "save"), "--jump", "town:10", "--fast-load",
         "--input", str(source / "tools/input" / script),
-        "--frames", {"pad": "1850", "mouse": "970", "zoom": "1120"}[args.case],
+        "--frames", {"pad": "1560", "mouse": "1000", "wheel": "960"}[args.case],
         "--screenshot", str(run / "screen.png"), "--screenshot-display", "2",
     ]
     env = {name: value for name, value in os.environ.items() if not name.startswith("DC2_")}
@@ -64,14 +64,13 @@ def main() -> int:
     }
     if args.case == "pad":
         expected.update({
-            "video": {"present_mode": "mailbox", "max_fps": 30, "interpolation": True,
-                      "aspect": "auto", "ui_scale": 1, "show_fps": True},
-            "input": {"mouse_sensitivity": .15, "mouse_invert_y": True, "mouse_capture": False,
-                      "stick_sensitivity": 1.5, "stick_invert_x": True, "stick_invert_y": True,
-                      "glyph_device": "ps3", "bindings": {"up": ["K"], "down": ["L"]}},
+            "game": {"spheda_handicap": 1},
+            "video": {"max_fps": 30, "interpolation": False},
+            "input": {"mouse_sensitivity": .15, "mouse_invert_y": True, "glyph_device": "ps3",
+                      "bindings": {"up": ["K"], "down": ["L"]}},
         })
-    if args.case == "zoom":
-        expected = {"input": {"mouse_zoom": True}}
+    if args.case == "wheel":
+        expected = {"video": {"show_fps": True}}
     for section, entries in expected.items():
         for key, value in entries.items():
             actual = config[section][key]
@@ -80,7 +79,7 @@ def main() -> int:
                 raise AssertionError(f"{section}.{key}: expected {value!r}, got {actual!r}; receipts: {run}")
     if not (run / "screen-display-1.png").is_file():
         raise AssertionError(f"missing display capture: {run}")
-    print(f"PASS: {args.case} PC settings replay and saved configuration; receipts: {run}")
+    print(f"PASS: {args.case} Options replay and saved configuration; receipts: {run}")
     return 0
 
 

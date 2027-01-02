@@ -1572,25 +1572,6 @@ void InitSaveData() {
     dc2::mods::NewSave();
 }
 
-void PortDrawFrameBorder() {
-    const auto  edge = mgPortVisibleExtent();
-    mgCDrawPrim frame_border;
-    frame_border.Initialize(nullptr, nullptr);
-    frame_border.DepthTestEnable(false);
-    frame_border.AlphaTestEnable(false);
-    frame_border.AlphaBlendEnable(false);
-    frame_border.TextureMapEnable(false);
-    frame_border.ZMask(MG_Z_MASK_MASKED);
-    frame_border.Begin(MG_PRIM_LINE_STRIP);
-    frame_border.Color(0, 0, 0, 0x80);
-    frame_border.Vertex(edge.left, edge.top, 0.0f);
-    frame_border.Vertex(edge.right - 1, edge.top, 0.0f);
-    frame_border.Vertex(edge.right - 1, edge.bottom - 1, 0.0f);
-    frame_border.Vertex(edge.left, edge.bottom - 1, 0.0f);
-    frame_border.Vertex(edge.left, edge.top, 0.0f);
-    frame_border.End();
-}
-
 void MainLoop() {
     static u_long128 *vu_prog[16];
 
@@ -1882,7 +1863,6 @@ void MainLoop() {
             PadCtrl.Update(&GamePad__2);
             PortStepQuickChangeEffect();
             PortDrawQuickChangeBanner();
-            PortDrawFrameBorder();
             mgEndFrame(nullptr);
             DebugModeEndMenuKeyTick(tick_frame, mgPortFrameCount());
 

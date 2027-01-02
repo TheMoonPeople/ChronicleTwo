@@ -1,6 +1,5 @@
-# --headless --window 1280x960 --jump town:10 --fast-load
-# Pointer starts at the window center when Options settles.
-# Click PC SETTINGS, Audio, volume down, Keyboard, capture Mouse3, Back.
+# --headless --window 1280x960 --jump town:10 --fast-load --frames 1000
+# The pointer starts at the window center (640,480).
 300 triangle
 301
 400 down
@@ -13,34 +12,31 @@
 461
 500 cross
 501
-# Window pixels: center (640,480) -> PC SETTINGS (900,126).
-680 mouse:260,-354
+# Audio (400,128).
+680 mouse:-240,-352
 681
 700 mouse1
 701
-# Audio tab (422,202).
-720 mouse:-478,76
+# Master volume slider: press at the middle (935,226) and drag to 95% (1066,226).
+720 mouse:535,98
 721
 740 mouse1
-741
-# Master volume left arrow (750,260).
-760 mouse:328,58
-761
-780 mouse1
+745 mouse1 mouse:131,0
+746 mouse1
+750
+# Bindings (730,128), then the keyboard plate of D-pad up (702,274).
+780 mouse:-336,-98
 781
-# Keyboard tab (858,202), then the D-pad Up row (960,260).
-800 mouse:108,-58
+800 mouse1
 801
-820 mouse1
+820 mouse:-28,146
 821
-840 mouse:102,58
+840 mouse1
 841
-860 mouse1
+860 mouse3
 861
-880 mouse3
-881
-# Back to Options (330,714).
-920 mouse:-630,454
+# Back (925,848).
+900 mouse:223,574
+901
+920 mouse1
 921
-940 mouse1
-941

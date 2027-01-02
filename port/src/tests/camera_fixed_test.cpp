@@ -13,7 +13,6 @@
 #include "gfx/displaylist.hpp"
 #include "gfx_fixture.hpp"
 #include "mainloop.hpp"
-#include "options/rows.hpp"
 #include "platform/config.hpp"
 #include "platform/input.hpp"
 #include "platform/mouse.hpp"
@@ -86,24 +85,11 @@ TEST(CameraFixedMouse, OwnershipExcludesEventsMenusControllableCamerasAndDisable
     EXPECT_FALSE(TownMouseFixedOwns(&camera, &scene, &pad, true, true, false, true));
 }
 
-TEST(CameraFixedMouse, OptionDefaultsOnAndRoundTripsThroughItsSettingsRow) {
+TEST(CameraFixedMouse, OptionDefaultsOnAndRoundTrips) {
     EXPECT_TRUE(ConfigParse("{}").mouse_fixed_look);
-    auto config = ConfigParse(R"({"input":{"mouse_fixed_look":false}})");
+    const auto config = ConfigParse(R"({"input":{"mouse_fixed_look":false}})");
     EXPECT_FALSE(config.mouse_fixed_look);
     EXPECT_EQ(ConfigParse(ConfigSerialize(config)), config);
-    bool found = false;
-    for (const auto &page : options::Pages()) {
-        for (const auto &row : page.rows) {
-            if (row.key != "input.mouse_fixed_look") {
-                continue;
-            }
-            found = true;
-            EXPECT_STREQ(page.name, "Controls");
-            EXPECT_TRUE(options::StepRow(row, config, 1));
-            EXPECT_TRUE(config.mouse_fixed_look);
-        }
-    }
-    EXPECT_TRUE(found);
 }
 
 TEST(CameraFixedMouse, DisplayRotationKeepsEyePositionGameplayListUiAndOtherViewsUnchanged) {

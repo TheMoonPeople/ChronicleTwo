@@ -18,7 +18,6 @@
 
 #include "gfx/gfx.hpp"
 #include "gfx_fixture.hpp"
-#include "menu_mouse.hpp"
 #include "menuaqua.hpp"
 #include "menucls1.hpp"
 #include "menucommon.hpp"
@@ -30,10 +29,8 @@
 #include "mg_texture.hpp"
 #include "mglib.hpp"
 #include "object/menu/menu_presentation.hpp"
-#include "options/screen.hpp"
 #include "platform/clock.hpp"
 #include "platform/game_loop_state.hpp"
-#include "platform/input.hpp"
 #include "platform/window.hpp"
 #include "render/primitive_submission.hpp"
 #include "render/renderer.hpp"
@@ -316,29 +313,6 @@ TEST(MglibAspect, QuadAtSameLogicalPlaceAt3840x2160) {
 TEST(MglibAspect, QuadAtSameLogicalPlaceAt800x1200) {
     AspectRenderer renderer(800, 1200);
     ExpectQuadAtLogicalPlace(800, 1200);
-}
-
-TEST(MglibAspect, FrameBorderStaysAtVisibleEdges) {
-    AspectRenderer renderer(1920, 1080);
-    mgSetBackGround(200, 150, 100, 128);
-    mgBeginFrame(nullptr);
-    PortDrawFrameBorder();
-    mgEndFrame(nullptr);
-    std::vector<uint8_t> rgba;
-    uint32_t             width = 0;
-    uint32_t             height = 0;
-    ASSERT_TRUE(mgPortCanonicalReadColor(gfx::kMainTarget, rgba, width, height));
-    ASSERT_EQ(width, 1920u);
-    ASSERT_EQ(height, 1080u);
-    // Both 4:3 frame boundaries are interior pixels of the expanded scene.
-    const auto mapping = gfx::GetLogicalMapping(gfx::kMainTarget);
-    for (float edge : {0.0f, 511.0f}) {
-        const int x = static_cast<int>(mapping.offset_x + edge * mapping.scale_x);
-        for (int dx = -2; dx <= 2; ++dx) {
-            const auto index = (static_cast<size_t>(height / 2) * width + x + dx) * 4;
-            EXPECT_GT(rgba[index], 190) << "black seam at " << x + dx;
-        }
-    }
 }
 
 namespace {
@@ -1531,38 +1505,4 @@ TEST(MglibAspect, FloorMapPassagesAreSolidAt1920x1080) {
 TEST(MglibAspect, FloorMapPassagesAreSolidAt3840x2160) {
     AspectRenderer renderer(3840, 2160);
     ExpectSolidPassages();
-}
-
-// At 4:3 and UI 150% the PC SETTINGS entry would sit above the window. Clicks where the fitted view
-// draws the entry and the page's Back reach them through the menu pointer.
-TEST(MglibAspect, PcSettingsClicksReachTheFittedEntryAndBackAt150Percent) {
-    AspectRenderer renderer(1920, 1080);
-    gfx::SetFrameLayout({.aspect = gfx::AspectMode::Letterbox, .ui_scale = 1.5f});
-    MenuMouseEnable(true);
-    options::g_screen = {};
-    const auto tick = [] {
-        mgBeginFrame(nullptr);
-        mgEndFrame(nullptr);
-        options::Run();
-    };
-    const auto click = [&](options::Point page) {
-        const auto view = options::CurrentView(options::g_screen);
-        ASSERT_LT(view.scale, 1.0f);
-        const auto                at = view.ToUi(page);
-        const auto                from = MenuMouseTake();
-        const gfx::LogicalMapping ui = gfx::GetUiMapping(gfx::kMainTarget);
-        InputSetScriptedDevices({.mouse_dx = (at.x - from.x) * ui.scale_x, .mouse_dy = (at.y - from.y) * ui.scale_y});
-        tick();
-        EXPECT_NEAR(MenuMouseTake().x, at.x, 1e-2f);
-        EXPECT_NEAR(MenuMouseTake().y, at.y, 1e-2f);
-        InputSetScriptedDevices({.mouse_buttons = 1});
-        tick();
-        InputSetScriptedDevices({});
-        tick();
-    };
-    click({.x = 364, .y = 63});
-    EXPECT_TRUE(options::g_screen.open);
-    click({.x = options::kLeft + 50, .y = 356});
-    EXPECT_FALSE(options::g_screen.open);
-    MenuMouseEnable(false);
 }

@@ -1,6 +1,6 @@
 # --jump town:10 --fast-load --window 1920x1080; use --screenshot-fps to see the pointer.
-# Message Speed label (610), its FAST button (630), wheel down three rows (680),
-# click Map Display 3 (740), hover Blur Background (770), open PC SETTINGS from its label (840).
+# Frame cap label (610), its value (640), the wheel down two rows (680), a drag down the scroll bar (730),
+# the Interface section (760), then Dungeon map 3 (800).
 300 triangle
 306
 370 down
@@ -13,17 +13,24 @@
 407
 420 cross
 426
-600 mouse:-360,-180
+# The pointer starts at the window center (960,540).
+600 mouse:-420,-122
 601
-620 mouse:775,0
-621
-650 wheel:-3
-651
-700 mouse1
-702
-750 mouse:-775,330
+630 mouse:744,0
+631
+670 wheel:-2
+671
+700 mouse:209,-178
+701
+710 mouse1
+712 mouse1 mouse:0,440
+713 mouse1
+720
+740 mouse:-256,-531
+741
+750 mouse1
 751
-790 mouse:660,-550
+780 mouse:162,321
+781
+790 mouse1
 791
-800 mouse1
-802

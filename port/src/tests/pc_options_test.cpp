@@ -5,11 +5,14 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
+#include "mainloop.hpp"
 #include "options/rows.hpp"
 #include "options/screen.hpp"
 #include "platform/input.hpp"
+#include "snd_mngr.hpp"
 
 namespace {
 const options::Row &Find(std::string_view key) {
@@ -35,39 +38,41 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
         "video.ui_scale",
         "video.fov",
         "video.render_scale",
-        "video.text_font",
         "video.show_fps",
         "audio.master_volume",
         "audio.soundtrack",
-        "audio.dualsense_speaker",
         "audio.controller_volume",
         "input.mouse_sensitivity",
         "input.mouse_invert_y",
         "input.mouse_capture",
         "input.mouse_zoom",
-        "input.keyboard_walk",
-        "input.mouse_fixed_look",
-        "input.menu_pointer_speed",
         "input.camera_distance",
-        "input.menu_pointer_acceleration",
         "input.stick_sensitivity",
-        "input.stick_invert_x",
         "input.stick_invert_y",
-        "input.dualsense_haptics",
         "input.haptics_strength",
-        "input.glyphs",
         "input.glyph_device",
         "game.autosave",
-        "game.quick_loadout_title",
         "game.skip_intro",
         "game.auto_use_event_item",
         "game.spheda_handicap",
         "game.floor_info_monsters",
         "game.more_monsters",
-        "game.debug_mode",
         "game.transformation_stats",
         "game.transformation_exp",
         "game.shared_badge_exp",
+        "save.fast_time",
+        "save.dof",
+        "save.sound_mode",
+        "save.message_speed",
+        "save.captions",
+        "save.map",
+        "save.damage",
+        "save.enemy_hp",
+        "save.monster_name",
+        "save.cursor_memory",
+        "save.camera_pitch",
+        "save.camera_rotation",
+        "save.vibration",
     };
     std::set<std::string> actual;
     for (const auto &page : options::Pages()) {
@@ -81,7 +86,6 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
             ASSERT_TRUE(options::StepRow(row, config, 1) || options::StepRow(row, config, -1)) << row.key;
             EXPECT_NE(config, Config{}) << row.key;
             EXPECT_EQ(ConfigParse(ConfigSerialize(config)), config) << row.key;
-            EXPECT_EQ(config.debug_mode, row.key == "game.debug_mode") << row.key;
             EXPECT_DOUBLE_EQ(config.tick_rate, 60);
         }
     }
@@ -90,47 +94,298 @@ TEST(PcOptions, RequestedSettingsHaveUniqueRowsAndRoundTripTheirEdits) {
     }
 }
 
-TEST(PcOptions, GamePageHoldsTheMonsterTransformationSettingsBeforeDebugMode) {
-    const auto pages = options::Pages();
-    EXPECT_EQ(static_cast<int>(pages.size()), options::kPages);
-    EXPECT_EQ(std::string(pages[options::kBindingsPage].name), "Keyboard");
-    const auto game = std::ranges::find(pages, std::string("Game"), &options::Page::name);
-    ASSERT_NE(game, pages.end());
-    std::vector<std::string> keys;
-    for (const auto &row : game->rows) {
-        keys.push_back(row.key);
+TEST(PcOptions, EverySaveOptionHasOneRowWhoseButtonsReadBackAndReset) {
+    int saved = 0;
+    for (const auto &page : options::Pages()) {
+        for (const auto &row : page.rows) {
+            if (!row.get || row.step) {
+                continue;
+            }
+            ++saved;
+            EXPECT_GE(row.choices.size(), 2u) << row.key;
+            Config           config;
+            SV_CONFIG_OPTION save{};
+            for (int choice = 0; std::cmp_less(choice, row.choices.size()); ++choice) {
+                row.set(config, save, row.choices[choice].value);
+                EXPECT_EQ(options::SelectedChoice(row, config, save), choice) << row.key;
+            }
+            EXPECT_EQ(config, Config{}) << row.key;
+        }
     }
-    ASSERT_GE(keys.size(), 5u);
-    const std::vector<std::string> tail(keys.end() - 5, keys.end());
-    EXPECT_EQ(tail, (std::vector<std::string>{"game.more_monsters", "game.transformation_stats", "game.transformation_exp", "game.shared_badge_exp", "game.debug_mode"}));
-    for (std::size_t i = keys.size() - 4; i < keys.size() - 1; ++i) {
-        const auto &row = game->rows[i];
-        Config      config;
-        EXPECT_EQ(row.value(config), "Off") << row.key;
-        EXPECT_TRUE(options::StepRow(row, config, 1)) << row.key;
-        EXPECT_EQ(row.value(config), "On") << row.key;
+    EXPECT_EQ(saved, 13);
+}
+
+TEST(PcOptions, SwitchButtonsStoreTheirSettings) {
+    for (const auto &page : options::Pages()) {
+        for (const auto &row : page.rows) {
+            if (!row.step || row.choices.empty()) {
+                continue;
+            }
+            Config           config;
+            SV_CONFIG_OPTION save{};
+            row.set(config, save, 1);
+            EXPECT_EQ(row.value(config), "On") << row.key;
+            row.set(config, save, 1);
+            EXPECT_EQ(options::SelectedChoice(row, config, save), 0) << row.key;
+            row.set(config, save, 0);
+            EXPECT_EQ(row.value(config), "Off") << row.key;
+            EXPECT_EQ(options::SelectedChoice(row, config, save), 1) << row.key;
+        }
     }
 }
 
-// The settings replays in tools/input reach rows by counting presses, so new rows go after the ones they visit.
-TEST(PcOptions, ViewRowsCloseTheDisplayAndControlsPages) {
-    const auto pages = options::Pages();
-    const auto keys = [&](std::string_view name) {
-        const auto               page = std::ranges::find(pages, std::string(name), &options::Page::name);
-        std::vector<std::string> out;
-        if (page != pages.end()) {
-            for (const auto &row : page->rows) {
-                out.push_back(row.key);
+TEST(PcOptions, CameraInversionMatchesTheGameplayFlags) {
+    Config           config;
+    SV_CONFIG_OPTION save{};
+    const auto      &rotation = Find("save.camera_rotation");
+    const auto      &pitch = Find("save.camera_pitch");
+    for (int choice : {0, 1}) {
+        rotation.set(config, save, rotation.choices[choice].value);
+        pitch.set(config, save, pitch.choices[choice].value);
+        EXPECT_EQ(save.rot_normal, choice);
+        EXPECT_EQ(save.eye_reverse, choice);
+    }
+}
+
+TEST(PcOptions, HoverFromAnotherRowCannotSelectAMissingButton) {
+    options::State state{.page = 1, .hovered = 2};
+    state.row[state.page] = 1;
+    ASSERT_EQ(options::SelectedRow(state).key, "save.sound_mode");
+    EXPECT_EQ(options::SelectedCell(state, {}), 0);
+}
+
+TEST(PcOptions, EnemyHpCarriesTheAngerCounter) {
+    const auto      &enemy_hp = Find("save.enemy_hp");
+    Config           config;
+    SV_CONFIG_OPTION save{};
+    enemy_hp.set(config, save, 1);
+    EXPECT_EQ(save.anger_counter, 1);
+    enemy_hp.set(config, save, 0);
+    EXPECT_EQ(save.anger_counter, 0);
+}
+
+TEST(PcOptions, ControllerVolumeTurnsTheSpeakerOffAtItsLowestStop) {
+    const auto &volume = Find("audio.controller_volume");
+    Config      config;
+    volume.set_stop(config, 0);
+    EXPECT_FALSE(config.dualsense_speaker);
+    EXPECT_TRUE(options::StepRow(volume, config, 1));
+    EXPECT_TRUE(config.dualsense_speaker);
+    EXPECT_FLOAT_EQ(config.controller_volume, 0.1f);
+    // A speaker turned off by hand reads as silent and comes back from the lowest stop.
+    config = {.dualsense_speaker = false};
+    EXPECT_EQ(volume.value(config), "0%");
+    EXPECT_EQ(volume.stop(config), 0);
+    EXPECT_FALSE(options::StepRow(volume, config, -1));
+    EXPECT_TRUE(options::StepRow(volume, config, 1));
+    EXPECT_TRUE(config.dualsense_speaker);
+    EXPECT_FLOAT_EQ(config.controller_volume, 0.1f);
+}
+
+TEST(PcOptions, ButtonSymbolsStepThroughTheOriginalsAndEveryStyle) {
+    const auto           &symbols = Find("input.glyph_device");
+    Config                config;
+    std::set<std::string> seen;
+    EXPECT_EQ(symbols.value(config), "Auto");
+    for (int n = 0; n < 11; ++n) {
+        EXPECT_TRUE(seen.insert(symbols.value(config)).second);
+        EXPECT_TRUE(options::StepRow(symbols, config, 1));
+    }
+    EXPECT_EQ(config, Config{});
+    EXPECT_TRUE(options::StepRow(symbols, config, -1));
+    EXPECT_EQ(symbols.value(config), "Original");
+    EXPECT_FALSE(config.glyphs_new);
+}
+
+TEST(PcOptions, NamesCapitaliseOnlyTheirFirstWord) {
+    const std::set<std::string_view> kept{"FPS", "EXP", "HP", "X", "Y"};
+    std::vector<std::string>         names;
+    for (const auto &page : options::Pages()) {
+        names.emplace_back(page.name);
+        for (const auto &row : page.rows) {
+            names.push_back(row.label);
+        }
+    }
+    for (const std::string &name : names) {
+        for (auto space = name.find(' '); space != std::string::npos; space = name.find(' ', space + 1)) {
+            const std::string_view word = std::string_view(name).substr(space + 1, name.find(' ', space + 1) - space - 1);
+            EXPECT_TRUE(kept.contains(word) || word.front() < 'A' || word.front() > 'Z') << name;
+        }
+    }
+}
+
+TEST(PcOptions, ResettingASectionLeavesTheOthersAlone) {
+    for (const auto &page : options::Pages()) {
+        Config           config;
+        SV_CONFIG_OPTION save{};
+        SV_CONFIG_OPTION defaults{};
+        for (const auto &every : options::Pages()) {
+            options::ResetPage(every, config, defaults);
+        }
+        EXPECT_EQ(config, Config{}) << page.name;
+        save = defaults;
+        for (const auto &every : options::Pages()) {
+            for (const auto &row : every.rows) {
+                if (row.get && !row.step) {
+                    row.set(config, save, row.choices[options::SelectedChoice(row, config, save) == 0 ? 1 : 0].value);
+                } else if (row.step && !options::StepRow(row, config, 1)) {
+                    options::StepRow(row, config, -1);
+                }
             }
         }
-        return out;
-    };
-    const auto display = keys("Display");
-    ASSERT_GE(display.size(), 3u);
-    EXPECT_EQ(std::vector<std::string>(display.end() - 3, display.end()), (std::vector<std::string>{"video.show_fps", "video.fov", "video.render_scale"}));
-    const auto controls = keys("Controls");
-    ASSERT_GE(controls.size(), 3u);
-    EXPECT_EQ(std::vector<std::string>(controls.end() - 3, controls.end()), (std::vector<std::string>{"input.mouse_zoom", "input.mouse_fixed_look", "input.camera_distance"}));
+        const Config           changed = config;
+        const SV_CONFIG_OPTION changed_save = save;
+        options::ResetPage(page, config, save);
+        for (const auto &every : options::Pages()) {
+            const bool own = &every == &page;
+            for (const auto &row : every.rows) {
+                if (row.get && !row.step) {
+                    EXPECT_EQ(options::SelectedChoice(row, config, save), options::SelectedChoice(row, config, own ? defaults : changed_save)) << row.key;
+                } else if (row.value) {
+                    EXPECT_EQ(row.value(config), row.value(own ? Config{} : changed)) << row.key;
+                }
+            }
+        }
+    }
+}
+
+TEST(PcOptions, EveryTextIsTranslatedIntoTheGamesLanguages) {
+    // Names that stay the same in every language.
+    const std::set<std::string> names{"PS2", "PS3", "PS4", "PS5", "Xbox", "Switch", "Steam Deck", "Steam Controller",
+                                      "L1", "R1", "L2", "R2", "L3", "R3", "Start", "Select"};
+    const int                   language = LanguageCode;
+    for (int code = LANG_FRENCH; code <= LANG_SPANISH; ++code) {
+        LanguageCode = code;
+        const auto expect_translated = [&](const std::string &english, std::string_view where) {
+            const auto text = options::Translate(english);
+            EXPECT_NE(text.data(), english.data()) << where << ": " << english;
+            for (const char c : text) {
+                // The game's font holds Latin-1, whose UTF-8 lead bytes are C2 and C3.
+                EXPECT_LT(static_cast<unsigned char>(c), 0xC4) << text;
+            }
+        };
+        for (const auto &page : options::Pages()) {
+            expect_translated(page.name, "section");
+            for (const auto &row : page.rows) {
+                if (!names.contains(row.label)) {
+                    expect_translated(row.label, row.key);
+                }
+                expect_translated(row.help, row.key);
+                if (!row.value || !row.choices.empty() || row.stops != 0) {
+                    continue;
+                }
+                Config config;
+                for (int n = 0; n < 12; ++n) {
+                    const std::string value = row.value(config);
+                    if (std::ranges::none_of(value, [](char c) { return c >= '0' && c <= '9'; }) && !names.contains(value)) {
+                        expect_translated(value, row.key);
+                    }
+                    options::StepRow(row, config, 1);
+                }
+            }
+        }
+    }
+    LanguageCode = LANG_ENGLISH;
+    EXPECT_EQ(options::Translate("Gameplay"), "Gameplay");
+    LanguageCode = language;
+}
+
+TEST(PcOptions, FontTextUsesTheLanguagesEncoding) {
+    const int language = LanguageCode;
+    LanguageCode = LANG_ENGLISH;
+    EXPECT_EQ(options::FontText("52°"), "52\x81\x8B");
+    LanguageCode = LANG_FRENCH;
+    EXPECT_EQ(options::FontText("Jeu à 52°"), "Jeu \xE0 52\xB0");
+    LanguageCode = language;
+}
+
+TEST(PcOptions, SectionsWrapAndKeepTheirCursors) {
+    const u32 sound = std::exchange(SystemSND_ID, static_cast<u32>(-1));
+    ASSERT_EQ(options::Pages().size(), static_cast<std::size_t>(options::kPages));
+    const std::vector<std::string> order{"Video", "Audio", "Controls", "Bindings", "Interface", "Gameplay"};
+    EXPECT_TRUE(std::ranges::equal(options::Pages(), order, {}, [](const auto &page) { return std::string(page.name); }));
+    EXPECT_STREQ(options::Pages()[options::kBindingsPage].name, "Bindings");
+    options::State state;
+    state.row[0] = 3;
+    EXPECT_TRUE(options::SelectPage(state, -1));
+    EXPECT_EQ(state.page, options::kPages - 1);
+    EXPECT_EQ(state.row[state.page], 0);
+    EXPECT_TRUE(options::SelectPage(state, options::kPages));
+    EXPECT_EQ(state.page, 0);
+    EXPECT_EQ(state.row[0], 3);
+    // Selecting the section already shown changes nothing.
+    EXPECT_FALSE(options::SelectPage(state, 0));
+    SystemSND_ID = sound;
+}
+
+TEST(PcOptions, HitTestingFindsEveryControlOfTheShownRows) {
+    options::State state;
+    state.layout = {.x = 20, .y = -10, .list_y = -10 + options::kListTop, .bar_x = 20 + 446};
+    const auto at = [&](float x, float y) { return options::HitTest(state, {.x = x + 20, .y = y - 10}); };
+    for (int tab = 0; tab < options::kPages; ++tab) {
+        const auto hit = at(options::kTabsLeft + (tab + 0.5f) * options::kTabStep, options::kTabsTop + 10);
+        EXPECT_EQ(hit.target, options::Target::Tab);
+        EXPECT_EQ(hit.index, tab);
+    }
+    EXPECT_EQ(at(options::kTabsLeft - 10, options::kTabsTop + 10).index, -1);
+    EXPECT_EQ(at(options::kTabsLeft + options::kPages * options::kTabStep + 10, options::kTabsTop + 10).index, 1);
+    EXPECT_EQ(at(options::kPromptLeft + 5, options::kPromptTop + 5).target, options::Target::None);
+    EXPECT_EQ(at(options::kPromptLeft + options::kPromptStep + 5, options::kPromptTop + 5).target, options::Target::Defaults);
+    EXPECT_EQ(at(options::kPromptLeft + 2 * options::kPromptStep + 5, options::kPromptTop + 5).target, options::Target::Back);
+    EXPECT_EQ(at(448, 200).target, options::Target::ScrollBar);
+    for (int page = 0; page < options::kPages; ++page) {
+        state.page = page;
+        const auto &rows = options::Pages()[page].rows;
+        state.layout.list_y = -10.0f + options::RowsTop(page);
+        for (int row = 0; row < std::min<int>(options::RowsShown(page), rows.size()); ++row) {
+            const float y = options::RowsTop(page) + row * options::kRowStep + 12;
+            EXPECT_EQ(at(100, y).index, row);
+            EXPECT_EQ(at(100, y).cell, -1);
+            const auto cells = options::Cells(rows[row]);
+            for (int cell = 0; std::cmp_less(cell, cells.size()); ++cell) {
+                if (cells[cell].w != 0) {
+                    EXPECT_EQ(at(cells[cell].x + 2, y).cell, cell) << rows[row].key;
+                    EXPECT_LE(cells[cell].x + cells[cell].w, options::kListRight) << rows[row].key;
+                }
+            }
+        }
+    }
+    state.page = options::kBindingsPage;
+    state.layout.list_y = -10.0f + options::RowsTop(state.page);
+    // Scrolled four rows down, the first row shown is the fifth; while a key is awaited only Back acts.
+    state.layout.list_y -= 4 * options::kRowStep;
+    EXPECT_EQ(at(100, options::RowsTop(state.page) + 2).index, 4);
+    EXPECT_EQ(at(100, options::kListTop + 2).target, options::Target::None);
+    state.binding = 4;
+    EXPECT_EQ(at(100, options::RowsTop(state.page) + 2).target, options::Target::None);
+    EXPECT_EQ(at(options::kPromptLeft + 2 * options::kPromptStep + 5, options::kPromptTop + 5).target, options::Target::Back);
+}
+
+TEST(PcOptions, SectionsWithNoScrollBarRowsStopAtTheirLastRow) {
+    options::State state;
+    state.page = 1;
+    state.layout.list_y = options::kListTop;
+    state.layout.bar_x = 446;
+    EXPECT_EQ(options::HitTest(state, {.x = 448, .y = 200}).target, options::Target::None);
+    const float below = options::kListTop + static_cast<float>(options::Pages()[1].rows.size()) * options::kRowStep + 2;
+    ASSERT_LT(below, options::kListBottom);
+    EXPECT_EQ(options::HitTest(state, {.x = 100, .y = below}).target, options::Target::None);
+}
+
+TEST(PcOptions, SlidersReachBothEndsAndKeepAHandEditedValue) {
+    const auto &volume = Find("audio.master_volume");
+    const auto  plate = options::Cells(volume)[0];
+    EXPECT_EQ(options::SliderStop(volume, plate.x - 50), 0);
+    EXPECT_EQ(options::SliderStop(volume, plate.x + plate.w + 50), volume.stops - 1);
+    Config config;
+    for (int stop = 0; stop < volume.stops; ++stop) {
+        volume.set_stop(config, stop);
+        EXPECT_EQ(volume.stop(config), stop);
+    }
+    EXPECT_FLOAT_EQ(config.master_volume, 1.0f);
+    config.master_volume = 0.52f;
+    EXPECT_EQ(volume.stop(config), 10);
+    EXPECT_FLOAT_EQ(config.master_volume, 0.52f);
 }
 
 TEST(PcOptions, FieldOfViewAndRenderScaleNameTheirZeroAndStepThroughPresets) {
@@ -200,125 +455,6 @@ TEST(PcOptions, ResolutionsKeepDesktopAndCustomSizeAndDeduplicateDisplayModes) {
     EXPECT_FALSE(std::ranges::any_of(sizes, [](auto s) { return s.width == 320; }));
 }
 
-TEST(PcOptions, OnlyATabChangeCountsAsATurn) {
-    const int      pages = static_cast<int>(options::Pages().size());
-    options::State state;
-    state.open = true;
-    EXPECT_TRUE(options::SelectPage(state, 1));
-    EXPECT_TRUE(options::SelectPage(state, 0));
-    EXPECT_TRUE(options::SelectPage(state, -1));
-    EXPECT_EQ(state.page, pages - 1);
-    EXPECT_TRUE(options::SelectPage(state, pages));
-    EXPECT_EQ(state.page, 0);
-    // Selecting the tab already shown is not a turn and stays silent.
-    EXPECT_FALSE(options::SelectPage(state, 0));
-}
-
-TEST(PcOptions, LongBindingPageScrollsAndEachTabKeepsItsCursor) {
-    options::State state;
-    state.open = true;
-    options::SelectPage(state, options::kBindingsPage);
-    for (int n = 0; n < 12; ++n) {
-        options::MoveRow(state, 1);
-    }
-    EXPECT_EQ(state.row[options::kBindingsPage], 12);
-    EXPECT_EQ(state.first[options::kBindingsPage], 5);
-    options::SelectPage(state, 0);
-    EXPECT_EQ(state.row[0], 0);
-    options::MoveRow(state, -1);
-    EXPECT_EQ(state.row[0], 0);
-    options::SelectPage(state, -1);
-    EXPECT_EQ(state.page, options::kPadBindingsPage);
-    options::SelectPage(state, options::kBindingsPage);
-    EXPECT_EQ(state.page, options::kBindingsPage);
-    EXPECT_EQ(state.row[options::kBindingsPage], 12);
-    EXPECT_EQ(state.first[options::kBindingsPage], 5);
-    for (int n = 0; n < 100; ++n) {
-        options::MoveRow(state, 1);
-    }
-    EXPECT_EQ(state.row[options::kBindingsPage], options::Pages()[options::kBindingsPage].rows.size() - 1);
-    for (int n = 0; n < 100; ++n) {
-        options::MoveRow(state, -1);
-    }
-    EXPECT_EQ(state.first[options::kBindingsPage], 0);
-}
-
-TEST(PcOptions, HitTestingUsesVisibleRowsAndHasNoDeadRowsOrOutOfBoundsHits) {
-    options::State state;
-    EXPECT_EQ(options::HitTest(state, 300, 60).kind, options::HitKind::Entry);
-    EXPECT_EQ(options::HitTest(state, 300, 180).kind, options::HitKind::None);
-    state.open = true;
-    EXPECT_EQ(options::HitTest(state, 82, 91).index, 0);
-    EXPECT_EQ(options::HitTest(state, 370, 100).index, options::kBindingsPage);
-    EXPECT_EQ(options::HitTest(state, 288, 120).direction, -1);
-    EXPECT_EQ(options::HitTest(state, 420, 120).direction, 1);
-    EXPECT_EQ(options::HitTest(state, 440, 120).kind, options::HitKind::None);
-    EXPECT_EQ(options::HitTest(state, 84, 352).kind, options::HitKind::Back);
-    options::SelectPage(state, 1);
-    const auto audio_rows = static_cast<int>(options::Pages()[1].rows.size());
-    EXPECT_EQ(options::HitTest(state, 300, options::kRowY + (audio_rows - 1) * options::kRowStep).index, audio_rows - 1);
-    EXPECT_EQ(options::HitTest(state, 300, options::kRowY + audio_rows * options::kRowStep).kind, options::HitKind::None);
-    options::SelectPage(state, options::kBindingsPage - 1);
-    const auto game_rows = static_cast<int>(options::Pages()[options::kBindingsPage - 1].rows.size());
-    EXPECT_EQ(options::HitTest(state, 300, options::kRowY + game_rows * options::kRowStep).kind, options::HitKind::None);
-    options::SelectPage(state, options::kBindingsPage);
-    state.first[options::kBindingsPage] = 7;
-    EXPECT_EQ(options::HitTest(state, 300, 120).index, 7);
-    EXPECT_EQ(options::HitTest(state, 300, 300).index, 14);
-    EXPECT_EQ(options::HitTest(state, 300, 352).kind, options::HitKind::ResetBinding);
-    state.binding = 7;
-    EXPECT_EQ(options::HitTest(state, 300, 100).kind, options::HitKind::None);
-    EXPECT_EQ(options::HitTest(state, 100, 352).kind, options::HitKind::Back);
-}
-
-TEST(PcOptions, PointerUsesUiScaleLetterboxingAndHighDpiMapping) {
-    // 2560x1440 pixels in a 1280x720 window, UI 0.75, 4:3 logical image centered.
-    gfx::LogicalMapping mapping{.scale_x = 2.8125f, .scale_y = 2.25f, .offset_x = 560, .offset_y = 180, .pixel_width = 2560, .pixel_height = 1440};
-    const float         x = (300 * mapping.scale_x + mapping.offset_x) / 2;
-    const float         y = (160 * mapping.scale_y + mapping.offset_y) / 2;
-    auto                point = options::PointerToUi(x, y, 1280, 720, mapping);
-    EXPECT_FLOAT_EQ(point.x, 300);
-    EXPECT_FLOAT_EQ(point.y, 160);
-    point = options::PointerToUi(0, 0, 0, 0, mapping);
-    EXPECT_LT(point.x, 0);
-}
-
-TEST(PcOptions, StationaryPointerDoesNotUndoWheelOrPadNavigation) {
-    options::State state;
-    state.open = true;
-    options::SelectPage(state, options::kBindingsPage);
-    const options::Point point{.x = 200, .y = options::kRowY + 3 * options::kRowStep + 4};
-    options::NavigatePointer(state, point, true, 0);
-    EXPECT_EQ(state.row[options::kBindingsPage], 3);
-    for (int n = 0; n < 15; ++n) {
-        options::NavigatePointer(state, point, false, -1);
-        options::NavigatePointer(state, point, false, 0);
-    }
-    EXPECT_EQ(state.row[options::kBindingsPage], 18);
-    EXPECT_EQ(state.first[options::kBindingsPage], 11);
-    options::MoveRow(state, -1);
-    options::NavigatePointer(state, point, false, 0);
-    EXPECT_EQ(state.row[options::kBindingsPage], 17);
-}
-
-TEST(PcOptions, HeldConfirmNeverRepeatsButNavigationDoes) {
-    options::Repeat repeat;
-    EXPECT_EQ(repeat.Step(kInputCross), kInputCross);
-    for (int n = 0; n < 70; ++n) {
-        EXPECT_EQ(repeat.Step(kInputCross), 0);
-    }
-    repeat.Reset();
-    EXPECT_EQ(repeat.Step(kInputDown), kInputDown);
-    for (int n = 2; n < 20; ++n) {
-        EXPECT_EQ(repeat.Step(kInputDown), 0);
-    }
-    EXPECT_EQ(repeat.Step(kInputDown), kInputDown);
-    repeat.Reset(kInputSelect);
-    EXPECT_EQ(repeat.Step(kInputSelect), 0);
-    repeat.Step(0);
-    EXPECT_EQ(repeat.Step(kInputSelect), kInputSelect);
-}
-
 TEST(PcOptions, EscapeAndWholeAxesCannotBeBoundAndResetOnlyTouchesOneAction) {
     Config config;
     config.key_bindings = {
@@ -360,27 +496,6 @@ TEST(PcOptions, CaptureSkipsItsOpeningKeyAndOnlyTakesNewPresses) {
     EXPECT_FALSE(InputBindSourceHeld(key));
 }
 
-TEST(PcOptions, PromptsFollowBindingsAndControllerFamilyWithoutChangingPadActions) {
-    Config config;
-    config.glyph_device = ConfigGlyphDevice::Xbox;
-    EXPECT_EQ(options::ButtonName("cross", config), "A");
-    config.glyph_device = ConfigGlyphDevice::Switch;
-    EXPECT_EQ(options::ButtonName("cross", config), "B");
-    config.glyph_device = ConfigGlyphDevice::Keyboard;
-    config.key_bindings = {
-        {.action = "cross", .keys = {"K"}}
-    };
-    InputApplyConfig(config);
-    EXPECT_EQ(options::ButtonName("cross", config), "K");
-    EXPECT_EQ(options::ButtonName("select", config), "Backspace");
-    InputPadState pad;
-    pad.connected = true;
-    pad.buttons = kInputCross;
-    EXPECT_EQ(InputApplyKeyboardMouse(pad, {}).buttons, kInputCross);
-    config.glyphs_new = false;
-    EXPECT_EQ(options::ButtonName("cross", config), "Cross");
-}
-
 TEST(PcOptions, ControllerBindingsAreASetApartThatSwapsOnConflict) {
     ASSERT_EXIT(
         {
@@ -393,7 +508,7 @@ TEST(PcOptions, ControllerBindingsAreASetApartThatSwapsOnConflict) {
             EXPECT_EQ(InputPadBindingNames("debug_menu"), Names{"paddle1"});
             EXPECT_TRUE(InputPadBindingNames("lx-").empty());
             EXPECT_EQ(Find("input.bindings.quick_loadout").label, "Quick loadout");
-            EXPECT_TRUE(Find("input.gamepad_bindings.quick_loadout").pad);
+            EXPECT_TRUE(Find("input.bindings.quick_loadout").pad);
 
             Config config;
             EXPECT_FALSE(options::SetPadBinding(config, "lx-", "a"));
@@ -417,7 +532,6 @@ TEST(PcOptions, ControllerBindingsAreASetApartThatSwapsOnConflict) {
             EXPECT_EQ(InputPadGlyphAction("circle"), "cross");
             EXPECT_EQ(InputPadGlyphAction("square"), "square");
             config.glyph_device = ConfigGlyphDevice::Xbox;
-            EXPECT_EQ(options::ButtonName("cross", config), "B");
             EXPECT_EQ(options::PadButtonName("b", config), "B");
             config.glyph_device = ConfigGlyphDevice::Switch;
             EXPECT_EQ(options::PadButtonName("a", config), "B");
@@ -437,7 +551,7 @@ TEST(PcOptions, ControllerBindingsAreASetApartThatSwapsOnConflict) {
 
 TEST(PcOptions, ZoomResetHasAVisibleRebindableRow) {
     const auto &row = Find("input.bindings.zoom_reset");
-    EXPECT_EQ(row.label, "Zoom reset");
+    EXPECT_EQ(row.label, "Reset zoom");
     EXPECT_EQ(row.action, "zoom_reset");
     Config config;
     EXPECT_TRUE(options::SetBinding(config, row.action, "K"));
@@ -457,149 +571,4 @@ TEST(PcOptions, TimingRowIsAbsentAndOtherSettingsRemain) {
     EXPECT_TRUE(options::StepRow(Find("video.fullscreen"), config, 1));
     EXPECT_TRUE(config.fullscreen);
     EXPECT_DOUBLE_EQ(config.tick_rate, 60);
-}
-
-namespace {
-// The UI scales the PC page offers, smallest first.
-std::vector<float> OfferedUiScales() {
-    const auto        &row = Find("video.ui_scale");
-    Config             config;
-    std::vector<float> scales;
-    while (options::StepRow(row, config, -1)) {
-    }
-    do {
-        scales.push_back(config.ui_scale);
-    } while (options::StepRow(row, config, 1));
-    return scales;
-}
-
-// Where a page point lands in logical units once the UI scale scales the view's output.
-options::Point Logical(const options::View &view, options::Point page, float ui_scale) {
-    const auto ui = view.ToUi(page);
-    return {.x = view.centre_x + (ui.x - view.centre_x) * ui_scale, .y = view.centre_y + (ui.y - view.centre_y) * ui_scale};
-}
-} // namespace
-
-TEST(PcOptions, EntryAndPageFitAtEveryOfferedUiScaleAndWindowShape) {
-    const auto scales = OfferedUiScales();
-    ASSERT_EQ(scales.front(), 0.5f);
-    ASSERT_EQ(scales.back(), 1.5f);
-    const gfx::LogicalRect frame{.x = 0, .y = 0, .w = 512, .h = 480};
-    // 4:3 (letterboxed or not), 16:9 and 5:4 windows.
-    const gfx::LogicalRect windows[] = {
-        {.x = 0,         .y = 0,   .w = 512,       .h = 480},
-        {.x = -85.3333f, .y = 0,   .w = 682.6667f, .h = 480},
-        {.x = 0,         .y = -16, .w = 512,       .h = 512},
-    };
-    for (const auto &visible : windows) {
-        for (const auto &bounds : {options::kEntryBounds, options::kPageBounds}) {
-            for (const float scale : scales) {
-                const auto view = options::FitView(bounds, visible, frame, scale);
-                EXPECT_LE(view.scale, 1.0f);
-                if (scale <= 1.1f) {
-                    EXPECT_EQ(view.scale, 1.0f) << scale;
-                }
-                for (const float x : {bounds.x, bounds.x + bounds.w}) {
-                    for (const float y : {bounds.y, bounds.y + bounds.h}) {
-                        const auto at = Logical(view, {.x = x, .y = y}, scale);
-                        EXPECT_GE(at.x, visible.x - 1e-3f) << scale;
-                        EXPECT_LE(at.x, visible.x + visible.w + 1e-3f) << scale;
-                        EXPECT_GE(at.y, visible.y - 1e-3f) << scale;
-                        EXPECT_LE(at.y, visible.y + visible.h + 1e-3f) << scale;
-                    }
-                }
-                // Shrunk no further than the window needs.
-                const float drawn = view.scale * scale;
-                EXPECT_NEAR(options::FitView(bounds, visible, frame, drawn).scale, 1.0f, 1e-5f);
-                if (view.scale < 1.0f) {
-                    EXPECT_LT(options::FitView(bounds, visible, frame, drawn * 1.01f).scale, 1.0f);
-                }
-            }
-        }
-    }
-}
-
-TEST(PcOptions, FittedEntryAndBackStayClickableAtTheLargestUiScale) {
-    // 1920x1080 at 4:3, UI 150%: the UI mapping of the letterboxed 512x480 frame.
-    const gfx::LogicalMapping ui{.scale_x = 2.8125f * 1.5f,
-                                 .scale_y = 2.25f * 1.5f,
-                                 .offset_x = -120,
-                                 .offset_y = -270,
-                                 .pixel_width = 1920,
-                                 .pixel_height = 1080};
-    const gfx::LogicalRect    frame{.x = 0, .y = 0, .w = 512, .h = 480};
-    const auto                in_window = [&](options::Point at) {
-        const float x = at.x * ui.scale_x + ui.offset_x;
-        const float y = at.y * ui.scale_y + ui.offset_y;
-        return x >= 0 && x < 1920 && y >= 0 && y < 1080;
-    };
-    options::State       state;
-    const options::Point entry{.x = 364, .y = 63};
-    ASSERT_EQ(options::HitTest(state, entry.x, entry.y).kind, options::HitKind::Entry);
-    // Unfitted, the entry lies above the window.
-    EXPECT_FALSE(in_window(entry));
-    auto view = options::FitView(options::kEntryBounds, frame, frame, 1.5f);
-    EXPECT_LT(view.scale, 1.0f);
-    auto at = view.ToUi(entry);
-    ASSERT_TRUE(in_window(at));
-    // A click there, mapped back through the window and the view, is on the entry.
-    auto ui_point = options::PointerToUi(at.x * ui.scale_x + ui.offset_x, at.y * ui.scale_y + ui.offset_y, 1920, 1080, ui);
-    auto page = view.ToPage(ui_point);
-    EXPECT_EQ(options::HitTest(state, page.x, page.y).kind, options::HitKind::Entry);
-
-    state.open = true;
-    const options::Point back{.x = options::kLeft + 50, .y = 356};
-    ASSERT_EQ(options::HitTest(state, back.x, back.y).kind, options::HitKind::Back);
-    view = options::FitView(options::kPageBounds, frame, frame, 1.5f);
-    at = view.ToUi(back);
-    ASSERT_TRUE(in_window(at));
-    ui_point = options::PointerToUi(at.x * ui.scale_x + ui.offset_x, at.y * ui.scale_y + ui.offset_y, 1920, 1080, ui);
-    page = view.ToPage(ui_point);
-    EXPECT_EQ(options::HitTest(state, page.x, page.y).kind, options::HitKind::Back);
-}
-
-TEST(PcOptions, FittedTabsLandInsideTheWindowAtTheLargestUiScale) {
-    const float            scale = OfferedUiScales().back();
-    const gfx::LogicalRect frame{.x = 0, .y = 0, .w = 512, .h = 480};
-    // Unfitted, the outer tabs cross a 4:3 window's sides.
-    const options::View unfitted{.centre_x = 256, .centre_y = 240, .scale = 1};
-    ASSERT_LT(Logical(unfitted, {.x = options::kLeft, .y = 91}, scale).x, frame.x);
-    ASSERT_GT(Logical(unfitted, {.x = options::kRight, .y = 91}, scale).x, frame.x + frame.w);
-    // 1920x1080 at 4:3 and 16:9, whose UI mapping is the same, in a 960x540 window as on a high-DPI display.
-    const gfx::LogicalMapping ui{.scale_x = 2.8125f * scale,
-                                 .scale_y = 2.25f * scale,
-                                 .offset_x = 960 - 256 * 2.8125f * scale,
-                                 .offset_y = 540 - 240 * 2.25f * scale,
-                                 .pixel_width = 1920,
-                                 .pixel_height = 1080};
-    const gfx::LogicalRect    windows[] = {
-        frame,
-        {.x = -85.3333f, .y = 0, .w = 682.6667f, .h = 480},
-    };
-    options::State state;
-    state.open = true;
-    for (const auto &visible : windows) {
-        SCOPED_TRACE(visible.w);
-        const auto view = options::FitView(options::kPageBounds, visible, frame, scale);
-        for (int tab = 0; tab < options::kPages; ++tab) {
-            SCOPED_TRACE(tab);
-            const float left = options::kLeft + tab * options::kTabStep;
-            for (const float x : {left, left + options::kTabStep}) {
-                for (const float y : {91.0f, 114.0f}) {
-                    const auto at = Logical(view, {.x = x, .y = y}, scale);
-                    EXPECT_GE(at.x, visible.x);
-                    EXPECT_LE(at.x, visible.x + visible.w);
-                    EXPECT_GE(at.y, visible.y);
-                    EXPECT_LE(at.y, visible.y + visible.h);
-                }
-            }
-            // A click on the drawn tab, mapped back through the window and the view, is on that tab.
-            const auto at = view.ToUi({.x = left + options::kTabStep / 2.0f, .y = 102});
-            const auto page = view.ToPage(options::PointerToUi((at.x * ui.scale_x + ui.offset_x) / 2,
-                                                               (at.y * ui.scale_y + ui.offset_y) / 2, 960, 540, ui));
-            const auto hit = options::HitTest(state, page.x, page.y);
-            EXPECT_EQ(hit.kind, options::HitKind::Tab);
-            EXPECT_EQ(hit.index, tab);
-        }
-    }
 }

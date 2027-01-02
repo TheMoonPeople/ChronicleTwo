@@ -1,0 +1,29 @@
+# --jump town:10 --fast-load --window 1280x960 --frames 960
+# Scrolls Video with the wheel and turns Show FPS on; video.show_fps is saved true.
+300 triangle
+301
+400 down
+401
+420 down
+421
+440 down
+441
+460 down
+461
+500 cross
+501
+# Wrap to Gameplay with A, then use R1 to return to Video.
+680 key:A
+700
+740 r1
+741
+# The wheel brings the last rows of Video up.
+800 mouse:0,-100
+801
+820 wheel:-2
+821
+# Show FPS is now the last row; its ON plate is at (860,610).
+880 mouse:220,230
+881
+900 mouse1
+901

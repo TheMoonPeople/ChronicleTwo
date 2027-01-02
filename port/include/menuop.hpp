@@ -37,47 +37,6 @@ STATIC_ASSERT(sizeof(SaveIconSet) == 0x78);
 
 /**
  *
- * Number of option lines the option menu has room for.
- *
- */
-#define OPTION_ITEM_MAX 20
-
-/**
- *
- * Number of choice buttons on one option line.
- *
- */
-#define OPTION_BUTTON_NUM 3
-
-/**
- *
- * Lines of the option menu, as indexes into CMenuOption's per-line tables.
- *
- */
-// clang-format off
-enum OPTION_ITEM {
-    OPTION_ITEM_CURSOR_MEMORY   = 0,  /**< Whether menus remember their cursor position. */
-    OPTION_ITEM_VIBRATION       = 1,  /**< Controller vibration. */
-    OPTION_ITEM_MESSAGE_SPEED   = 2,  /**< Message display speed. */
-    OPTION_ITEM_SOUND_MODE      = 3,  /**< Stereo or mono sound. */
-    OPTION_ITEM_TIME_SPEED      = 4,  /**< Speed at which the time of day passes. */
-    OPTION_ITEM_MINIMAP         = 5,  /**< Size of the dungeon mini-map. */
-    OPTION_ITEM_DAMAGE_NUMBERS  = 6,  /**< Damage numbers in battle. */
-    OPTION_ITEM_ENEMY_HP        = 7,  /**< How the enemies' life gauges are shown. */
-    OPTION_ITEM_ANGER_COUNTER   = 8,  /**< How the enemies' anger counters are shown. */
-    OPTION_ITEM_UNK_9           = 9,
-    OPTION_ITEM_MONSTER_NAME    = 10, /**< How the enemies' names are shown. */
-    OPTION_ITEM_DEPTH_OF_FIELD  = 11, /**< Depth of field blur. */
-    OPTION_ITEM_CAPTIONS        = 12, /**< Event captions. */
-    OPTION_ITEM_PAUSE_OVERLAY   = 13, /**< Pause screen overlay. */
-    OPTION_ITEM_CAMERA_VERTICAL = 14, /**< Vertical axis of the first-person camera. */
-    OPTION_ITEM_CAMERA_ROTATION = 15, /**< Rotation direction of the camera. */
-};
-
-// clang-format on
-
-/**
- *
  * Steps of the manual menu, as CBaseMenuClass::key_arg_no holds them.
  *
  */
@@ -255,7 +214,7 @@ public:
     s32                pict_mode;    /**< Non-zero when the open entry shows picture pages rather than a movie. */
     s32                pict_num;     /**< Number of picture pages of the open entry. */
     s32                pict_page{};  /**< Picture page shown. */
-    float              list_y;       /**< Screen y of the list, moving towards its place. */
+    float              list_y;       /**< Animated vertical position of the list. */
     s32                cursor_jump;  /**< Non-zero to put the cursor at its place at once rather than moving it. */
 
     /**
@@ -309,49 +268,18 @@ STATIC_ASSERT(sizeof(CManualMenu) == 0x178);
 
 /**
  *
- * The option menu: a list of settings that are each picked from a row of
- * buttons, edited in a copy of the game's options.
+ * Edits game and port settings from the title screen or pause menu.
  *
  */
 class CMenuOption : public CBaseMenuClass {
 public:
-    float               list_y;                                       /**< Screen y of the list, moving towards its place. */
-    s32                 choice_num[OPTION_ITEM_MAX]{};                /**< Number of choices of each option. */
-    MENUFORMPARTS_TYPE *button[OPTION_ITEM_MAX][OPTION_BUTTON_NUM]{}; /**< Buttons of each option's choices. */
-    s32                *value[OPTION_ITEM_MAX]{};                     /**< Setting in config that each option changes, or NULL. */
-    s32                 unk_2A4[OPTION_ITEM_MAX]{};
-    SV_CONFIG_OPTION    config{};        /**< Options being edited, given to the game when the menu closes. */
-    SV_CONFIG_OPTION    config_backup{}; /**< Options as they were when the menu opened. */
-    s32                 select;          /**< Option the cursor is on. */
-    s32                 top;             /**< First option shown in the list. */
-    s32                 choice;          /**< Choice the cursor is on. */
-    s32                 cursor_jump{};   /**< Non-zero to put the cursor at its place at once rather than moving it. */
+    float            list_y = 400.0f; /**< Animated vertical position of the list. */
+    SV_CONFIG_OPTION config{};        /**< Options being edited, given to the game when the menu closes. */
+    bool             cursor_jump{};   /**< Skip the cursor and scroll animations when changing sections. */
 
     /**
      *
-     * Creates the option menu with its choices cleared.
-     *
-     */
-    CMenuOption() {
-        for (int i = 0; i < OPTION_ITEM_MAX; i++) {
-            choice_num[i] = 1;
-            button[i][0] = nullptr;
-            button[i][1] = nullptr;
-            button[i][2] = nullptr;
-            value[i] = nullptr;
-            unk_2A4[i] = 0;
-        }
-
-        list_y = 400.0f;
-        select = 0;
-        top = 0;
-        choice = 0;
-    }
-
-    /**
-     *
-     * Steps the menu one frame: moves the cursor, changes the options and
-     * closes. Gives 1 once it has closed.
+     * Handles input and returns 1 when the menu has closed.
      *
      * @mangled KeyStep__11CMenuOptionFv
      * @address 0x2C5FE0
@@ -368,39 +296,7 @@ public:
      * @size 0x450
      */
     void CalcTex();
-
-    /**
-     *
-     * Dims every button of one option's row.
-     *
-     * @mangled DefaultButton__11CMenuOptionFPP18MENUFORMPARTS_TYPE
-     * @address 0x2C6A70
-     * @size 0x50
-     */
-    void DefaultButton(MENUFORMPARTS_TYPE **row);
-
-    /**
-     *
-     * Lights one button, marking it as the option's choice.
-     *
-     * @mangled EnableButton__11CMenuOptionFP18MENUFORMPARTS_TYPE
-     * @address 0x2C6AC0
-     * @size 0x20
-     */
-    void EnableButton(MENUFORMPARTS_TYPE *button);
-
-    /**
-     *
-     * Lights the button of each option's current choice.
-     *
-     * @mangled UpdateOptionForm__11CMenuOptionFv
-     * @address 0x2C6AE0
-     * @size 0x350
-     */
-    void UpdateOptionForm();
 };
-
-STATIC_ASSERT(sizeof(CMenuOption) == 0x384);
 
 /**
  *

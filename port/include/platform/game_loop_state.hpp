@@ -6,9 +6,7 @@ class CSaveData;
 class CSubGameData;
 class CScene;
 
-// The retail final-frame outline, drawn at the current target edges.
-void PortDrawFrameBorder();
-int  PortPlayTimeVSyncCallback(int unused);
+int PortPlayTimeVSyncCallback(int unused);
 
 // Retained retail loop and save state shared with native launch and rendering hooks.
 extern int           PortNextLoopNo asm("MainLoop_NextLoopNo");
