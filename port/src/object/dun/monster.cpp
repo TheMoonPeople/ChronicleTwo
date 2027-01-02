@@ -1329,6 +1329,7 @@ void CMonsterMan::DrawLifeGage(int view, int mode) {
     if (total_life > 0 && boss_max_life > 0) {
         boss_life_gage.Set(total_pos, boss_max_life, total_life, 0, 1);
         boss_life_gage.Step();
+        const gfx::UiAnchorScope left(gfx::UiAnchor::Side(-1, 0));
         boss_life_gage.Draw(0);
     }
 }
